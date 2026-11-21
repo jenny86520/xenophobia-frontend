@@ -41,7 +41,7 @@ const about: AboutContent = {
   roadmap: [],
   socialLinks: [],
   stats: { members: 0 },
-  games: [{ id: "g1", name: "CS2", summary: "", videos: [] }],
+  games: [{ pageCode: null, id: "g1", name: "CS2", summary: "", videos: [] }],
 };
 
 const upcoming: UpcomingPartyResponse = {

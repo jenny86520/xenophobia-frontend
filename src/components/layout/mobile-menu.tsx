@@ -16,7 +16,7 @@ type MobileMenuProps = {
 };
 
 /**
- * Full-screen menu below 1024px (design §6). Radix Dialog traps focus, closes on Esc
+ * Full-screen menu below 1280px (design §6). Radix Dialog traps focus, closes on Esc
  * and returns focus to the trigger; we move initial focus to the first link and
  * close when any link is chosen.
  */
@@ -30,7 +30,7 @@ export function MobileMenu({ cta, memberIceCreams = 0, newsUnread = 0 }: MobileM
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-mono text-meta tracking-[0.08em] text-ink uppercase focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:hidden">
+      <SheetTrigger className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-mono text-meta tracking-[0.08em] text-ink uppercase focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none xl:hidden">
         Menu
       </SheetTrigger>
       <SheetContent

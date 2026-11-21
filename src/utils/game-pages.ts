@@ -1,0 +1,40 @@
+/**
+ * The site's game pages, by the code a game item carries (`pageCode`, the backend's GAME_PAGES):
+ * where the game's entry is (the Games nav item and the home carousel link both go there), which
+ * paths belong to it, and the tabs its pages share. Add a code in the backend first, then here.
+ */
+export type GameTab = { href: string; label: string };
+
+export type GamePage = {
+  /** The game's name in the Games nav group (English, like the other nav labels). */
+  name: string;
+  /** Where the game's entry is: its first tab. */
+  href: string;
+  /** The words of the home carousel's link after the name, e.g. 「場次與排行」. */
+  linkLabel: string;
+  /** Every path prefix that belongs to this game, so the nav marks it as current there. */
+  sections: readonly string[];
+  /** The tabs at the top of the game's pages, in order. */
+  tabs: readonly GameTab[];
+};
+
+export const GAME_PAGES = {
+  cs2: {
+    name: "Counter-Strike 2",
+    href: "/matches",
+    linkLabel: "場次與排行",
+    sections: ["/matches", "/games/cs2"],
+    tabs: [
+      { href: "/matches", label: "場次" },
+      { href: "/games/cs2", label: "排行與戰績" },
+    ],
+  },
+} as const satisfies Record<string, GamePage>;
+
+export type GamePageCode = keyof typeof GAME_PAGES;
+
+/** The page of a game item's code; null for none or a code this site does not know. */
+export function gamePageOf(code: string | null | undefined): GamePage | null {
+  if (!code || !Object.hasOwn(GAME_PAGES, code)) return null;
+  return GAME_PAGES[code as GamePageCode];
+}

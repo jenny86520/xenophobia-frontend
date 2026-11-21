@@ -1,11 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
-import { fetchScrimLadder } from "@/lib/player-actor";
-import { fetchRecentScrims } from "@/lib/public-content-client";
+import { fetchRecentScrims, fetchScrimLadder } from "@/lib/public-content-client";
 import type { CompletedMatch } from "@/types/match";
 import Cs2GamePage from "./page";
 
-jest.mock("@/lib/player-actor", () => ({ fetchScrimLadder: jest.fn() }));
-jest.mock("@/lib/public-content-client", () => ({ fetchRecentScrims: jest.fn() }));
+jest.mock("@/lib/public-content-client", () => ({ fetchRecentScrims: jest.fn(), fetchScrimLadder: jest.fn() }));
 
 const result: CompletedMatch = {
   id: "m1",
@@ -25,7 +23,7 @@ beforeEach(() => {
 });
 
 describe("/games/cs2", () => {
-  it("shows signed-in people the ladder and everyone the latest results", async () => {
+  it("shows everyone the ladder and the latest results, under the CS2 tabs", async () => {
     (fetchScrimLadder as jest.Mock).mockResolvedValue([
       { place: 1, playerId: "a", name: "阿強", rating: 1050, matches: 2, wins: 2 },
       { place: 2, playerId: "b", name: "小明", rating: 1000, matches: 2, wins: 1 },
@@ -43,17 +41,11 @@ describe("/games/cs2", () => {
     expect(row).toHaveTextContent("紅龍13 : 9B 隊");
     expect(row).toHaveTextContent("紅龍獲勝");
     expect(row).toHaveTextContent("Inferno");
-  });
 
-  it("tells visitors to sign in for the ladder and still shows the results", async () => {
-    (fetchScrimLadder as jest.Mock).mockResolvedValue(null);
-    render(await Cs2GamePage());
-
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(screen.getByText(/評分只給已登入的人看/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /以 Steam 登入/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "會員登入" })).toHaveAttribute("href", "/member/login");
-    expect(within(screen.getByRole("list", { name: "最近的比賽" })).getAllByRole("listitem")).toHaveLength(1);
+    const tabs = screen.getByRole("navigation", { name: "Counter-Strike 2" });
+    expect(within(tabs).getByRole("link", { name: "排行與戰績" })).toHaveAttribute("aria-current", "page");
+    expect(within(tabs).getByRole("link", { name: "場次" })).toHaveAttribute("href", "/matches");
+    expect(screen.queryByText(/登入/)).not.toBeInTheDocument();
   });
 
   it("says when nothing has been rated or finished yet", async () => {

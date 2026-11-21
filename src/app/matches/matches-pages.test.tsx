@@ -60,13 +60,13 @@ jest.mock("@/app/matches/actions", () =>
   ),
 );
 
-const player = (id: string, name: string, rating?: number, extra: object = {}) => ({
+const player = (id: string, name: string, rating = 1000, extra: object = {}) => ({
   playerId: id,
   name,
   team: null,
   isCaptain: false,
   joinedAt: "2026-10-25T10:00:00.000Z",
-  ...(rating === undefined ? {} : { rating }),
+  rating,
   ...extra,
 });
 
@@ -92,6 +92,8 @@ const base: MatchDetail = {
   server: null,
   candidates: null,
   teamNamesOpen: false,
+  stats: [],
+  statsDetail: "full",
 };
 
 /** The match with confirmed teams: 阿強 (captain) on A, 小明 (captain) and 訪客C on B. */
@@ -137,8 +139,6 @@ const viewer = (overrides: Partial<ViewerMatch["viewer"]> = {}, match: MatchDeta
     canDownloadDemo: false,
     ...overrides,
   },
-  stats: [],
-  statsDetail: "full",
 });
 
 const renderMatch = async (search: Record<string, string> = {}) =>
@@ -176,13 +176,13 @@ describe("/matches", () => {
 });
 
 describe("/matches/[id]", () => {
-  it("shows a visitor the roster by group and the Steam sign-in, without ratings", async () => {
+  it("shows a visitor the roster by group with everyone's rating, and the Steam sign-in", async () => {
     await renderMatch();
     expect(screen.getByRole("heading", { name: "小隊 1（2 人）" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "單人報名（1 人）" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /以 Steam 登入/ })).toHaveAttribute("href", "/steam/login?intent=guest");
-    expect(screen.getByText("登入後可看到每位玩家的評分")).toBeInTheDocument();
-    expect(screen.queryByText("1000")).not.toBeInTheDocument();
+    expect(screen.queryByText(/登入後可看到/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("1000")).toHaveLength(3);
     expect(screen.queryByRole("button", { name: "單人報名" })).not.toBeInTheDocument();
   });
 
@@ -305,7 +305,7 @@ describe("/matches/[id]", () => {
       within(teamB)
         .getAllByRole("listitem")
         .map((li) => li.textContent),
-    ).toEqual(["隊長小明", "訪客C"]);
+    ).toEqual(["隊長小明1000", "訪客C1000"]);
     // DOM order A, stage, B (left to right); on narrow screens the stage moves up first.
     const stage = container.querySelector("[data-stage]")!.parentElement!;
     const columns = [...stage.parentElement!.children].map((el) =>
@@ -825,7 +825,31 @@ describe("/matches/[id] on the game server", () => {
     expect(within(manage).getByRole("checkbox", { name: /確認以這個比分結束比賽/ })).toBeRequired();
   });
 
-  it("shows the score to visitors without the way in or the stats", async () => {
+  it("shows the score and everyone's numbers to visitors, without the way in", async () => {
+    const live = {
+      playerId: "a",
+      name: "阿強",
+      team: "A",
+      kills: 9,
+      deaths: 4,
+      assists: 3,
+      damage: 1200,
+      roundsPlayed: 12,
+      adr: 100,
+      headshotPercent: 50,
+      kdDiff: 5,
+      kdRatio: 2.25,
+      kastPercent: 75,
+      multiKillRounds: 2,
+      headshotKills: 4,
+      multiKills: { 2: 2, 3: 0, 4: 0, 5: 0 },
+      clutches: 0,
+      firstKills: 1,
+      firstDeaths: 0,
+      tradeKills: 0,
+      mvp: 2,
+      swing: null,
+    };
     (fetchMatchDetail as jest.Mock).mockResolvedValue({
       ...teamed(base, { A: "紅龍", B: "B 隊" }),
       status: "in_game",
@@ -838,13 +862,49 @@ describe("/matches/[id] on the game server", () => {
         liveAt: "2026-11-05T12:05:00.000Z",
         completedAt: null,
       },
+      stats: [live],
     });
     await renderMatch();
     const panel = screen.getByRole("region", { name: "比賽" });
     expect(panel).toHaveTextContent("比賽進行中。");
     expect(within(panel).getByLabelText("紅龍 7 比 B 隊 5")).toBeInTheDocument();
     expect(within(panel).queryByRole("link", { name: "進入遊戲" })).not.toBeInTheDocument();
-    expect(within(panel).getByText("登入後可看到每位玩家的數據")).toBeInTheDocument();
+    expect(screen.queryByText(/登入後可看到/)).not.toBeInTheDocument();
+    const teamA = screen.getByRole("region", { name: "紅龍" });
+    expect(within(teamA).getByText("阿強").closest("li")).toHaveTextContent(
+      "9 / 4 / 3（擊殺／死亡／助攻）・ADR 100・爆頭 50%",
+    );
+  });
+
+  it("puts each team's name over its own score, whole even when long", async () => {
+    const names = { A: "哥白尼的哥哥", B: "ChiFanHuangDDAChiFan" };
+    (fetchMatchDetail as jest.Mock).mockResolvedValue({
+      ...teamed(base, names),
+      status: "completed",
+      server: {
+        serverName: "CS2 #1",
+        scoreA: 13,
+        scoreB: 2,
+        winner: "A",
+        resultSource: "server",
+        liveAt: "2026-11-05T12:05:00.000Z",
+        completedAt: "2026-11-05T12:50:00.000Z",
+      },
+    });
+    await renderMatch();
+    const score = within(screen.getByRole("region", { name: "比賽" })).getByRole("img", {
+      name: "哥白尼的哥哥 13 比 ChiFanHuangDDAChiFan 2",
+    });
+    const sides = [...score.querySelectorAll("[data-team-name]")].map((el) => [
+      el.textContent,
+      el.nextSibling?.textContent,
+    ]);
+    expect(sides).toEqual([
+      ["哥白尼的哥哥", "13"],
+      ["ChiFanHuangDDAChiFan", "2"],
+    ]);
+    expect(score.querySelectorAll("[data-team-name]")[0]).toHaveClass("text-ink");
+    expect(score.querySelectorAll("[data-team-name]")[1]).toHaveClass("text-ink-secondary");
   });
 
   it("gives a player of the match the way in", async () => {
@@ -987,12 +1047,12 @@ describe("/matches/[id] on the game server", () => {
       expect(screen.getByRole("region", { name: "成績" })).toHaveTextContent("這場的數據來自較早套用的 demo");
     });
 
-    it("asks visitors to sign in and shows no table", async () => {
-      (fetchMatchDetail as jest.Mock).mockResolvedValue(done);
+    it("shows visitors the same tables, with nothing about signing in", async () => {
+      (fetchMatchDetail as jest.Mock).mockResolvedValue({ ...done, stats });
       await renderMatch();
       const board = screen.getByRole("region", { name: "成績" });
-      expect(board).toHaveTextContent("登入後可看到每位玩家的數據");
-      expect(within(board).queryByRole("table")).not.toBeInTheDocument();
+      expect(board).not.toHaveTextContent("登入");
+      expect(within(board).getAllByRole("table")).toHaveLength(2);
     });
 
     it("has no scoreboard for a match completed without a score", async () => {

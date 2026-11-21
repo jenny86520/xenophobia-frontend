@@ -43,12 +43,36 @@ describe("SiteHeader", () => {
       ["Legends", "/legends"],
       ["Shop", "/shop"],
       ["Clips", "/clips"],
+      ["Counter-Strike 2", "/matches"],
       ["About", "/about"],
       ["News", "/news"],
       ["Guide", "/guide"],
       ["Member", "/member"],
     ]);
     links.forEach((a) => expect(a).toHaveAttribute("lang", "en"));
+  });
+
+  it("puts each game behind a Games button, before Info", () => {
+    render(<SiteHeader brandName="XenoPhobiA" cta={null} />);
+
+    const nav = screen.getByRole("navigation", { name: "主要導覽" });
+    const buttons = within(nav).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(["Games", "Info"]);
+    const menu = document.getElementById(buttons[0].getAttribute("popovertarget") ?? "");
+    expect(menu).toHaveAttribute("popover", "auto");
+    const links = within(menu!).getAllByRole("link");
+    expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["Counter-Strike 2", "/matches"]]);
+    expect(buttons[0]).not.toHaveAttribute("data-current");
+  });
+
+  it.each(["/matches", "/matches/abc", "/games/cs2"])("marks Games and Counter-Strike 2 current on %s", (path) => {
+    mockPathname.mockReturnValue(path);
+    render(<SiteHeader brandName="XenoPhobiA" cta={null} />);
+
+    const nav = screen.getByRole("navigation", { name: "主要導覽" });
+    expect(within(nav).getByRole("button", { name: "Games" })).toHaveAttribute("data-current");
+    expect(within(nav).getByRole("link", { name: "Counter-Strike 2" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("button", { name: "Info" })).not.toHaveAttribute("data-current");
   });
 
   it("puts About, News and Guide behind an Info button that opens a popover", () => {

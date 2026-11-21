@@ -78,7 +78,7 @@ describe("/player", () => {
     expect(screen.getByLabelText("暱稱")).toHaveValue("阿強");
     expect(screen.getByRole("button", { name: "登出" })).toBeInTheDocument();
     expect(screen.getByText(/綁定同一個 Steam 帳號，訪客期間的紀錄會一併歸到會員帳號/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "評分排行" })).toHaveAttribute("href", "/games/cs2");
+    expect(screen.getByRole("link", { name: "排行與戰績" })).toHaveAttribute("href", "/games/cs2");
   });
 
   it("lists the guest's rating changes, each match linked and admins' adjustments named", async () => {

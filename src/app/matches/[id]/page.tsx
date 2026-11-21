@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { Container } from "@/components/brand/container";
 import { EditorialGrid } from "@/components/brand/editorial-grid";
 import { Eyebrow } from "@/components/brand/eyebrow";
-import { MetaLabel } from "@/components/brand/meta-label";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
@@ -18,7 +17,7 @@ import { MatchStatusLabel } from "@/components/match/match-status";
 import { SteamLoginLink } from "@/components/player/steam-login-link";
 import { fetchManagedMatch, fetchMatchFriends, fetchMatchServers, fetchViewerMatch } from "@/lib/player-actor";
 import { fetchMatchDetail } from "@/lib/public-content-client";
-import type { MatchDetail, MatchPlayerStats, StatsDetail, ViewerMatch } from "@/types/match";
+import type { MatchDetail, ViewerMatch } from "@/types/match";
 import { parseScoreboardSort, type ScoreboardRow } from "@/utils/scoreboard";
 
 export async function generateMetadata({ params }: PageProps<"/matches/[id]">): Promise<Metadata> {
@@ -63,8 +62,8 @@ function SignUp({ match }: { match: ViewerMatch }) {
 
 /**
  * A match: sign-up while it is open, then the match room (the roster, or the two teams around what
- * happens now) and, for the member who created it, the management area. Signed-in viewers see
- * ratings and their own sign-up.
+ * happens now) and, for the member who created it, the management area. Everyone sees ratings and
+ * numbers; signed-in viewers also get their own sign-up.
  */
 export default async function MatchPage({ params, searchParams }: PageProps<"/matches/[id]">) {
   const { id } = await params;
@@ -155,16 +154,14 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
             <Heading level={2} id="room-title">
               比賽室
             </Heading>
-            {!viewerMatch && <MetaLabel>登入後可看到每位玩家的評分</MetaLabel>}
           </div>
           <MatchRoom
             match={shown}
             managed={managed}
             canBan={viewerMatch?.viewer.canBan ?? false}
             connect={viewerMatch?.viewer.connect ?? managed?.connect ?? null}
-            stats={viewerMatch?.stats ?? managed?.stats ?? null}
+            stats={shown.stats}
             captainOf={viewerMatch?.viewer.captainOf ?? null}
-            signedIn={viewerMatch !== null || managed !== null}
             candidate={candidate}
             servers={servers}
             demoHref={
@@ -175,13 +172,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
       </Section>
 
       {shown.status === "completed" && shown.server && shown.server.resultSource !== "closed" && (
-        <ScoreboardSection
-          match={shown}
-          signedIn={viewerMatch !== null || managed !== null}
-          stats={viewerMatch?.stats ?? managed?.stats ?? []}
-          detail={viewerMatch?.statsDetail ?? managed?.statsDetail ?? "full"}
-          query={query}
-        />
+        <ScoreboardSection match={shown} query={query} />
       )}
 
       {managed && (
@@ -204,23 +195,17 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
 
 /**
  * 成績 below the match room once it is completed (spec scrim-match-server 賽後成績表): both teams'
- * tables for signed-in viewers, a sign-in hint for visitors, nothing when there are no numbers.
+ * tables for everyone, nothing when there are no numbers.
  */
 function ScoreboardSection({
   match,
-  signedIn,
-  stats,
-  detail,
   query,
 }: {
   match: MatchDetail;
-  signedIn: boolean;
-  stats: MatchPlayerStats[];
-  detail: StatsDetail;
   query: Record<string, string | string[] | undefined>;
 }) {
-  if (!match.server || !match.teams) return null;
-  if (signedIn && stats.length === 0) return null;
+  const { stats, statsDetail: detail } = match;
+  if (!match.server || !match.teams || stats.length === 0) return null;
   const players = new Map(match.entries.flatMap((entry) => entry.players).map((p) => [p.playerId, p]));
   const rows: ScoreboardRow[] = stats.map((row) => ({
     ...row,
@@ -233,22 +218,18 @@ function ScoreboardSection({
         <Heading level={2} id="scoreboard-title" className="mb-8">
           成績
         </Heading>
-        {signedIn ? (
-          <MatchScoreboard
-            matchId={match.id}
-            server={match.server}
-            teamNames={{ A: match.teams.A.name, B: match.teams.B.name }}
-            rows={rows}
-            players={players}
-            detail={detail}
-            sorts={{
-              A: parseScoreboardSort(query, "A", sideRows("A")),
-              B: parseScoreboardSort(query, "B", sideRows("B")),
-            }}
-          />
-        ) : (
-          <MetaLabel>登入後可看到每位玩家的數據</MetaLabel>
-        )}
+        <MatchScoreboard
+          matchId={match.id}
+          server={match.server}
+          teamNames={{ A: match.teams.A.name, B: match.teams.B.name }}
+          rows={rows}
+          players={players}
+          detail={detail}
+          sorts={{
+            A: parseScoreboardSort(query, "A", sideRows("A")),
+            B: parseScoreboardSort(query, "B", sideRows("B")),
+          }}
+        />
       </Container>
     </Section>
   );

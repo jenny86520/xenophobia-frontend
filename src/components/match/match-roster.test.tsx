@@ -8,6 +8,7 @@ const player = (playerId: string, name: string, extra: Partial<MatchPlayer> = {}
   team: null,
   isCaptain: false,
   joinedAt: "2026-11-13T12:00:00Z",
+  rating: 1000,
   ...extra,
 });
 

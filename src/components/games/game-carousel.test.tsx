@@ -14,18 +14,20 @@ const upload = (id: string, title: string): GameVideo => ({
 
 const games: Game[] = [
   {
+    pageCode: null,
     id: "g1",
     name: "Assetto Corsa",
     summary: "Sim racing",
     videos: [{ id: "y1", source: "youtube", title: "Hot lap", recordedOn: "2026-10-01", youtubeId: "dQw4w9WgXcQ" }],
   },
   {
+    pageCode: "cs2",
     id: "g2",
     name: "CS2",
     summary: "Tactical shooter",
     videos: [upload("c1", "Ace clutch"), upload("c2", "Retake"), upload("c3", "Eco win")],
   },
-  { id: "g3", name: "APEX", summary: "", videos: [] },
+  { pageCode: null, id: "g3", name: "APEX", summary: "", videos: [] },
 ];
 
 function mockReducedMotion(reduce: boolean) {
@@ -69,6 +71,7 @@ describe("GameCarousel (expanding)", () => {
   it("puts the credited member's nickname after a video's title, in the text, the player and the buttons", async () => {
     const credited: Game[] = [
       {
+        pageCode: null,
         id: "g8",
         name: "CS2",
         summary: "",
@@ -206,6 +209,20 @@ describe("GameCarousel (expanding)", () => {
     expect(screen.getByLabelText("CS2 highlight：Retake")).toHaveProperty("autoplay", false);
   });
 
+  it("links a game with a game page to it, and shows no link for one without", () => {
+    const { container } = render(
+      <GameCarousel games={[{ ...games[1] }, { ...games[0], pageCode: "valorant" }, games[2]]} />,
+    );
+
+    const panels = [...container.querySelectorAll<HTMLElement>(".game-panel-body")];
+    expect(within(panels[0]).getByRole("link", { name: "Counter-Strike 2 場次與排行" })).toHaveAttribute(
+      "href",
+      "/matches",
+    );
+    expect(panels[1].querySelector("a")).toBeNull();
+    expect(panels[2].querySelector("a")).toBeNull();
+  });
+
   it("shows placeholders for a game without videos or summary", () => {
     render(<GameCarousel games={games} />);
     fireEvent.click(toggle("APEX"));
@@ -279,6 +296,7 @@ describe("GameCarousel (expanding)", () => {
       const { Player, handlers } = mockYouTubeApi();
       const twoClips: Game[] = [
         {
+          pageCode: null,
           id: "g9",
           name: "R6",
           summary: "",
@@ -310,6 +328,7 @@ describe("GameCarousel (expanding)", () => {
       const { Player, handlers } = mockYouTubeApi();
       const twoClips: Game[] = [
         {
+          pageCode: null,
           id: "g11",
           name: "R6",
           summary: "",
@@ -330,6 +349,7 @@ describe("GameCarousel (expanding)", () => {
 
     const mixed: Game[] = [
       {
+        pageCode: null,
         id: "g10",
         name: "Valorant",
         summary: "",

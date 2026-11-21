@@ -9,11 +9,12 @@ describe("NavLinks as headings (the full-screen menu)", () => {
     render(<NavLinks groups="heading" newsUnread={1} />);
 
     expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.getAllByRole("link").map((a) => a.textContent?.replace(/（.*）|\d/g, ""))).toEqual([
+    expect(screen.getAllByRole("link").map((a) => a.textContent?.replace(/（.*）|(?<=News)\d+/g, ""))).toEqual([
       "Party",
       "Legends",
       "Shop",
       "Clips",
+      "Counter-Strike 2",
       "About",
       "News",
       "Guide",
@@ -25,6 +26,13 @@ describe("NavLinks as headings (the full-screen menu)", () => {
     const group = heading.closest("li") as HTMLElement;
     expect(within(group).getByRole("link", { name: "About" })).toHaveAttribute("aria-current", "page");
     expect(within(group).getByRole("link", { name: /News/ })).toHaveTextContent("（1 則未讀）");
+
+    const games = screen.getByText("Games");
+    expect(games.closest("a")).toBeNull();
+    expect(within(games.closest("li") as HTMLElement).getByRole("link", { name: "Counter-Strike 2" })).toHaveAttribute(
+      "href",
+      "/matches",
+    );
   });
 });
 
@@ -35,6 +43,7 @@ describe("flatNavLinks", () => {
       "/legends",
       "/shop",
       "/clips",
+      "/matches",
       "/about",
       "/news",
       "/guide",

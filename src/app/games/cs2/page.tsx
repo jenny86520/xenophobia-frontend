@@ -4,20 +4,19 @@ import { ArrowRight, MapPinned } from "lucide-react";
 import { formatCount, MetaLabel } from "@/components/brand/meta-label";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
-import { TextLink } from "@/components/brand/text-link";
+import { GameTabs } from "@/components/games/game-tabs";
 import { Heading } from "@/components/brand/typography";
-import { SteamLoginLink } from "@/components/player/steam-login-link";
-import { fetchScrimLadder } from "@/lib/player-actor";
-import { fetchRecentScrims } from "@/lib/public-content-client";
+import { fetchRecentScrims, fetchScrimLadder } from "@/lib/public-content-client";
 import type { CompletedMatch, LadderEntry } from "@/types/match";
 import { formatTaipeiDateTime } from "@/utils/datetime";
+import { GAME_PAGES } from "@/utils/game-pages";
 
 export const metadata: Metadata = {
   title: "Counter-Strike 2",
   description: "XenoPhobiA 的 CS2 內戰：評分排行與最近完成的比賽。",
 };
 
-/** The ladder for signed-in people: place, name, rating, rated matches and wins. */
+/** The public ladder: place, name, rating, rated matches and wins. */
 function Ladder({ entries }: { entries: LadderEntry[] }) {
   if (entries.length === 0) {
     return <p className="text-body text-ink-secondary">還沒有已計分的場次，打完第一場內戰後就會出現排行。</p>;
@@ -107,10 +106,7 @@ function ResultRow({ match }: { match: CompletedMatch }) {
   );
 }
 
-/**
- * The CS2 game page: the rating ladder for signed-in people (members or Steam guests; visitors are
- * told how to sign in, as ratings are never public) and the newest finished matches for everyone.
- */
+/** The CS2 排行與戰績 tab: the rating ladder and the newest finished matches, for everyone. */
 export default async function Cs2GamePage() {
   const [ladder, recent] = await Promise.all([fetchScrimLadder(), fetchRecentScrims()]);
 
@@ -121,8 +117,8 @@ export default async function Cs2GamePage() {
           eyebrow="GAME / CS2"
           title="Counter-Strike 2"
           description="XPA 十人內戰的評分排行與最近的比賽。每場結束後依勝負與個人表現加減分，參加過已計分的場次就會列入排行。"
-          actions={<TextLink href="/matches">內戰場次</TextLink>}
         />
+        <GameTabs game={GAME_PAGES.cs2} current="/games/cs2" />
       </Section>
 
       <Section spacing="tight" labelledBy="ladder-title" ruled>
@@ -130,19 +126,7 @@ export default async function Cs2GamePage() {
           <Heading level={2} id="ladder-title">
             評分排行
           </Heading>
-          {ladder ? (
-            <Ladder entries={ladder} />
-          ) : (
-            <div className="flex flex-col gap-4">
-              <p className="text-body text-ink-secondary">
-                評分只給已登入的人看：以 Steam 登入，或登入會員後就能看到排行。
-              </p>
-              <div className="flex flex-wrap items-center gap-6">
-                <SteamLoginLink intent="guest" label="以 Steam 登入" />
-                <TextLink href="/member/login">會員登入</TextLink>
-              </div>
-            </div>
-          )}
+          <Ladder entries={ladder} />
         </div>
       </Section>
 

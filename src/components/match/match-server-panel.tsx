@@ -1,6 +1,7 @@
 import { Download, Gamepad2 } from "lucide-react";
 import { ctaPrimaryClasses } from "@/components/brand/cta-link";
 import { MetaLabel } from "@/components/brand/meta-label";
+import { cn } from "@/lib/utils";
 import type { MatchConnect, MatchServer, MatchStatus } from "@/types/match";
 
 /** Statuses in which the server moves on its own, so the match room refreshes itself. */
@@ -34,17 +35,18 @@ function Score({
   if (server.scoreA === null || server.scoreB === null) return null;
   const result = !completed ? null : server.winner ? `${teamNames[server.winner]}獲勝` : "平手";
   return (
-    <div className="flex flex-col gap-2">
-      <p
-        className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-ink"
+    <div className="flex flex-col gap-4">
+      {/* Each team's name over its own score, so a long name (up to 20 characters, spaces or not)
+          wraps inside its own column and never pushes the other team's name or the score around. */}
+      <div
+        role="img"
+        className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-x-4 text-ink"
         aria-label={`${teamNames.A} ${server.scoreA} 比 ${teamNames.B} ${server.scoreB}`}
       >
-        <span className="text-body text-ink-secondary">{teamNames.A}</span>
-        <span className="font-mono text-h1 tabular-nums">
-          {server.scoreA} : {server.scoreB}
-        </span>
-        <span className="text-body text-ink-secondary">{teamNames.B}</span>
-      </p>
+        <ScoreSide name={teamNames.A} score={server.scoreA} won={completed && server.winner === "A"} />
+        <span className="pb-1 font-mono text-h1 text-ink-muted">:</span>
+        <ScoreSide name={teamNames.B} score={server.scoreB} won={completed && server.winner === "B"} />
+      </div>
       {result && (
         <p className="text-lead text-ink">
           {result}
@@ -55,6 +57,24 @@ function Score({
         </p>
       )}
     </div>
+  );
+}
+
+/** One team in the score: its name (wrapping, at most three lines) over its number. */
+function ScoreSide({ name, score, won }: { name: string; score: number; won: boolean }) {
+  return (
+    <span className="flex min-w-0 flex-col items-center gap-2 text-center">
+      <span
+        data-team-name
+        className={cn(
+          "line-clamp-3 text-body [overflow-wrap:anywhere] text-balance",
+          won ? "text-ink" : "text-ink-secondary",
+        )}
+      >
+        {name}
+      </span>
+      <span className="font-mono text-h1 tabular-nums">{score}</span>
+    </span>
   );
 }
 
@@ -88,22 +108,19 @@ function Connect({ connect }: { connect: MatchConnect }) {
  * The match on its game server, in the middle of the match room: what is happening, the server, the
  * live or final score by team name. The match's players and managers also get how to join. While the
  * match runs each player's numbers sit beside them in the team columns; once completed they are in
- * the scoreboard below the room (signed-in viewers only).
+ * the scoreboard below the room.
  */
 export function MatchServerPanel({
   status,
   server,
   connect,
   teamNames,
-  signedIn,
   demoHref = null,
 }: {
   status: MatchStatus;
   server: MatchServer;
   connect: MatchConnect | null;
   teamNames: { A: string; B: string };
-  /** false for visitors, who are told to sign in for the players' numbers. */
-  signedIn: boolean;
   /** Where this viewer downloads the demo (a finished match's players and creator), else null. */
   demoHref?: string | null;
 }) {
@@ -120,8 +137,6 @@ export function MatchServerPanel({
       </div>
       <Score server={server} completed={completed} teamNames={teamNames} />
       {connect && <Connect connect={connect} />}
-      {/* Once completed, the hint sits where the scoreboard would be (MatchScoreboardSection). */}
-      {!signedIn && status === "in_game" && <MetaLabel>登入後可看到每位玩家的數據</MetaLabel>}
       {completed && server.resultSource === "manual" && (
         <p className="text-body text-ink-secondary">手動輸入比分的場次沒有玩家數據。</p>
       )}

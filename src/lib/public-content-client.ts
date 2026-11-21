@@ -6,7 +6,7 @@ import type { MembersOnlyParty, PartyDetail, PartyListItem, UpcomingPartyRespons
 import type { AboutContent } from "@/types/about";
 import type { LegalDocument, LegalKey } from "@/types/legal";
 import type { Legends } from "@/types/legends";
-import type { CompletedMatch, MatchDetail, MatchList } from "@/types/match";
+import type { CompletedMatch, LadderEntry, MatchDetail, MatchList } from "@/types/match";
 import type { Shop } from "@/types/ice-cream";
 import type { NewsCategory, NewsItem, NewsPage } from "@/types/news";
 import type { Guide, GuideSummary } from "@/types/guide";
@@ -123,6 +123,11 @@ export const fetchMatchDetail = cache((id: string): Promise<MatchDetail | null> 
 /** The newest finished scrims for the game page: results only, never ratings. */
 export const fetchRecentScrims = cache((): Promise<CompletedMatch[]> =>
   getRequiredJson<CompletedMatch[]>("/api/games/cs2/matches", { asMember: true }),
+);
+
+/** The CS2 rating ladder, public: names and numbers only. */
+export const fetchScrimLadder = cache((): Promise<LadderEntry[]> =>
+  getRequiredJson<LadderEntry[]>("/api/games/cs2/ladder"),
 );
 
 /** The Legends boards and the overall ranking, computed by the backend on each request. */

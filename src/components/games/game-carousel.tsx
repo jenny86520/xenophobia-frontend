@@ -3,9 +3,11 @@
 import { useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { formatCount, MetaLabel } from "@/components/brand/meta-label";
 import { Placeholder } from "@/components/brand/placeholder";
+import { TextLink } from "@/components/brand/text-link";
 import type { Game } from "@/types/about";
 import { GameHighlightPlayer } from "./game-highlight-player";
 import { GameVideoControls } from "./game-video-controls";
+import { gamePageOf } from "@/utils/game-pages";
 import { videoTitle } from "@/utils/video-title";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
@@ -173,6 +175,7 @@ export function GameCarousel({ games }: { games: Game[] }) {
                     <p className="max-w-[60ch] text-body text-ink-secondary">
                       {game.summary || <Placeholder name={`game.${game.id}.summary`} label="遊戲短述" inline />}
                     </p>
+                    <GamePageLink code={game.pageCode} />
                     {video && (
                       <MetaLabel>
                         {videos.length > 1 && `${videoIndex + 1} / ${videos.length} · `}
@@ -190,5 +193,18 @@ export function GameCarousel({ games }: { games: Game[] }) {
         {announcement}
       </p>
     </div>
+  );
+}
+
+/** The game's own pages, where the Games nav item also goes; nothing for a game without one. */
+function GamePageLink({ code }: { code: string | null | undefined }) {
+  const page = gamePageOf(code);
+  if (!page) return null;
+  return (
+    <p>
+      <TextLink href={page.href} className="text-body">
+        <span lang="en">{page.name}</span> {page.linkLabel}
+      </TextLink>
+    </p>
   );
 }

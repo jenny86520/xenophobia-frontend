@@ -471,7 +471,7 @@ describe("/member", () => {
     // A match an admin closed without a score says so.
     expect(within(panel).getByRole("link", { name: /十月舊場次/ })).toHaveTextContent("B 隊・未記錄比分");
     expect(within(panel).getByRole("link", { name: "查看所有內戰場次" })).toHaveAttribute("href", "/matches");
-    expect(within(panel).getByRole("link", { name: "評分排行" })).toHaveAttribute("href", "/games/cs2");
+    expect(within(panel).getByRole("link", { name: "排行與戰績" })).toHaveAttribute("href", "/games/cs2");
     // Admins' adjustments are listed apart.
     expect(within(panel).getByRole("list", { name: "管理員調整" })).toHaveTextContent("+281206 → 1234");
   });

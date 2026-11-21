@@ -17,7 +17,8 @@ type SiteHeaderProps = {
 };
 
 /**
- * Brand, primary navigation and CTA (design §1). Below 1024px nav and CTA move into MobileMenu.
+ * Brand, primary navigation and CTA (design §1). Below 1280px (xl; seven nav items with their
+ * counts and the CTA need that much) nav and CTA move into MobileMenu.
  * On the home page `.site-header` (globals.css) is hidden over the hero and fades in fixed at
  * the top once the hero scrolls away (a mouse at the top of the hero unrolls it at once); without
  * support for that it stays an ordinary header.
@@ -28,17 +29,17 @@ export function SiteHeader({ brandName, cta, memberIceCreams = 0, newsUnread = 0
       <Container className="flex min-h-16 items-center justify-between gap-6 py-3">
         <Link
           href="/"
-          className="flex min-h-11 items-center gap-3 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex min-h-11 shrink-0 items-center gap-3 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <Image src="/brand/xpa-logo.png" alt="" width={32} height={32} priority />
           <span className="font-mono text-label tracking-[0.12em] text-ink uppercase">
             <BrandName name={brandName} />
           </span>
         </Link>
-        <div className="hidden items-center gap-10 lg:flex">
+        <div className="hidden items-center gap-6 xl:flex 2xl:gap-10">
           <nav aria-label="主要導覽">
             <NavLinks
-              className="gap-8"
+              className="gap-6 2xl:gap-8"
               linkClassName="text-body text-ink-secondary hover:text-ink aria-[current=page]:text-ink"
               memberIceCreams={memberIceCreams}
               newsUnread={newsUnread}

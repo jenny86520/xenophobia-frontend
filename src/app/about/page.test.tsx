@@ -31,12 +31,13 @@ const base: AboutContent = {
   stats: { members: 0 },
   games: [
     {
+      pageCode: null,
       id: "g1",
       name: "Assetto Corsa",
       summary: "Sim racing",
       videos: [{ id: "y1", source: "youtube", title: "Hot lap", recordedOn: "2026-10-01", youtubeId: "dQw4w9WgXcQ" }],
     },
-    { id: "g2", name: "CS2", summary: "", videos: [] },
+    { pageCode: null, id: "g2", name: "CS2", summary: "", videos: [] },
   ],
 };
 

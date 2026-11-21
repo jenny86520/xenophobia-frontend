@@ -111,7 +111,6 @@ function MatchStage({
   managed,
   canBan,
   connect,
-  signedIn,
   candidate,
   servers,
   demoHref = null,
@@ -145,7 +144,6 @@ function MatchStage({
             server={match.server}
             connect={connect}
             teamNames={teamNames}
-            signedIn={signedIn}
             demoHref={demoHref}
           />
         </section>
@@ -169,11 +167,10 @@ type MatchRoomProps = {
   managed: ManagedMatch | null;
   canBan: boolean;
   connect: MatchConnect | null;
-  /** Each player's numbers (signed-in viewers and managers); null for visitors. */
-  stats: MatchPlayerStats[] | null;
+  /** Each player's numbers (public). */
+  stats: MatchPlayerStats[];
   /** The team the signed-in viewer captains, who may rename it while the names are open. */
   captainOf: "A" | "B" | null;
-  signedIn: boolean;
   candidate: string | string[] | undefined;
   servers: ScrimServerOption[] | null;
   /** Where the viewer downloads the demo, when they may (a finished match's players and creator). */
@@ -216,7 +213,7 @@ export function MatchRoom(props: MatchRoomProps) {
 
   const players = new Map(match.entries.flatMap((entry) => entry.players).map((p) => [p.playerId, p]));
   // Once completed the numbers are in the scoreboard below the room; the columns keep the rating change.
-  const statsOf = new Map(match.status === "completed" ? [] : (stats ?? []).map((row) => [row.playerId, row] as const));
+  const statsOf = new Map(match.status === "completed" ? [] : stats.map((row) => [row.playerId, row] as const));
   const renameOf = (side: "A" | "B") =>
     !match.teamNamesOpen ? null : managed ? "manager" : props.captainOf === side ? "captain" : null;
   return (

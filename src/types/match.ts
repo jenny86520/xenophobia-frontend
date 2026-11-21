@@ -149,9 +149,9 @@ export type MatchPlayer = {
   team: "A" | "B" | null;
   isCaptain: boolean;
   joinedAt: string;
-  /** Only for signed-in viewers: the confirmed snapshot once the teams are confirmed. */
-  rating?: number;
-  /** Only for signed-in viewers, once the match is rated: this match's change. */
+  /** Public: the current rating, or the confirmed snapshot once the teams are confirmed. */
+  rating: number;
+  /** Public, once the match is rated: this match's change. */
   ratingChange?: RatingChange;
   /** The equipped title (spec member-cosmetics); null or missing when none. */
   memberTitle?: CosmeticLook | null;
@@ -202,6 +202,9 @@ export type MatchDetail = MatchSummary & {
   candidates: TeamCandidate[] | null;
   /** Whether the team names can change now (confirmed teams, before the start on a server). */
   teamNamesOpen: boolean;
+  /** Every player's numbers from the server or an applied demo (public). */
+  stats: MatchPlayerStats[];
+  statsDetail: StatsDetail;
 };
 
 export type ViewerMatch = MatchDetail & {
@@ -220,19 +223,17 @@ export type ViewerMatch = MatchDetail & {
     /** The demo is there and the viewer may download it (this match's players and its creator). */
     canDownloadDemo: boolean;
   };
-  stats: MatchPlayerStats[];
-  statsDetail: StatsDetail;
 };
 
 export type CandidateSide = {
   playerIds: string[];
   total: number;
   average: number;
-  /** `rating` is left out for visitors (they still get the totals). */
+  /** Every player at their current rating (public). */
   players: {
     playerId: string;
     name: string;
-    rating?: number;
+    rating: number;
     memberTitle?: CosmeticLook | null;
     frame?: CosmeticLook | null;
     iceShowcase?: IceShowcaseItem[];
@@ -245,8 +246,6 @@ export type TeamCandidate = { teamA: CandidateSide; teamB: CandidateSide; differ
 export type ManagedMatch = MatchDetail & {
   createdBy: string;
   createdByMemberId: string | null;
-  stats: MatchPlayerStats[];
-  statsDetail: StatsDetail;
   connect: MatchConnect | null;
   serverSession: MatchServerSession | null;
 };

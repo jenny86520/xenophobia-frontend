@@ -74,7 +74,7 @@ export function MemberMatchesPanel({ matches }: { matches: MemberMatches }) {
       )}
       <p className="flex flex-wrap gap-6 text-body">
         <TextLink href="/matches">查看所有內戰場次</TextLink>
-        <TextLink href="/games/cs2">評分排行</TextLink>
+        <TextLink href="/games/cs2">排行與戰績</TextLink>
       </p>
     </MemberTabPanel>
   );

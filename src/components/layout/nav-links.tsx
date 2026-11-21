@@ -14,6 +14,11 @@ export function isCurrentPath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** True when `pathname` is in the link's section: under its href or any of its other `sections`. */
+export function isNavLinkCurrent(pathname: string, link: NavLink): boolean {
+  return [link.href, ...(link.sections ?? [])].some((href) => isCurrentPath(pathname, href));
+}
+
 type NavLinksProps = {
   className?: string;
   linkClassName?: string;
@@ -46,7 +51,7 @@ export function NavLinks({
       href={item.href}
       lang={item.lang}
       icon={item.icon}
-      current={isCurrentPath(pathname, item.href)}
+      current={isNavLinkCurrent(pathname, item)}
       className={linkClassName}
       after={item.count ? <NavCountBadge kind={item.count} count={counts[item.count]} /> : undefined}
     >
@@ -105,7 +110,7 @@ type NavGroupMenuProps = {
  * (.nav-group-menu in globals.css, with a fixed fallback). It opens only on a click, never on hover.
  */
 function NavGroupMenu({ group, pathname, count, className, renderLink }: NavGroupMenuProps) {
-  const current = group.items.some((item) => isCurrentPath(pathname, item.href));
+  const current = group.items.some((item) => isNavLinkCurrent(pathname, item));
   const menuId = `${group.id}-menu`;
   // Choosing a link navigates without a reload, so the popover is closed by hand.
   const closeOnLink = (event: MouseEvent<HTMLUListElement>) => {

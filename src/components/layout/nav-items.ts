@@ -1,7 +1,9 @@
 import {
   BookOpen,
   Clapperboard,
+  Crosshair,
   Crown,
+  Gamepad2,
   Info,
   Newspaper,
   PartyPopper,
@@ -10,6 +12,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
+import { GAME_PAGES } from "@/utils/game-pages";
 
 /** Which waiting count a link shows: Member's ice creams waiting, or News's unread messages. */
 export type NavCount = "iceCreams" | "news";
@@ -21,6 +24,8 @@ export type NavLink = {
   lang: "en";
   icon: LucideIcon;
   count?: NavCount;
+  /** Other path prefixes that count as this link's section (a game's tabs live on several paths). */
+  sections?: readonly string[];
 };
 
 /** Pages that are looked up now and then, behind one button (a popover) instead of side by side. */
@@ -37,13 +42,31 @@ export type NavGroup = {
  * Primary navigation. Kept outside the "use client" NavLinks module so Server Components can
  * read it. Labels are English on a zh-Hant page, so each carries lang for screen readers. The
  * icon is decorative (header and mobile menu); the label stays the link's name. Everyday pages stay
- * side by side; the "Info" group holds the ones about the site.
+ * side by side; the "Games" group has one item per game (its tabs are on the game's pages), the
+ * "Info" group holds the ones about the site.
  */
 export const NAV_ITEMS: readonly (NavLink | NavGroup)[] = [
   { kind: "link", href: "/party", label: "Party", lang: "en", icon: PartyPopper },
   { kind: "link", href: "/legends", label: "Legends", lang: "en", icon: Crown },
   { kind: "link", href: "/shop", label: "Shop", lang: "en", icon: Store },
   { kind: "link", href: "/clips", label: "Clips", lang: "en", icon: Clapperboard },
+  {
+    kind: "group",
+    id: "nav-games",
+    label: "Games",
+    lang: "en",
+    icon: Gamepad2,
+    items: [
+      {
+        kind: "link",
+        href: GAME_PAGES.cs2.href,
+        label: GAME_PAGES.cs2.name,
+        lang: "en",
+        icon: Crosshair,
+        sections: GAME_PAGES.cs2.sections,
+      },
+    ],
+  },
   {
     kind: "group",
     id: "nav-info",

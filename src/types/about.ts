@@ -25,7 +25,14 @@ export type GameVideo =
 type VideoMember = { memberNickname?: string | null };
 
 /** `videos`: the home picks (ranked by members' likes in the backend) in play order; empty when none. */
-export type Game = { id: string; name: string; summary: string; videos: GameVideo[] };
+export type Game = {
+  id: string;
+  name: string;
+  summary: string;
+  /** The site's game page this item stands for (utils/game-pages.ts), null when none. */
+  pageCode: string | null;
+  videos: GameVideo[];
+};
 
 /** icon is a backend code (see components/about/highlight-icon.tsx). */
 export type Highlight = { id: string; icon: string; title: string; content: string };
