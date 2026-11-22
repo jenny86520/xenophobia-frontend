@@ -333,7 +333,8 @@ export function MatchManage({ match }: { match: ManagedMatch }) {
         <div className="flex flex-col gap-3">
           <Heading level={3}>{match.status === "completed" ? "更正比分" : "手動輸入比分"}</Heading>
           <p className="text-body text-ink-secondary">
-            伺服器沒辦法回傳結果、或是舊場次沒有走伺服器時使用；手動輸入的場次沒有玩家數據，會照比分計入評分。
+            伺服器沒辦法回傳結果、或是舊場次沒有走伺服器時使用；手動輸入的場次沒有玩家數據，也不計入評分，管理員上傳
+            demo 後才會計分。
           </p>
           <MatchResultForm save={matchResultAction.bind(null, match.id)} completed={match.status === "completed"} />
         </div>
