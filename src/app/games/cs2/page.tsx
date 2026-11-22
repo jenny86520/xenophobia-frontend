@@ -22,7 +22,7 @@ function Ladder({ entries }: { entries: LadderEntry[] }) {
     return <p className="text-body text-ink-secondary">還沒有已計分的場次，打完第一場內戰後就會出現排行。</p>;
   }
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full text-body">
         <caption className="sr-only">評分排行</caption>
         <thead>

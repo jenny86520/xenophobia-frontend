@@ -37,7 +37,7 @@ export function MobileMenu({ cta, memberIceCreams = 0, newsUnread = 0 }: MobileM
         side="top"
         showCloseButton={false}
         aria-describedby={undefined}
-        className="h-dvh gap-0 border-0 bg-background px-gutter py-4 shadow-none data-open:duration-240 data-closed:duration-240 data-[side=top]:data-open:slide-in-from-top-2 data-[side=top]:data-closed:slide-out-to-top-2"
+        className="gap-0 overflow-y-auto overscroll-contain border-0 bg-background px-gutter py-4 shadow-none data-open:duration-240 data-closed:duration-240 data-[side=top]:h-dvh data-[side=top]:data-open:slide-in-from-top-2 data-[side=top]:data-closed:slide-out-to-top-2"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           navRef.current?.querySelector("a")?.focus();
@@ -55,7 +55,7 @@ export function MobileMenu({ cta, memberIceCreams = 0, newsUnread = 0 }: MobileM
         <nav ref={navRef} aria-label="主要導覽" onClick={closeOnLink} className="mt-12 flex flex-col gap-10">
           <NavLinks
             className="flex-col gap-4"
-            linkClassName="font-heading text-h1 text-ink"
+            linkClassName="font-heading text-h2 text-ink"
             memberIceCreams={memberIceCreams}
             newsUnread={newsUnread}
             groups="heading"

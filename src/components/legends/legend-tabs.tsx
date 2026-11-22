@@ -9,7 +9,7 @@ import { LEGEND_TABS, legendTabHref, type LegendTab } from "@/utils/legend-tabs"
  */
 export function LegendTabs({ current, tabs }: { current: LegendTab; tabs: LegendTab[] }) {
   return (
-    <nav aria-label="傳奇榜分類" className="mb-section-tight overflow-x-auto">
+    <nav aria-label="傳奇榜分類" className="relative mb-section-tight overflow-x-auto">
       <ul className="flex min-w-max gap-x-8 border-b border-line">
         {LEGEND_TABS.filter((tab) => tabs.includes(tab.value)).map((tab) => {
           const active = tab.value === current;

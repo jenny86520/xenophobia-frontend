@@ -194,6 +194,25 @@ describe("SiteHeader", () => {
     expect(within(nav).getByRole("link", { name: "Member" })).toHaveTextContent(/^Member$/);
   });
 
+  it("sets the mobile menu's links in H2, sub-items too, and lets a tall menu scroll inside", async () => {
+    render(<SiteHeader brandName="XenoPhobiA" cta={null} />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    });
+    const dialog = screen.getByRole("dialog");
+    for (const name of ["Party", "Counter-Strike 2", "About"]) {
+      const link = within(dialog).getByRole("link", { name });
+      expect(link).toHaveClass("text-h2");
+      expect(link).not.toHaveClass("text-h1");
+    }
+    expect(dialog).toHaveClass("overflow-y-auto");
+    // Sheet's own data-[side=top]:h-auto beats a plain h-dvh, so the height must use the same variant
+    // (cn() then drops h-auto); otherwise the panel grows past the screen and cannot scroll.
+    expect(dialog).toHaveClass("data-[side=top]:h-dvh");
+    expect(dialog).not.toHaveClass("data-[side=top]:h-auto");
+  });
+
   it("closes the mobile menu when a link is chosen", async () => {
     render(<SiteHeader brandName="XenoPhobiA" cta={null} />);
 

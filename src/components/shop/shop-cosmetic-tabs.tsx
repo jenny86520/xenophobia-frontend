@@ -30,7 +30,7 @@ export function ShopCosmeticTabs({
 
   return (
     <div className="mt-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-line">
-      <nav aria-label="外觀分類" className="-mb-px max-w-full overflow-x-auto">
+      <nav aria-label="外觀分類" className="relative -mb-px max-w-full overflow-x-auto">
         <ul className="flex min-w-max gap-x-8">
           {tabs.map((tab) => {
             const active = tab.key === current;

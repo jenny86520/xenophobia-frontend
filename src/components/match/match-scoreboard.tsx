@@ -74,7 +74,7 @@ function TeamTable({
         role="region"
         aria-labelledby={titleId}
         tabIndex={0}
-        className="overflow-x-auto focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="relative overflow-x-auto focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <table className="w-full min-w-max border-collapse text-body">
           <caption className="sr-only">{`${name}每位玩家的成績，可點欄名排序`}</caption>

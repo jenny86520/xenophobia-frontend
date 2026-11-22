@@ -9,7 +9,7 @@ import type { GamePage } from "@/utils/game-pages";
  */
 export function GameTabs({ game, current }: { game: GamePage; current: string }) {
   return (
-    <nav aria-label={game.name} lang="en" className="mt-10 overflow-x-auto">
+    <nav aria-label={game.name} lang="en" className="relative mt-10 overflow-x-auto">
       <ul className="flex min-w-max gap-x-8 border-b border-line">
         {game.tabs.map((tab) => {
           const active = tab.href === current;
