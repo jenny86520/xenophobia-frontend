@@ -304,6 +304,12 @@ export function MatchManage({ match }: { match: ManagedMatch }) {
 
   return (
     <div className="flex flex-col gap-10">
+      {match.autoAdvance?.enabled && (
+        <p role="note" className="border-l-2 border-signal pl-4 text-body text-ink" data-auto-advance>
+          系統自動進行中：名單滿 10 人後會自動鎖定、分隊、Ban 圖並開伺服器。按下任何流程按鈕（鎖定、分隊、Ban
+          圖、開打、比分、取消等）就會停止自動推進，改由你一步步操作。
+        </p>
+      )}
       <div className="flex flex-col gap-3">
         <Heading level={3}>場次標題</Heading>
         <MatchTitleForm rename={matchTitleAction.bind(null, match.id)} current={match.title} />

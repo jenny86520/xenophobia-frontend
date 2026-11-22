@@ -12,6 +12,7 @@ import {
   fetchMemberFriends,
   fetchMemberLegalChanges,
   fetchMemberProfile,
+  fetchMemberQueue,
   fetchMemberVideoSubmissions,
   memberCookieOptions,
   memberFetch,
@@ -160,6 +161,26 @@ describe("fetchMemberLegalChanges", () => {
 
     global.fetch = jest.fn().mockRejectedValue(new Error("down")) as unknown as typeof fetch;
     await expect(fetchMemberLegalChanges()).resolves.toBeNull();
+  });
+});
+
+describe("fetchMemberQueue", () => {
+  it("returns the member's queue with their token", async () => {
+    cookieStore.get.mockReturnValue({ value: "jwt" });
+    respond(200, { enabled: true, access: "allowed" });
+    await expect(fetchMemberQueue()).resolves.toMatchObject({ access: "allowed" });
+    const [url, init] = (global.fetch as jest.Mock).mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/api\/member\/queue$/);
+    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer jwt");
+  });
+
+  it("is null without a session, when refused or on any failure, never throwing", async () => {
+    await expect(fetchMemberQueue()).resolves.toBeNull();
+    cookieStore.get.mockReturnValue({ value: "jwt" });
+    respond(401);
+    await expect(fetchMemberQueue()).resolves.toBeNull();
+    respond(500);
+    await expect(fetchMemberQueue()).resolves.toBeNull();
   });
 });
 

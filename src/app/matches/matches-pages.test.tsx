@@ -32,6 +32,7 @@ jest.mock("@/app/matches/actions", () =>
   Object.fromEntries(
     [
       "cancelMatchAction",
+      "captainHandOverAction",
       "confirmTeamsAction",
       "createMatchAction",
       "generateTeamsAction",
@@ -514,6 +515,63 @@ describe("/matches/[id] drafting and team names", () => {
     expect(within(teamA).getByRole("textbox", { name: "我們的隊名" })).toHaveValue("");
     expect(within(teamA).getByRole("button", { name: "改名" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "B 隊" })).queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  it("gives a queue match's captain the hand-over form on their own team only", async () => {
+    (fetchViewerMatch as jest.Mock).mockResolvedValue(
+      viewer(
+        {
+          captainOf: "A",
+          canHandOverCaptain: true,
+          teammates: [
+            { playerId: "c", name: "玩家c" },
+            { playerId: "e", name: "玩家e" },
+          ],
+        },
+        { ...teamed({ ...base, status: "veto_active" }), teamNamesOpen: true, fromQueue: true },
+      ),
+    );
+    await renderMatch();
+    const teamA = screen.getByRole("region", { name: "A 隊" });
+    const to = within(teamA).getByRole("combobox", { name: /讓給/ });
+    expect(
+      within(to)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["請選擇", "隨機", "玩家c", "玩家e"]);
+    expect(to).toHaveValue("random");
+    expect(within(teamA).getByRole("checkbox", { name: /確認讓出隊長/ })).toBeRequired();
+    expect(within(teamA).getByRole("button", { name: "讓出隊長" })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "B 隊" })).queryByRole("button", { name: "讓出隊長" })).toBeNull();
+  });
+
+  it("has no hand-over for a captain the backend does not allow", async () => {
+    (fetchViewerMatch as jest.Mock).mockResolvedValue(
+      viewer(
+        { captainOf: "A", canHandOverCaptain: false, teammates: [] },
+        { ...teamed({ ...base, status: "veto_active" }), teamNamesOpen: true },
+      ),
+    );
+    await renderMatch();
+    expect(screen.queryByRole("button", { name: "讓出隊長" })).not.toBeInTheDocument();
+  });
+
+  it("says the system is moving a match on, and that a decided map waits for a server", async () => {
+    const auto = { enabled: true, stopReason: null, stoppedAt: null };
+    const decided = { ...teamed({ ...base, status: "veto_complete" }), autoAdvance: auto };
+    (fetchViewerMatch as jest.Mock).mockResolvedValue(viewer({ canManage: true }, decided));
+    (fetchManagedMatch as jest.Mock).mockResolvedValue({
+      ...withRatings(decided),
+      createdBy: "阿凱",
+      createdByMemberId: "host1",
+      stats: [],
+      statsDetail: "full",
+      connect: null,
+      serverSession: null,
+    });
+    await renderMatch();
+    expect(screen.getByRole("note")).toHaveTextContent("系統自動進行中");
+    expect(screen.getByText(/地圖已決定，等待伺服器/)).toBeInTheDocument();
   });
 
   it("gives the manager a rename form on both teams, and nobody one once the match is on the server", async () => {

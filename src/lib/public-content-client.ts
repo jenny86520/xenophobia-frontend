@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { forwardedForHeader } from "@/lib/forwarded-for";
 import { memberToken } from "@/lib/member-session";
+import type { PublicQueue } from "@/types/queue";
 import type { MembersOnlyParty, PartyDetail, PartyListItem, UpcomingPartyResponse } from "@/types/party";
 import type { AboutContent } from "@/types/about";
 import type { LegalDocument, LegalKey } from "@/types/legal";
@@ -124,6 +125,9 @@ export const fetchMatchDetail = cache((id: string): Promise<MatchDetail | null> 
 export const fetchRecentScrims = cache((): Promise<CompletedMatch[]> =>
   getRequiredJson<CompletedMatch[]>("/api/games/cs2/matches", { asMember: true }),
 );
+
+/** Whether the matchmaking queue is on and how many players wait, public: never names. */
+export const fetchPublicQueue = cache((): Promise<PublicQueue> => getRequiredJson<PublicQueue>("/api/queue"));
 
 /** The CS2 rating ladder, public: names and numbers only. */
 export const fetchScrimLadder = cache((): Promise<LadderEntry[]> =>

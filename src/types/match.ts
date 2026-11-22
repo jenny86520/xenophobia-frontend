@@ -205,7 +205,16 @@ export type MatchDetail = MatchSummary & {
   /** Every player's numbers from the server or an applied demo (public). */
   stats: MatchPlayerStats[];
   statsDetail: StatsDetail;
+  /** Made by the matchmaking queue (spec scrim-matchmaking). */
+  fromQueue?: boolean;
+  /** The system moves the match on by itself while on (spec scrim-auto-advance). */
+  autoAdvance?: AutoAdvance;
 };
+
+/** Why auto-advance went off, as the backend's code. */
+export type AutoStopReason = "admin" | "admin-off" | "server-failed" | "no-server";
+
+export type AutoAdvance = { enabled: boolean; stopReason: AutoStopReason | null; stoppedAt: string | null };
 
 export type ViewerMatch = MatchDetail & {
   viewer: {
@@ -222,6 +231,9 @@ export type ViewerMatch = MatchDetail & {
     connect: MatchConnect | null;
     /** The demo is there and the viewer may download it (this match's players and its creator). */
     canDownloadDemo: boolean;
+    /** A queue match's captain may hand over now, to one of `teammates`. */
+    canHandOverCaptain?: boolean;
+    teammates?: { playerId: string; name: string }[];
   };
 };
 

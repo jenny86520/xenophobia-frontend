@@ -162,6 +162,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
             connect={viewerMatch?.viewer.connect ?? managed?.connect ?? null}
             stats={shown.stats}
             captainOf={viewerMatch?.viewer.captainOf ?? null}
+            handOver={viewerMatch?.viewer.canHandOverCaptain ? (viewerMatch.viewer.teammates ?? []) : null}
             candidate={candidate}
             servers={servers}
             demoHref={

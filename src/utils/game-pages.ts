@@ -26,6 +26,7 @@ export const GAME_PAGES = {
     sections: ["/matches", "/games/cs2"],
     tabs: [
       { href: "/matches", label: "場次" },
+      { href: "/games/cs2/queue", label: "排隊" },
       { href: "/games/cs2", label: "排行與戰績" },
     ],
   },

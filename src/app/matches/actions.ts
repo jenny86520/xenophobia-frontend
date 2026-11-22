@@ -226,6 +226,26 @@ export async function teamNameAction(matchId: string, _: MatchActionState, form:
   return keepValues(result, form);
 }
 
+/**
+ * A queue match's captain hands over to a teammate, or at random (`to` = "random"); ticked,
+ * since it cannot be undone by them (spec scrim-matches 讓出隊長).
+ */
+export async function captainHandOverAction(
+  matchId: string,
+  _: MatchActionState,
+  form: FormData,
+): Promise<MatchActionState> {
+  if (!confirmed(form)) return keepValues(NOT_CONFIRMED, form);
+  const to = String(form.get("to") ?? "");
+  const result = await asPlayer(
+    matchId,
+    "/captain",
+    { method: "POST", body: JSON.stringify({ to: to === "random" || to === "" ? null : to }) },
+    "已讓出隊長。",
+  );
+  return keepValues(result, form);
+}
+
 /** A manager renames either team. */
 export async function managerTeamNameAction(
   matchId: string,

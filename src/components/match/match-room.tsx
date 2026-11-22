@@ -13,8 +13,8 @@ import type {
   ScrimServerOption,
 } from "@/types/match";
 import { ratingBreakdown, signedPoints, swingText } from "@/utils/rating";
-import { managerTeamNameAction, teamNameAction } from "@/app/matches/actions";
-import { TeamNameForm } from "./match-forms";
+import { captainHandOverAction, managerTeamNameAction, teamNameAction } from "@/app/matches/actions";
+import { CaptainHandOverForm, TeamNameForm } from "./match-forms";
 import { CandidateList, StageActions } from "./match-manage";
 import { MatchRoster } from "./match-roster";
 import { MatchServerPanel, SERVER_LIVE_STATUSES } from "./match-server-panel";
@@ -59,6 +59,7 @@ function TeamColumn({
   players,
   statsOf,
   rename,
+  handOver,
 }: {
   matchId: string;
   side: "A" | "B";
@@ -67,6 +68,8 @@ function TeamColumn({
   statsOf: Map<string, MatchPlayerStats>;
   /** Who may rename this team now: its captain, a manager, or nobody. */
   rename: "captain" | "manager" | null;
+  /** The viewer captains this queue-match team and may hand over to these teammates; else null. */
+  handOver: { playerId: string; name: string }[] | null;
 }) {
   const ids = [...team.playerIds].sort((a, b) => Number(b === team.captainId) - Number(a === team.captainId));
   return (
@@ -87,6 +90,7 @@ function TeamColumn({
           asManager={rename === "manager"}
         />
       )}
+      {handOver && <CaptainHandOverForm handOver={captainHandOverAction.bind(null, matchId)} teammates={handOver} />}
       <ul className="border-t border-line">
         {ids.map((id) => {
           const player = players.get(id);
@@ -127,6 +131,11 @@ function MatchStage({
       {match.status === "cancelled" && <p className="text-lead text-ink">這場已取消。</p>}
       {match.status === "teams_confirmed" && (
         <p className="text-body text-ink-secondary">隊伍已確認，等待開始 Ban 圖。</p>
+      )}
+      {match.status === "veto_complete" && match.autoAdvance?.enabled && (
+        <p role="status" className="text-lead text-ink" data-waiting-server>
+          地圖已決定，等待伺服器：有空的內戰伺服器就會自動開打。
+        </p>
       )}
       {onServer && match.server && (
         <section aria-labelledby="server-title" className="flex flex-col gap-4">
@@ -171,6 +180,8 @@ type MatchRoomProps = {
   stats: MatchPlayerStats[];
   /** The team the signed-in viewer captains, who may rename it while the names are open. */
   captainOf: "A" | "B" | null;
+  /** Teammates a queue match's captain may hand over to (the viewer's `canHandOverCaptain`), else null. */
+  handOver?: { playerId: string; name: string }[] | null;
   candidate: string | string[] | undefined;
   servers: ScrimServerOption[] | null;
   /** Where the viewer downloads the demo, when they may (a finished match's players and creator). */
@@ -229,6 +240,7 @@ export function MatchRoom(props: MatchRoomProps) {
         players={players}
         statsOf={statsOf}
         rename={renameOf("A")}
+        handOver={props.captainOf === "A" ? (props.handOver ?? null) : null}
       />
       <div className="order-first lg:order-none lg:border-x lg:border-line lg:px-8">
         <MatchStage {...props} match={{ ...match, teams }} />
@@ -240,6 +252,7 @@ export function MatchRoom(props: MatchRoomProps) {
         players={players}
         statsOf={statsOf}
         rename={renameOf("B")}
+        handOver={props.captainOf === "B" ? (props.handOver ?? null) : null}
       />
     </div>
   );

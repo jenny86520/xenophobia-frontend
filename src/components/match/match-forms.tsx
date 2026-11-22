@@ -160,6 +160,42 @@ export function RemovePlayerForm({ remove, players }: { remove: ConfirmedAction;
   );
 }
 
+/**
+ * A queue match's captain gives the captaincy to a teammate or at random (`handOver` is
+ * `captainHandOverAction` bound by the page). Ticked: the old captain cannot take it back.
+ */
+export function CaptainHandOverForm({
+  handOver,
+  teammates,
+}: {
+  handOver: ConfirmedAction;
+  teammates: { playerId: string; name: string }[];
+}) {
+  const [state, action, pending] = useActionState<MatchActionState, FormData>(handOver, {});
+  return (
+    <form action={action} className="flex max-w-sm flex-col gap-4">
+      <SelectField
+        id="captain-to"
+        name="to"
+        label="讓給"
+        required
+        placeholder="請選擇"
+
+        defaultValue={state.values?.to ?? "random"}
+        options={[{ value: "random", label: "隨機" }, ...teammates.map((t) => ({ value: t.playerId, label: t.name }))]}
+        error={state.fields?.to}
+      />
+      <CheckboxField id="captain-confirm" name="confirm" required error={state.fields?.confirm}>
+        確認讓出隊長（讓出後不能自己拿回來）
+      </CheckboxField>
+      <button type="submit" disabled={pending} className={cn(secondaryButton, "self-start")}>
+        {pending ? "處理中…" : "讓出隊長"}
+      </button>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
 export type TeamPlayer = { playerId: string; name: string; rating: number; group: string | null };
 
 /**

@@ -9,6 +9,7 @@ import type { IceAlbumPage, IceCreamHistory, MemberIceCreams } from "@/types/ice
 import type { MemberMatches } from "@/types/match";
 import type { NewsSummary } from "@/types/news";
 import type { Quest } from "@/types/quest";
+import type { QueueView } from "@/types/queue";
 import type {
   LegalConsentChanges,
   MemberPoints,
@@ -101,6 +102,15 @@ async function memberGetJson<T>(path: string): Promise<T | null> {
   if (response.status === 401 || response.status === 404) return null;
   if (!response.ok) throw new Error(`Backend request failed: GET ${path} -> HTTP ${response.status}`);
   return (await response.json()) as T;
+}
+
+/** The member's place in the matchmaking queue; null when signed out, refused or on any failure. */
+export async function fetchMemberQueue(): Promise<QueueView | null> {
+  try {
+    return await memberGetJson<QueueView>("/api/member/queue");
+  } catch {
+    return null;
+  }
 }
 
 /** The member's newbie quests; null when signed out or the backend cannot answer (the list is then left out). */
