@@ -1,6 +1,7 @@
 import { MapPinned } from "lucide-react";
 import { Heading } from "@/components/brand/typography";
 import { frameRow } from "@/components/cosmetics/frame";
+import { cn } from "@/lib/utils";
 import type {
   ConfirmedTeam,
   ManagedMatch,
@@ -229,9 +230,18 @@ export function MatchRoom(props: MatchRoomProps) {
     !match.teamNamesOpen ? null : managed ? "manager" : props.captainOf === side ? "captain" : null;
   return (
     // minmax(0, …) on every column: a plain 1fr grows to its content (the map list, the radar) and
-    // pushes the page sideways on a phone. The middle is the widest, for the maps around the radar;
-    // the team columns get enough room for a name, a title and three cups on one line.
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,2fr)_minmax(0,1.25fr)] lg:gap-8">
+    // pushes the page sideways on a phone. During the veto the middle takes more, so the veto panel
+    // reaches its @xl width (576px) and the maps ring the radar on a 1440px screen; at any other stage
+    // the team columns get enough room for a name, a title, three cups and the stats on one line.
+    <div
+      data-room-layout={match.status === "veto_active" ? "veto" : "teams"}
+      className={cn(
+        "grid grid-cols-[minmax(0,1fr)] gap-10 lg:gap-8",
+        match.status === "veto_active"
+          ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)_minmax(0,1fr)]"
+          : "lg:grid-cols-[minmax(0,1.25fr)_minmax(0,2fr)_minmax(0,1.25fr)]",
+      )}
+    >
       <MatchAutoRefresh active={refresh} />
       <TeamColumn
         matchId={match.id}

@@ -799,6 +799,20 @@ describe("/matches/[id] map veto", () => {
     expect(panel).toHaveTextContent("阿凱（管理者隨機 Ban）");
   });
 
+  it("widens the middle column only while the veto runs, so the maps can ring the radar", async () => {
+    (fetchMatchDetail as jest.Mock).mockResolvedValue(vetoMatch());
+    const { unmount } = await renderMatch();
+    const grid = () => screen.getByRole("region", { name: "比賽室" }).querySelector("[data-room-layout]");
+    expect(grid()).toHaveAttribute("data-room-layout", "veto");
+    expect(grid()).toHaveClass("lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)_minmax(0,1fr)]");
+    unmount();
+
+    (fetchMatchDetail as jest.Mock).mockResolvedValue(teamed({ ...base, status: "veto_complete" }));
+    await renderMatch();
+    expect(grid()).toHaveAttribute("data-room-layout", "teams");
+    expect(grid()).toHaveClass("lg:grid-cols-[minmax(0,1.25fr)_minmax(0,2fr)_minmax(0,1.25fr)]");
+  });
+
   it("marks a step the system banned when time ran out", async () => {
     const [ban] = veto().bans;
     (fetchMatchDetail as jest.Mock).mockResolvedValue(
