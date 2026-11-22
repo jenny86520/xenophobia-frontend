@@ -75,9 +75,9 @@ export type MatchServer = {
 export type MatchConnect = { address: string; password: string; url: string };
 
 /**
- * Which stats columns can be trusted: `basic` when they came from a demo applied by hand before the
- * demo counted KAST, first kills and deaths, multi-kills and clutches (those show as 「—」 until the
- * demo is parsed again).
+ * Which stats columns can be trusted: `basic` while KAST, first kills and deaths, multi-kills and
+ * clutches are not counted from a demo yet (a server result whose demo is not parsed, or a demo
+ * applied before the demo counted them); those show as 「—」.
  */
 export type StatsDetail = "full" | "basic";
 

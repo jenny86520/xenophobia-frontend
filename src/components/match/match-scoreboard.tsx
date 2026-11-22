@@ -202,8 +202,7 @@ export function MatchScoreboard({
       </p>
       {detail === "basic" && (
         <p className="text-caption text-ink-muted">
-          這場的數據來自較早套用的 demo，當時還沒有計算 KAST、首殺、首死、多殺與殘局，顯示為「—」；管理員重新解析 demo
-          後就會補上。
+          KAST、首殺、首死、多殺與殘局要等這場的 demo 解析完成後才有，目前顯示為「—」。
         </p>
       )}
       {(["A", "B"] as const).map((side) => (

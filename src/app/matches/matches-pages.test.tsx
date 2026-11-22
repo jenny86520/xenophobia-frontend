@@ -1044,7 +1044,7 @@ describe("/matches/[id] on the game server", () => {
       });
       expect(row).not.toHaveTextContent("70%");
       expect(within(row).getAllByText("沒有資料")).toHaveLength(5);
-      expect(screen.getByRole("region", { name: "成績" })).toHaveTextContent("這場的數據來自較早套用的 demo");
+      expect(screen.getByRole("region", { name: "成績" })).toHaveTextContent("要等這場的 demo 解析完成後才有");
     });
 
     it("shows visitors the same tables, with nothing about signing in", async () => {
