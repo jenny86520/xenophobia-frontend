@@ -3,9 +3,11 @@ import { notFound } from "next/navigation";
 import { Container } from "@/components/brand/container";
 import { EditorialGrid } from "@/components/brand/editorial-grid";
 import { Eyebrow } from "@/components/brand/eyebrow";
+import { InfoDialog } from "@/components/brand/info-dialog";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
+import { GuideButton } from "@/components/guide/guide-button";
 import { joinGroupAction } from "@/app/matches/actions";
 import { LeaveButton, SignUpButtons } from "@/components/match/match-buttons";
 import { JoinGroupForm } from "@/components/match/match-forms";
@@ -16,7 +18,7 @@ import { MatchScoreboard } from "@/components/match/match-scoreboard";
 import { MatchStatusLabel } from "@/components/match/match-status";
 import { SteamLoginLink } from "@/components/player/steam-login-link";
 import { fetchManagedMatch, fetchMatchFriends, fetchMatchServers, fetchViewerMatch } from "@/lib/player-actor";
-import { fetchMatchDetail } from "@/lib/public-content-client";
+import { fetchGuide, fetchMatchDetail } from "@/lib/public-content-client";
 import type { MatchDetail, ViewerMatch } from "@/types/match";
 import { parseScoreboardSort, type ScoreboardRow } from "@/utils/scoreboard";
 
@@ -24,6 +26,26 @@ export async function generateMetadata({ params }: PageProps<"/matches/[id]">): 
   const { id } = await params;
   const match = await fetchMatchDetail(id).catch(() => null);
   return match ? { title: match.title, description: `${match.game.name} 內戰場次` } : { title: "找不到場次" };
+}
+
+/*
+ * The ⓘ hints beside 報名 and 比賽室 name free guide entries by their titles (spec member-guides
+ * 內戰場次頁指向使用手冊): free entries have no fixed address, so they link to /guide. Keep these in
+ * step with the titles of the free entries 「參加內戰」 and 「內戰評分怎麼算」 if those are renamed.
+ */
+const SIGNUP_HELP = "報名、組小隊、Ban 圖和進入遊戲的完整步驟，寫在使用手冊的「參加內戰」。";
+const ROOM_HELP = "每場評分怎麼加減、勝負分和個人分怎麼算，寫在使用手冊的「內戰評分怎麼算」。";
+
+/** A short hint pointing at the user guide, beside a section heading. */
+function GuideHint({ id, title, text }: { id: string; title: string; text: string }) {
+  return (
+    <InfoDialog id={id} title={title}>
+      <p className="text-body text-ink-secondary">{text}</p>
+      <TextLink href="/guide" className="self-start">
+        前往使用手冊
+      </TextLink>
+    </InfoDialog>
+  );
 }
 
 /** What the signed-in viewer may do now; the backend still decides when they try. */
@@ -76,8 +98,14 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   // Only signed-in members have friends, and invites only make sense while sign-up is open.
   const friends = viewerMatch && match.status === "lobby" ? await fetchMatchFriends(id) : null;
   const shown = managed ?? match;
-  // The start form lists the scrim servers only while there is something to start.
-  const servers = managed && match.status === "veto_complete" ? await fetchMatchServers(id) : null;
+  // The start form lists the scrim servers only while there is something to start; the management
+  // guide (「怎麼管理？」) is read only for those who manage, and a failure just hides its button.
+  const [servers, hostGuide] = managed
+    ? await Promise.all([
+        match.status === "veto_complete" ? fetchMatchServers(id) : null,
+        fetchGuide("scrim-host").catch(() => null),
+      ])
+    : [null, null];
 
   return (
     <main id="main">
@@ -108,10 +136,11 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
       {match.status === "lobby" && (
         <Section spacing="tight" labelledBy="signup-title" ruled>
           <EditorialGrid className="gap-y-6">
-            <div className="col-span-4 md:col-span-8 lg:col-span-4">
+            <div className="col-span-4 flex flex-wrap items-center gap-x-2 gap-y-2 md:col-span-8 lg:col-span-4">
               <Heading level={2} id="signup-title">
                 報名
               </Heading>
+              <GuideHint id="match-signup-help" title="報名內戰" text={SIGNUP_HELP} />
             </div>
             <div className="col-span-4 md:col-span-8 lg:col-span-8 lg:col-start-5">
               {viewerMatch ? (
@@ -151,9 +180,12 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
       <Section spacing="tight" labelledBy="room-title" ruled bleed>
         <Container className="max-w-[112rem]">
           <div className="mb-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-            <Heading level={2} id="room-title">
-              比賽室
-            </Heading>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+              <Heading level={2} id="room-title">
+                比賽室
+              </Heading>
+              <GuideHint id="match-room-help" title="內戰評分" text={ROOM_HELP} />
+            </div>
           </div>
           <MatchRoom
             match={shown}
@@ -179,10 +211,11 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
       {managed && (
         <Section spacing="tight" labelledBy="manage-title" ruled>
           <EditorialGrid className="gap-y-6">
-            <div className="col-span-4 md:col-span-8 lg:col-span-4">
+            <div className="col-span-4 flex flex-wrap items-baseline gap-x-6 gap-y-2 md:col-span-8 lg:col-span-4">
               <Heading level={2} id="manage-title">
                 管理
               </Heading>
+              <GuideButton guide={hostGuide} label="怎麼管理？" />
             </div>
             <div className="col-span-4 md:col-span-8 lg:col-span-8 lg:col-start-5">
               <MatchManage match={managed} />

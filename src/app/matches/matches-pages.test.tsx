@@ -1,9 +1,9 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import MatchesPage from "./page";
 import MatchPage from "./[id]/page";
 import NewMatchPage from "./new/page";
 import { fetchManagedMatch, fetchMatchFriends, fetchMatchServers, fetchViewerMatch } from "@/lib/player-actor";
-import { fetchMatchDetail, fetchMatches, fetchPartyList } from "@/lib/public-content-client";
+import { fetchGuide, fetchMatchDetail, fetchMatches, fetchPartyList } from "@/lib/public-content-client";
 import { fetchMemberProfile } from "@/lib/member-session";
 import type { ManagedMatch, MatchDetail, MatchPlayer, MatchVeto, ViewerMatch } from "@/types/match";
 
@@ -22,6 +22,7 @@ jest.mock("@/lib/player-actor", () => ({
   fetchMatchServers: jest.fn(),
 }));
 jest.mock("@/lib/public-content-client", () => ({
+  fetchGuide: jest.fn(),
   fetchMatches: jest.fn(),
   fetchMatchDetail: jest.fn(),
   fetchPartyList: jest.fn(),
@@ -151,6 +152,7 @@ beforeEach(() => {
   (fetchManagedMatch as jest.Mock).mockResolvedValue(null);
   (fetchMatchDetail as jest.Mock).mockResolvedValue(base);
   (fetchMemberProfile as jest.Mock).mockResolvedValue(null);
+  (fetchGuide as jest.Mock).mockResolvedValue(null);
 });
 
 describe("/matches", () => {
@@ -600,6 +602,89 @@ describe("/matches/[id] drafting and team names", () => {
     (fetchManagedMatch as jest.Mock).mockResolvedValue(null);
     await renderMatch();
     expect(screen.queryByRole("button", { name: "改名" })).not.toBeInTheDocument();
+  });
+});
+
+describe("/matches/[id] pointing at the user guide", () => {
+  const hostGuide = {
+    ref: "scrim-host",
+    title: "建立與管理內戰",
+    content: "先鎖定名單，再產生分隊候選。",
+    imageUrl: null,
+    imageAlt: "",
+    video: null,
+  };
+  const managedOf = (match: MatchDetail): ManagedMatch => ({
+    ...withRatings(match),
+    entries: withRatings(match).entries.map((e) => ({ ...e, inviteCode: null })),
+    createdBy: "會員host1",
+    createdByMemberId: "host1",
+    stats: [],
+    statsDetail: "full",
+    connect: null,
+    serverSession: null,
+    candidates: null,
+  });
+  const dialogOf = (name: string) => {
+    const button = screen.getByRole("button", { name });
+    const dialog = document.getElementById(button.getAttribute("popovertarget") ?? "");
+    expect(dialog).not.toBeNull();
+    return dialog as HTMLElement;
+  };
+
+  it("hints beside 報名 and 比賽室 which guide entries explain them, linking to /guide", async () => {
+    await renderMatch();
+    const signup = dialogOf("「報名內戰」說明");
+    expect(signup).toHaveTextContent("使用手冊的「參加內戰」");
+    expect(within(signup).getByRole("link", { name: "前往使用手冊" })).toHaveAttribute("href", "/guide");
+    const room = dialogOf("「內戰評分」說明");
+    expect(room).toHaveTextContent("使用手冊的「內戰評分怎麼算」");
+    expect(within(room).getByRole("link", { name: "前往使用手冊" })).toHaveAttribute("href", "/guide");
+    // Visitors manage nothing, so the management guide is never read.
+    expect(fetchGuide).not.toHaveBeenCalled();
+  });
+
+  it("drops the sign-up hint once the roster is locked, keeping the room's", async () => {
+    (fetchMatchDetail as jest.Mock).mockResolvedValue({ ...base, status: "roster_locked" });
+    await renderMatch();
+    expect(screen.queryByRole("button", { name: "「報名內戰」說明" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "「內戰評分」說明" })).toBeInTheDocument();
+  });
+
+  it("gives the manager 怎麼管理？ beside 管理 once the guide is published", async () => {
+    (fetchViewerMatch as jest.Mock).mockResolvedValue(viewer({ canManage: true }));
+    (fetchManagedMatch as jest.Mock).mockResolvedValue(managedOf(base));
+    (fetchGuide as jest.Mock).mockImplementation(async (ref: string) => (ref === "scrim-host" ? hostGuide : null));
+    await renderMatch();
+    const manage = screen.getByRole("region", { name: "管理" });
+    expect(within(manage).getByRole("button", { name: "怎麼管理？" })).toBeInTheDocument();
+    const dialog = dialogOf("怎麼管理？");
+    expect(dialog).toHaveTextContent("先鎖定名單");
+    expect(within(dialog).getByRole("link", { name: "看完整手冊" })).toHaveAttribute("href", "/guide/scrim-host");
+  });
+
+  it("has no 怎麼管理？ while the guide is unpublished or cannot be read", async () => {
+    (fetchViewerMatch as jest.Mock).mockResolvedValue(viewer({ canManage: true }));
+    (fetchManagedMatch as jest.Mock).mockResolvedValue(managedOf(base));
+    await renderMatch();
+    expect(screen.getByRole("region", { name: "管理" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "怎麼管理？" })).not.toBeInTheDocument();
+    expect(fetchGuide).toHaveBeenCalledWith("scrim-host");
+
+    cleanup();
+    (fetchGuide as jest.Mock).mockRejectedValue(new Error("backend down"));
+    await renderMatch();
+    expect(screen.getByRole("region", { name: "管理" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "怎麼管理？" })).not.toBeInTheDocument();
+  });
+
+  it("never shows 怎麼管理？ to a player who does not manage the match", async () => {
+    (fetchViewerMatch as jest.Mock).mockResolvedValue(viewer());
+    (fetchGuide as jest.Mock).mockResolvedValue(hostGuide);
+    await renderMatch();
+    expect(screen.queryByRole("region", { name: "管理" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "怎麼管理？" })).not.toBeInTheDocument();
+    expect(fetchGuide).not.toHaveBeenCalled();
   });
 });
 
