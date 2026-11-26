@@ -128,7 +128,13 @@ export type MatchServerSession = {
 };
 
 /** A scrim server the start form offers. */
-export type ScrimServerOption = { id: string; name: string; inUse: boolean };
+export type ScrimServerOption = {
+  id: string;
+  name: string;
+  inUse: boolean;
+  /** The newest finished health check failed: the system skips it, a manager may still pick it. */
+  lastCheckFailed: boolean;
+};
 
 export type MatchSummary = {
   id: string;

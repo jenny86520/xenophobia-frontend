@@ -12,6 +12,8 @@ export type QueueView = {
   pool: { players: number; parties: number };
   /** Queued, but no free scrim server for another match right now. */
   waitingForServer: boolean;
+  /** Every scrim server's last health check failed (the backend decides): matches wait for a repair. */
+  serversDown: boolean;
   party: {
     id: string;
     isLeader: boolean;

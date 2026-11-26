@@ -511,7 +511,15 @@ export function ManagerBanForm({ ban, maps }: { ban: ConfirmedAction; maps: Opti
 
 // ---- The game server ----
 
-/** The start form: scrim servers that are free (one in use by another match is named, not offered). */
+/** A free server's name, marked when its last health check failed (still offered: a person decides). */
+export function serverOptionLabel(server: ScrimServerOption): string {
+  return server.lastCheckFailed ? `${server.name}（最近檢查失敗）` : server.name;
+}
+
+/**
+ * The start form: scrim servers that are free (one in use by another match is named, not offered;
+ * one whose last health check failed is offered with a mark).
+ */
 export function ServerStartForm({ start, servers }: { start: ConfirmedAction; servers: ScrimServerOption[] }) {
   const [state, action, pending] = useActionState<MatchActionState, FormData>(start, {});
   const free = servers.filter((server) => !server.inUse);
@@ -529,7 +537,7 @@ export function ServerStartForm({ start, servers }: { start: ConfirmedAction; se
         label="伺服器"
         required
         placeholder="請選擇伺服器"
-        options={free.map((server) => ({ value: server.id, label: server.name }))}
+        options={free.map((server) => ({ value: server.id, label: serverOptionLabel(server) }))}
         defaultValue={free.length === 1 ? free[0].id : undefined}
         error={state.fields?.serverId}
       />

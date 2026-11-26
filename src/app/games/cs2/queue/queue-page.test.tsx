@@ -35,6 +35,7 @@ const base: QueueView = {
   access: "allowed",
   pool: { players: 3, parties: 2 },
   waitingForServer: false,
+  serversDown: false,
   party: null,
   invites: [],
   pop: null,
@@ -105,6 +106,39 @@ describe("/games/cs2/queue", () => {
     // Members cannot be removed or invited while queued.
     expect(screen.queryByRole("button", { name: "移出" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/邀請好友/)).not.toBeInTheDocument();
+  });
+
+  it("says the servers are being repaired, to a member not queued and on a queued party's status", async () => {
+    (fetchMemberQueue as jest.Mock).mockResolvedValue({ ...base, serversDown: true });
+    const { unmount } = render(await QueuePage());
+    expect(screen.getByRole("note")).toHaveTextContent("內戰伺服器維修中，修好後才會成局。");
+    expect(screen.getByRole("button", { name: "建立排隊小隊" })).toBeInTheDocument();
+    unmount();
+
+    (fetchMemberQueue as jest.Mock).mockResolvedValue({
+      ...base,
+      serversDown: true,
+      waitingForServer: true,
+      party: {
+        id: "p1",
+        isLeader: true,
+        members: [{ memberId: "m1", nickname: "小明", isLeader: true }],
+        queuedAt: "2026-11-22T13:30:00.000Z",
+        invites: [],
+      },
+    });
+    render(await QueuePage());
+    expect(screen.getByRole("status")).toHaveTextContent("排隊中・伺服器維修中");
+    expect(screen.getByRole("status")).toHaveTextContent("內戰伺服器維修中，修好後才會成局。");
+    expect(screen.getByRole("status")).not.toHaveTextContent("等待伺服器");
+    expect(screen.getByRole("button", { name: "離開排隊" })).toBeInTheDocument();
+  });
+
+  it("has no repair notice while merely waiting for a free server", async () => {
+    (fetchMemberQueue as jest.Mock).mockResolvedValue({ ...base, waitingForServer: true });
+    render(await QueuePage());
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.queryByText(/維修中/)).not.toBeInTheDocument();
   });
 
   it("shows a pop with everyone in it and accept / decline", async () => {

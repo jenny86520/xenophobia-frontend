@@ -83,6 +83,12 @@ function PopPanel({ pop }: { pop: NonNullable<QueueView["pop"]> }) {
 }
 
 /** The member's own party: members, invitations, queueing and leaving. */
+/** The queued party's status line: repairs come before a plain wait for a free server. */
+function queuedStatus(queue: QueueView): string {
+  if (queue.serversDown) return "排隊中・伺服器維修中";
+  return queue.waitingForServer ? "排隊中・等待伺服器" : "排隊中";
+}
+
 function PartyPanel({ queue }: { queue: QueueView }) {
   const party = queue.party!;
   const queued = party.queuedAt !== null;
@@ -110,10 +116,12 @@ function PartyPanel({ queue }: { queue: QueueView }) {
 
       {queued ? (
         <div className="flex flex-col gap-2" role="status">
-          <p className="text-lead text-ink">{queue.waitingForServer ? "排隊中・等待伺服器" : "排隊中"}</p>
+          <p className="text-lead text-ink">{queuedStatus(queue)}</p>
           <p className="text-caption text-ink-secondary">
             {formatTaipeiDateTime(party.queuedAt!)} 開始排隊・池中 {queue.pool.players} 人
-            {queue.waitingForServer && "：目前沒有空的內戰伺服器，伺服器空出來就會成局。"}
+            {queue.serversDown
+              ? "：內戰伺服器維修中，修好後才會成局。"
+              : queue.waitingForServer && "：目前沒有空的內戰伺服器，伺服器空出來就會成局。"}
           </p>
         </div>
       ) : (
@@ -208,6 +216,11 @@ function MemberQueue({ queue }: { queue: QueueView }) {
   }
   return (
     <div className="flex flex-col gap-12">
+      {queue.serversDown && queue.access === "allowed" && (
+        <p role="note" className="border-l-2 border-signal pl-4 text-body text-ink">
+          內戰伺服器維修中，修好後才會成局。現在仍可以排隊，修好就會開始配對。
+        </p>
+      )}
       {queue.pop && <PopPanel pop={queue.pop} />}
       {queue.party ? (
         <PartyPanel queue={queue} />

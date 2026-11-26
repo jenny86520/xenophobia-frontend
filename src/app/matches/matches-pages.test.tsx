@@ -966,8 +966,9 @@ describe("/matches/[id] on the game server", () => {
       }),
     );
     (fetchMatchServers as jest.Mock).mockResolvedValue([
-      { id: "srv1", name: "CS2 #1", inUse: false },
-      { id: "srv2", name: "CS2 #2", inUse: true },
+      { id: "srv1", name: "CS2 #1", inUse: false, lastCheckFailed: false },
+      { id: "srv2", name: "CS2 #2", inUse: true, lastCheckFailed: false },
+      { id: "srv3", name: "CS2 #3", inUse: false, lastCheckFailed: true },
     ]);
     await renderMatch();
     // Starting is the step of the status, in the middle of the room; the manual score stays below.
@@ -975,6 +976,9 @@ describe("/matches/[id] on the game server", () => {
     const select = within(room).getByRole("combobox", { name: "伺服器" });
     expect(within(select).getByRole("option", { name: "CS2 #1" })).toBeInTheDocument();
     expect(within(select).queryByRole("option", { name: "CS2 #2" })).not.toBeInTheDocument();
+    // A server whose last health check failed is still offered, marked.
+    const failed = within(select).getByRole("option", { name: "CS2 #3（最近檢查失敗）" });
+    expect(failed).not.toBeDisabled();
     expect(within(room).getByText("使用中，暫時不能選：CS2 #2")).toBeInTheDocument();
     expect(within(room).getByRole("alert")).toHaveTextContent("上一次開打失敗：伺服器沒有在期限內上線");
     expect(within(room).getByRole("button", { name: "開打" })).toBeInTheDocument();
