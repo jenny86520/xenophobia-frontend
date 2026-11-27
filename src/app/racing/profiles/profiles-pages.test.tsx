@@ -1,0 +1,216 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import RaceProfilesPage from "./page";
+import NewRaceProfilePage from "./new/page";
+import RaceProfilePage from "./[id]/page";
+import { ProfileForm } from "@/components/racing/profile-form";
+import { fetchRaceProfile, fetchRaceProfileOptions, fetchRaceProfiles } from "@/lib/member-session";
+import type { ProfileDefaults, ProfileOptions, RaceProfileDetail } from "@/types/race-profile";
+import { profileFormValues } from "@/utils/race-profile-form";
+
+const NOT_FOUND = new Error("NEXT_NOT_FOUND");
+jest.mock("next/navigation", () => ({
+  notFound: () => {
+    throw NOT_FOUND;
+  },
+}));
+jest.mock("@/lib/member-session", () => ({
+  fetchRaceProfiles: jest.fn(),
+  fetchRaceProfileOptions: jest.fn(),
+  fetchRaceProfile: jest.fn(),
+}));
+// The forms post to Server Actions; the pages bind them, so each mock keeps a working bind.
+jest.mock("@/app/racing/profiles/actions", () => {
+  const action = () => {
+    const fn = jest.fn().mockResolvedValue({});
+    (fn as unknown as { bind: () => jest.Mock }).bind = () => fn;
+    return fn;
+  };
+  return {
+    createRaceProfileAction: action(),
+    updateRaceProfileAction: action(),
+    copyRaceProfileAction: action(),
+    deleteRaceProfileAction: action(),
+  };
+});
+
+const shortRace: ProfileDefaults = {
+  sessions: { practice: null, qualify: { minutes: 15 }, race: { laps: 12, minutes: null }, secondRace: null },
+  assists: { abs: "factory", tc: "factory", stability: false, autoClutch: true, tyreBlankets: true },
+  damagePercent: 50,
+  tyreWearPercent: 100,
+  fuelPercent: 100,
+  grip: "fast",
+  weather: [{ graphics: "3_clear", ambientC: 24 }],
+  timeOfDay: "14:00",
+  timeMultiplier: 1,
+  raceOverTimeSeconds: 120,
+  startRule: "drivethrough",
+  allowedTyresOut: 2,
+  penalties: { kick: false, money: false },
+  points: { table: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], poleBonus: 0 },
+};
+
+const options: ProfileOptions = {
+  templates: [{ code: "ac.short-race", label: "單場短賽", description: "排位與一場正賽", defaults: shortRace }],
+  pointTables: [{ code: "fia", label: "FIA 標準", table: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], poleBonus: 0 }],
+  cars: [
+    { id: "mx5", name: "Mazda MX-5 Cup", folder: "ks_mazda_mx5_cup" },
+    { id: "bayro", name: "URD Bayro GT3", folder: "urd_bayro_gt3_v2" },
+  ],
+  tracks: [{ id: "spa", name: "Spa", folder: "spa", layout: "" }],
+  assistLevels: [
+    { code: "off", label: "禁用" },
+    { code: "factory", label: "依車種原廠" },
+  ],
+  gripPresets: [{ code: "fast", label: "Fast" }],
+  weathers: [
+    { code: "3_clear", label: "晴朗" },
+    { code: "6_mid_clouds", label: "多雲" },
+  ],
+  startRules: [{ code: "drivethrough", label: "進站通過" }],
+  visibilities: [
+    { code: "shared", label: "共用" },
+    { code: "private", label: "私人" },
+  ],
+  limits: {},
+};
+
+const detail: RaceProfileDetail = {
+  id: "p1",
+  name: "週末短賽",
+  visibility: "shared",
+  trackName: "Spa",
+  carCount: 2,
+  sessionSummary: "排位・正賽",
+  timeAttack: false,
+  version: 3,
+  updatedAt: "2026-11-28T04:00:00.000Z",
+  updatedBy: "阿明",
+  mine: false,
+  createdBy: "阿明",
+  params: {
+    schemaVersion: 1,
+    trackId: "spa",
+    cars: [
+      { carId: "bayro", maxCount: null, bop: null },
+      { carId: "mx5", maxCount: 4, bop: { ballastKg: 10, restrictor: 5 } },
+    ],
+    ...shortRace,
+  },
+  track: { id: "spa", name: "Spa", folder: "spa", layout: "" },
+  cars: [
+    {
+      carId: "bayro",
+      name: "URD Bayro GT3",
+      folder: "urd_bayro_gt3_v2",
+      maxCount: null,
+      bop: null,
+      effectiveBop: { ballastKg: null, restrictor: null, source: "none" },
+    },
+    {
+      carId: "mx5",
+      name: "Mazda MX-5 Cup",
+      folder: "ks_mazda_mx5_cup",
+      maxCount: 4,
+      bop: { ballastKg: 10, restrictor: 5 },
+      effectiveBop: { ballastKg: 10, restrictor: 5, source: "profile" },
+    },
+  ],
+  missing: { track: false, carIds: [] },
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (fetchRaceProfileOptions as jest.Mock).mockResolvedValue({ status: "ok", data: options });
+});
+
+describe("/racing/profiles", () => {
+  it("explains the permission and lists nothing without race.manage", async () => {
+    (fetchRaceProfiles as jest.Mock).mockResolvedValue({ status: "denied" });
+    render(await RaceProfilesPage());
+    expect(screen.getByText(/目前的角色不能管理賽車設定檔/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "新增設定檔" })).not.toBeInTheDocument();
+  });
+
+  it("lists profiles with scope, track and sessions", async () => {
+    (fetchRaceProfiles as jest.Mock).mockResolvedValue({ status: "ok", data: [detail] });
+    render(await RaceProfilesPage());
+    expect(screen.getByRole("link", { name: "週末短賽" })).toHaveAttribute("href", "/racing/profiles/p1");
+    expect(screen.getByText("共用・Spa・2 台車・排位・正賽")).toBeInTheDocument();
+  });
+});
+
+describe("/racing/profiles/new", () => {
+  it("fills the form from a template, track and cars still empty", async () => {
+    render(await NewRaceProfilePage({ searchParams: Promise.resolve({ template: "ac.short-race" }) }));
+    expect(screen.getByRole("link", { name: "單場短賽" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByLabelText("排位時長（分鐘）")).toHaveValue(15);
+    expect(screen.getByLabelText("正賽圈數或分鐘")).toHaveValue(12);
+    expect(screen.getByLabelText("各名次積分")).toHaveValue("25,18,15,12,10,8,6,4,2,1");
+    expect(screen.getByRole("combobox", { name: /賽道/ })).toHaveValue("");
+    expect(screen.getByRole("checkbox", { name: /Mazda MX-5 Cup/ })).not.toBeChecked();
+    expect(screen.getByRole("combobox", { name: /範圍/ })).toBeInTheDocument();
+  });
+});
+
+describe("ProfileForm", () => {
+  it("shows the backend's errors beside their fields and keeps what was typed", async () => {
+    const action = jest.fn().mockResolvedValue({
+      ok: false,
+      message: "氣溫最多 40",
+      fields: { "weather.1.ambientC": "氣溫最多 40", "car.mx5.maxCount": "台數上限最少 1" },
+      values: {
+        ...profileFormValues(shortRace, { name: "我的短賽" }),
+        "weather.1.enabled": "on",
+        "weather.1.ambientC": "45",
+        "car.mx5.selected": "on",
+        "car.mx5.maxCount": "0",
+      },
+    });
+    render(
+      <ProfileForm
+        action={action}
+        options={options}
+        initial={profileFormValues(shortRace)}
+        submitLabel="建立設定檔"
+        chooseVisibility
+      />,
+    );
+    await act(async () => {
+      fireEvent.submit(screen.getByRole("button", { name: "建立設定檔" }).closest("form") as HTMLFormElement);
+    });
+    const ambient = screen.getByLabelText("第二組天氣的氣溫（°C）");
+    expect(ambient).toHaveValue(45);
+    expect(ambient).toHaveAccessibleDescription("氣溫最多 40");
+    expect(screen.getByLabelText("Mazda MX-5 Cup 台數上限")).toHaveAccessibleDescription("台數上限最少 1");
+    expect(screen.getByLabelText("名稱")).toHaveValue("我的短賽");
+    expect(screen.getByRole("checkbox", { name: /Mazda MX-5 Cup/ })).toBeChecked();
+  });
+});
+
+describe("/racing/profiles/[id]", () => {
+  it("shows the real BOP with its source, and marks a car with none", async () => {
+    (fetchRaceProfile as jest.Mock).mockResolvedValue({ status: "ok", data: detail });
+    render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));
+    const bop = screen.getByRole("region", { name: "實際的 BOP" });
+    expect(within(bop).getByText("10 kg・5%（設定檔）")).toBeInTheDocument();
+    expect(within(bop).getByText("沒有 BOP")).toBeInTheDocument();
+    expect(screen.getByLabelText("Mazda MX-5 Cup 台數上限")).toHaveValue(4);
+    // Scope only changes by copying: no scope field in the edit form.
+    expect(within(screen.getByRole("region", { name: "編輯" })).queryByRole("combobox", { name: /範圍/ })).toBeNull();
+  });
+
+  it("warns about cars that left the list", async () => {
+    (fetchRaceProfile as jest.Mock).mockResolvedValue({
+      status: "ok",
+      data: { ...detail, missing: { track: false, carIds: ["mx5"] } },
+    });
+    render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));
+    expect(screen.getByRole("alert")).toHaveTextContent("mx5 已不在車種清單");
+  });
+
+  it("is a real 404 for someone else's private profile", async () => {
+    (fetchRaceProfile as jest.Mock).mockResolvedValue({ status: "not-found" });
+    await expect(RaceProfilePage({ params: Promise.resolve({ id: "x" }) })).rejects.toBe(NOT_FOUND);
+  });
+});

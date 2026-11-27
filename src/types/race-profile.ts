@@ -1,0 +1,89 @@
+/** Racing profiles as the backend sends them (spec race-profiles). The site only shows them. */
+
+export type ProfileVisibility = "shared" | "private";
+
+export interface Choice {
+  code: string;
+  label: string;
+}
+
+export interface ProfileParams {
+  schemaVersion: number;
+  trackId: string;
+  cars: { carId: string; maxCount: number | null; bop: { ballastKg: number; restrictor: number } | null }[];
+  sessions: {
+    practice: { minutes: number } | null;
+    qualify: { minutes: number } | null;
+    race: { laps: number | null; minutes: number | null } | null;
+    secondRace: { reversedPositions: number } | null;
+  };
+  assists: { abs: string; tc: string; stability: boolean; autoClutch: boolean; tyreBlankets: boolean };
+  damagePercent: number;
+  tyreWearPercent: number;
+  fuelPercent: number;
+  grip: string;
+  weather: { graphics: string; ambientC: number }[];
+  timeOfDay: string;
+  timeMultiplier: number;
+  raceOverTimeSeconds: number;
+  startRule: string;
+  allowedTyresOut: number;
+  penalties: { kick: boolean; money: boolean };
+  points: { table: number[]; poleBonus: number } | null;
+}
+
+/** A template's values: everything but the track and cars. */
+export type ProfileDefaults = Omit<ProfileParams, "schemaVersion" | "trackId" | "cars">;
+
+export interface ProfileOptions {
+  templates: { code: string; label: string; description: string; defaults: ProfileDefaults }[];
+  pointTables: { code: string; label: string; table: number[]; poleBonus: number }[];
+  cars: { id: string; name: string; folder: string }[];
+  tracks: { id: string; name: string; folder: string; layout: string }[];
+  assistLevels: Choice[];
+  gripPresets: Choice[];
+  weathers: Choice[];
+  startRules: Choice[];
+  visibilities: Choice[];
+  limits: Record<string, number | string>;
+}
+
+export interface RaceProfileSummary {
+  id: string;
+  name: string;
+  visibility: ProfileVisibility;
+  trackName: string | null;
+  carCount: number;
+  sessionSummary: string;
+  timeAttack: boolean;
+  version: number;
+  updatedAt: string;
+  updatedBy: string | null;
+  mine: boolean;
+}
+
+export type BopSource = "profile" | "track" | "general" | "none";
+
+export interface RaceProfileDetail extends RaceProfileSummary {
+  createdBy: string | null;
+  params: ProfileParams;
+  track: { id: string; name: string | null; folder: string | null; layout: string | null };
+  cars: {
+    carId: string;
+    name: string | null;
+    folder: string | null;
+    maxCount: number | null;
+    bop: { ballastKg: number; restrictor: number } | null;
+    effectiveBop: { ballastKg: number | null; restrictor: number | null; source: BopSource };
+  }[];
+  missing: { track: boolean; carIds: string[] };
+}
+
+export type ProfileActionState = {
+  ok?: boolean;
+  message?: string;
+  /** Keyed by the form's own field names (see utils/race-profile-form.ts). */
+  fields?: Record<string, string>;
+  /** What was submitted, shown again after a refusal. */
+  values?: Record<string, string>;
+};

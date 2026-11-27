@@ -32,6 +32,8 @@ export type MemberProfile = {
   steam: SteamAccount | null;
   /** The role may create scrim matches and the permission is not paused (decided by the backend). */
   canCreateMatch: boolean;
+  /** The role may manage racing profiles and that is not paused (spec race-profiles). */
+  canManageRaceProfiles: boolean;
   /** The title the member has equipped; null or missing when none. */
   memberTitle?: CosmeticLook | null;
   /** Whether the member must agree to renewed terms before any member action (decided by the backend). */

@@ -148,6 +148,7 @@ const profile: MemberProfile = {
   ],
   steam: null,
   canCreateMatch: false,
+  canManageRaceProfiles: false,
   legalConsent: {
     required: false,
     documents: [
@@ -410,6 +411,18 @@ describe("/member", () => {
     (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
     render(await MemberPage(memberProps()));
     expect(screen.queryByRole("link", { name: /建立內戰場次/ })).not.toBeInTheDocument();
+  });
+
+  it("offers 賽車設定檔 only to members who may manage racing profiles", async () => {
+    (fetchMemberProfile as jest.Mock).mockResolvedValue({ ...profile, canManageRaceProfiles: true });
+    const { unmount } = render(await MemberPage(memberProps()));
+    expect(screen.getByRole("link", { name: /賽車設定檔/ })).toHaveAttribute("href", "/racing/profiles");
+    expect(screen.getByRole("link", { name: /賽車設定檔/ })).toHaveClass("cta-primary");
+    unmount();
+
+    (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
+    render(await MemberPage(memberProps()));
+    expect(screen.queryByRole("link", { name: /賽車設定檔/ })).not.toBeInTheDocument();
   });
 
   it("says when the member has not joined anything yet", async () => {

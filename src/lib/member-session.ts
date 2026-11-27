@@ -10,6 +10,7 @@ import type { MemberMatches } from "@/types/match";
 import type { NewsSummary } from "@/types/news";
 import type { Quest } from "@/types/quest";
 import type { QueueView } from "@/types/queue";
+import type { ProfileOptions, RaceProfileDetail, RaceProfileSummary } from "@/types/race-profile";
 import type {
   LegalConsentChanges,
   MemberPoints,
@@ -263,3 +264,33 @@ export const fetchMemberNewsSummary = cache(async (): Promise<NewsSummary> => {
     return NO_NEWS;
   }
 });
+
+/**
+ * A racing profile read (spec race-profiles): the data, or why there is none. `denied` = the role lacks
+ * race.manage; `not-found` = no such profile, or someone else's private one (the backend never tells them apart).
+ */
+export type ProfileRead<T> =
+  { status: "ok"; data: T } | { status: "signed-out" } | { status: "denied" } | { status: "not-found" };
+
+async function readProfiles<T>(path: string): Promise<ProfileRead<T>> {
+  const token = await memberToken();
+  if (!token) return { status: "signed-out" };
+  const response = await memberFetch(path, {}, token);
+  if (response.status === 401) return { status: "signed-out" };
+  if (response.status === 403) return { status: "denied" };
+  if (response.status === 404) return { status: "not-found" };
+  if (!response.ok) throw new Error(`Backend request failed: GET ${path} -> HTTP ${response.status}`);
+  return { status: "ok", data: (await response.json()) as T };
+}
+
+export function fetchRaceProfiles(): Promise<ProfileRead<RaceProfileSummary[]>> {
+  return readProfiles("/api/member/race-profiles");
+}
+
+export function fetchRaceProfileOptions(): Promise<ProfileRead<ProfileOptions>> {
+  return readProfiles("/api/member/race-profiles/options");
+}
+
+export function fetchRaceProfile(id: string): Promise<ProfileRead<RaceProfileDetail>> {
+  return readProfiles(`/api/member/race-profiles/${encodeURIComponent(id)}`);
+}

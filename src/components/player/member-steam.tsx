@@ -11,6 +11,8 @@ type MemberSteamProps = {
   steam: SteamAccount | null;
   /** The member may create scrims (the backend's canCreateMatch): a shortcut on the right of the row. */
   createMatch?: boolean;
+  /** The member may manage racing profiles (the backend's canManageRaceProfiles): a shortcut beside it. */
+  raceProfiles?: boolean;
   /** The ?steam= code /steam/callback sent back with ("linked" or an error code). */
   result?: string;
   /** The published Steam security guide (「安全嗎？」 beside the link form), null hides the button. */
@@ -22,7 +24,7 @@ type MemberSteamProps = {
  * to an admin), or the form that asks for the password again before going to Steam to bind it.
  * Shows how the last attempt ended.
  */
-export function MemberSteam({ steam, result, createMatch, guide = null }: MemberSteamProps) {
+export function MemberSteam({ steam, result, createMatch, raceProfiles, guide = null }: MemberSteamProps) {
   return (
     <div className="mt-6 flex flex-wrap items-start justify-between gap-x-8 gap-y-4 border-b border-line pb-6">
       <div className="flex min-w-0 flex-col gap-3">
@@ -53,7 +55,12 @@ export function MemberSteam({ steam, result, createMatch, guide = null }: Member
           </div>
         )}
       </div>
-      {createMatch && <CtaLink href="/matches/new" label="建立內戰場次" />}
+      {(createMatch || raceProfiles) && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          {raceProfiles && <CtaLink href="/racing/profiles" label="賽車設定檔" />}
+          {createMatch && <CtaLink href="/matches/new" label="建立內戰場次" />}
+        </div>
+      )}
     </div>
   );
 }

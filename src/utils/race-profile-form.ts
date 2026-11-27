@@ -1,0 +1,184 @@
+import type { ProfileDefaults, ProfileParams } from "@/types/race-profile";
+
+/**
+ * The racing profile form works without JavaScript, so it is flat named fields (spec race-profiles
+ * 「前台的設定檔頁」). These helpers only change the shape: values for the form, the JSON the backend wants,
+ * and the backend's field paths back to form fields. Every rule is checked by the backend.
+ */
+
+/** Form field name → value, as a FormData would hold it ("on" for ticked boxes). */
+export type ProfileFormValues = Record<string, string>;
+
+const CHECKED = "on";
+const str = (value: number | null | undefined) => (value === null || value === undefined ? "" : String(value));
+const box = (on: boolean) => (on ? CHECKED : "");
+
+/** The form's starting values from a saved profile, or from a template (no track or cars). */
+export function profileFormValues(
+  source: ProfileDefaults & Partial<Pick<ProfileParams, "trackId" | "cars">>,
+  extra: { name?: string; visibility?: string } = {},
+): ProfileFormValues {
+  const { sessions } = source;
+  const values: ProfileFormValues = {
+    name: extra.name ?? "",
+    visibility: extra.visibility ?? "shared",
+    trackId: source.trackId ?? "",
+    "practice.enabled": box(!!sessions.practice),
+    "practice.minutes": str(sessions.practice?.minutes ?? 30),
+    "qualify.enabled": box(!!sessions.qualify),
+    "qualify.minutes": str(sessions.qualify?.minutes ?? 15),
+    "race.enabled": box(!!sessions.race),
+    "race.mode": sessions.race?.minutes ? "minutes" : "laps",
+    "race.value": str(sessions.race?.laps ?? sessions.race?.minutes ?? 12),
+    "secondRace.enabled": box(!!sessions.secondRace),
+    "secondRace.positions":
+      sessions.secondRace?.reversedPositions === -1 ? "all" : str(sessions.secondRace?.reversedPositions ?? 8),
+    "assists.abs": source.assists.abs,
+    "assists.tc": source.assists.tc,
+    "assists.stability": box(source.assists.stability),
+    "assists.autoClutch": box(source.assists.autoClutch),
+    "assists.tyreBlankets": box(source.assists.tyreBlankets),
+    damagePercent: str(source.damagePercent),
+    tyreWearPercent: str(source.tyreWearPercent),
+    fuelPercent: str(source.fuelPercent),
+    grip: source.grip,
+    "weather.0.graphics": source.weather[0]?.graphics ?? "",
+    "weather.0.ambientC": str(source.weather[0]?.ambientC),
+    "weather.1.enabled": box(source.weather.length > 1),
+    "weather.1.graphics": source.weather[1]?.graphics ?? source.weather[0]?.graphics ?? "",
+    "weather.1.ambientC": str(source.weather[1]?.ambientC ?? source.weather[0]?.ambientC),
+    timeOfDay: source.timeOfDay,
+    timeMultiplier: str(source.timeMultiplier),
+    raceOverTimeSeconds: str(source.raceOverTimeSeconds),
+    startRule: source.startRule,
+    allowedTyresOut: str(source.allowedTyresOut),
+    "penalties.kick": box(source.penalties.kick),
+    "penalties.money": box(source.penalties.money),
+    "points.enabled": box(!!source.points),
+    "points.table": source.points ? source.points.table.join(",") : "",
+    "points.poleBonus": str(source.points?.poleBonus ?? 0),
+  };
+  for (const car of source.cars ?? []) {
+    values[`car.${car.carId}.selected`] = CHECKED;
+    values[`car.${car.carId}.maxCount`] = str(car.maxCount);
+    values[`car.${car.carId}.ballastKg`] = str(car.bop?.ballastKg);
+    values[`car.${car.carId}.restrictor`] = str(car.bop?.restrictor);
+  }
+  return values;
+}
+
+/** A submitted FormData as the values map (what the form shows again after a refusal). */
+export function formValues(form: FormData): ProfileFormValues {
+  const values: ProfileFormValues = {};
+  for (const [name, value] of form.entries()) {
+    if (typeof value === "string" && !name.startsWith("$ACTION")) values[name] = value;
+  }
+  return values;
+}
+
+/** A number when the text is one; blank is undefined; anything else goes as typed so the backend names it. */
+function num(text: string | undefined): number | string | undefined {
+  const value = (text ?? "").trim();
+  if (value === "") return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : value;
+}
+
+const on = (values: ProfileFormValues, name: string) => values[name] === CHECKED;
+
+/**
+ * The JSON body for the backend, plus the ticked cars in the order sent (to map `cars.N.*` errors back).
+ * `carIds` is every car the form listed, in its order.
+ */
+export function profilePayload(values: ProfileFormValues, carIds: string[]) {
+  const sentCars = carIds.filter((id) => on(values, `car.${id}.selected`));
+  const raceValue = num(values["race.value"]);
+  const positions = values["secondRace.positions"];
+  const pointsText = (values["points.table"] ?? "").trim();
+  const payload = {
+    name: values.name ?? "",
+    visibility: values.visibility ?? "shared",
+    trackId: values.trackId ?? "",
+    cars: sentCars.map((id) => {
+      const ballastKg = num(values[`car.${id}.ballastKg`]);
+      const restrictor = num(values[`car.${id}.restrictor`]);
+      return {
+        carId: id,
+        maxCount: num(values[`car.${id}.maxCount`]) ?? null,
+        bop: ballastKg === undefined && restrictor === undefined ? null : { ballastKg, restrictor },
+      };
+    }),
+    sessions: {
+      practice: on(values, "practice.enabled") ? { minutes: num(values["practice.minutes"]) } : null,
+      qualify: on(values, "qualify.enabled") ? { minutes: num(values["qualify.minutes"]) } : null,
+      race: on(values, "race.enabled")
+        ? values["race.mode"] === "minutes"
+          ? { laps: null, minutes: raceValue }
+          : { laps: raceValue, minutes: null }
+        : null,
+      secondRace: on(values, "secondRace.enabled")
+        ? { reversedPositions: positions === "all" ? -1 : num(positions) }
+        : null,
+    },
+    assists: {
+      abs: values["assists.abs"] ?? "",
+      tc: values["assists.tc"] ?? "",
+      stability: on(values, "assists.stability"),
+      autoClutch: on(values, "assists.autoClutch"),
+      tyreBlankets: on(values, "assists.tyreBlankets"),
+    },
+    damagePercent: num(values.damagePercent),
+    tyreWearPercent: num(values.tyreWearPercent),
+    fuelPercent: num(values.fuelPercent),
+    grip: values.grip ?? "",
+    weather: [
+      { graphics: values["weather.0.graphics"] ?? "", ambientC: num(values["weather.0.ambientC"]) },
+      ...(on(values, "weather.1.enabled")
+        ? [{ graphics: values["weather.1.graphics"] ?? "", ambientC: num(values["weather.1.ambientC"]) }]
+        : []),
+    ],
+    timeOfDay: (values.timeOfDay ?? "").trim(),
+    timeMultiplier: num(values.timeMultiplier),
+    raceOverTimeSeconds: num(values.raceOverTimeSeconds),
+    startRule: values.startRule ?? "",
+    allowedTyresOut: num(values.allowedTyresOut),
+    penalties: { kick: on(values, "penalties.kick"), money: on(values, "penalties.money") },
+    points: on(values, "points.enabled")
+      ? {
+          table:
+            pointsText === ""
+              ? []
+              : pointsText
+                  .split(/[,，\s]+/)
+                  .filter(Boolean)
+                  .map((item) => num(item)),
+          poleBonus: num(values["points.poleBonus"]) ?? 0,
+        }
+      : null,
+  };
+  return { payload, sentCars };
+}
+
+/** Where a backend field path shows on the form (the first error per field wins). */
+export function formFieldErrors(fields: Record<string, string> | undefined, sentCars: string[]) {
+  const errors: Record<string, string> = {};
+  const put = (name: string, message: string) => {
+    if (!(name in errors)) errors[name] = message;
+  };
+  for (const [path, message] of Object.entries(fields ?? {})) {
+    const car = path.match(/^cars\.(\d+)\.(.+)$/);
+    if (car) {
+      const id = sentCars[Number(car[1])];
+      const field = car[2].replace(/^bop\./, "");
+      put(id ? `car.${id}.${field === "carId" ? "selected" : field}` : "cars", message);
+      continue;
+    }
+    const session = path.match(/^sessions\.(practice|qualify)/);
+    if (session) put(`${session[1]}.minutes`, message);
+    else if (path.startsWith("sessions.race")) put("race.value", message);
+    else if (path.startsWith("sessions.secondRace")) put("secondRace.positions", message);
+    else if (path.startsWith("points.table")) put("points.table", message);
+    else put(path, message);
+  }
+  return errors;
+}

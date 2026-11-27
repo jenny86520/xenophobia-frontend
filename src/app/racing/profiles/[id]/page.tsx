@@ -1,0 +1,144 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Heading } from "@/components/brand/typography";
+import { PageHeader } from "@/components/brand/page-header";
+import { Section } from "@/components/brand/section";
+import { TextLink } from "@/components/brand/text-link";
+import { ProfileAccessNote } from "@/components/racing/profile-access";
+import { ProfileForm } from "@/components/racing/profile-form";
+import { CopyProfileForm, DeleteProfileForm } from "@/components/racing/profile-side-forms";
+import { fetchRaceProfile, fetchRaceProfileOptions } from "@/lib/member-session";
+import type { BopSource, RaceProfileDetail } from "@/types/race-profile";
+import { formatTaipeiDateTime } from "@/utils/datetime";
+import { profileFormValues } from "@/utils/race-profile-form";
+import { copyRaceProfileAction, deleteRaceProfileAction, updateRaceProfileAction } from "../actions";
+
+export const metadata: Metadata = {
+  title: "賽車設定檔",
+  robots: { index: false },
+};
+
+const SOURCE_TEXT: Record<BopSource, string> = {
+  profile: "設定檔",
+  track: "賽道",
+  general: "通用組",
+  none: "沒有 BOP",
+};
+
+/** What an event opened now would use for each car (spec race-profiles「設定檔頁顯示實際的 BOP」). */
+function EffectiveBop({ profile }: { profile: RaceProfileDetail }) {
+  return (
+    <ul className="divide-y divide-line-subtle border-y border-line-subtle">
+      {profile.cars.map((car) => {
+        const bop = car.effectiveBop;
+        return (
+          <li key={car.carId} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+            <span className="text-body text-ink">
+              {car.name ?? car.carId}
+              {car.maxCount !== null && <span className="text-caption text-ink-muted">・最多 {car.maxCount} 台</span>}
+            </span>
+            <span className="text-body text-ink-secondary" data-bop-source={bop.source}>
+              {bop.source === "none"
+                ? "沒有 BOP"
+                : `${bop.ballastKg} kg・${bop.restrictor}%（${SOURCE_TEXT[bop.source]}）`}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** One racing profile: its real BOP, then the edit form, copy and delete. */
+export default async function RaceProfilePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const [read, optionsRead] = await Promise.all([fetchRaceProfile(id), fetchRaceProfileOptions()]);
+  if (read.status === "signed-out" || read.status === "denied") return <ProfileAccessNote reason={read.status} />;
+  if (read.status === "not-found") notFound();
+  if (optionsRead.status !== "ok") return <ProfileAccessNote reason="denied" />;
+  const profile = read.data;
+  const options = optionsRead.data;
+  const missingCars = profile.cars.filter((car) => profile.missing.carIds.includes(car.carId));
+
+  return (
+    <main id="main">
+      <Section spacing="tight" labelledBy="page-title">
+        <TextLink href="/racing/profiles" className="text-body text-ink-secondary hover:text-ink">
+          <span aria-hidden="true">←</span> 賽車設定檔
+        </TextLink>
+        <div className="mt-10">
+          <PageHeader
+            eyebrow={`RACING / PROFILES / ${profile.visibility === "private" ? "PRIVATE" : "SHARED"}`}
+            title={profile.name}
+            description={`${profile.visibility === "private" ? "私人" : "共用"}・第 ${profile.version} 版・最後由 ${
+              profile.updatedBy ?? "已離開的會員"
+            } 於 ${formatTaipeiDateTime(profile.updatedAt)} 修改`}
+          />
+        </div>
+
+        {(profile.missing.track || missingCars.length > 0) && (
+          <div role="alert" className="mt-8 border-l-2 border-destructive pl-3 text-body text-destructive">
+            {profile.missing.track && <p>這份設定檔的賽道已不在賽道清單，請改選一條賽道再儲存。</p>}
+            {missingCars.length > 0 && (
+              <p>{missingCars.map((car) => car.carId).join("、")} 已不在車種清單，請取消勾選後再儲存。</p>
+            )}
+          </div>
+        )}
+
+        <section aria-labelledby="profile-bop" className="mt-section-tight">
+          <Heading level={2} id="profile-bop">
+            實際的 BOP
+          </Heading>
+          <p className="mt-2 text-caption text-ink-secondary">
+            {profile.track.name ?? "賽道已不在清單"}・現在開場時每台車會用的數字；沒有覆寫的車依 BOP 表帶入。
+          </p>
+          <div className="mt-4">
+            <EffectiveBop profile={profile} />
+          </div>
+        </section>
+
+        <section aria-labelledby="profile-edit" className="mt-section-tight">
+          <Heading level={2} id="profile-edit">
+            編輯
+          </Heading>
+          <div className="mt-6">
+            <ProfileForm
+              key={profile.version}
+              action={updateRaceProfileAction.bind(null, profile.id)}
+              options={options}
+              initial={profileFormValues(profile.params, { name: profile.name, visibility: profile.visibility })}
+              version={profile.version}
+              submitLabel="儲存設定檔"
+            />
+          </div>
+        </section>
+
+        <section aria-labelledby="profile-copy" className="mt-section-tight max-w-xl">
+          <Heading level={2} id="profile-copy">
+            複製
+          </Heading>
+          <p className="mt-2 text-caption text-ink-secondary">複製一份同樣的規則；要換共用或私人，也是用複製。</p>
+          <div className="mt-6">
+            <CopyProfileForm
+              action={copyRaceProfileAction.bind(null, profile.id)}
+              visibilities={options.visibilities}
+              defaultName={`${profile.name} 的複本`.slice(0, 40)}
+            />
+          </div>
+        </section>
+
+        <section aria-labelledby="profile-delete" className="mt-section-tight max-w-xl">
+          <Heading level={2} id="profile-delete">
+            刪除
+          </Heading>
+          <div className="mt-6">
+            <DeleteProfileForm
+              action={deleteRaceProfileAction.bind(null, profile.id, profile.version)}
+              name={profile.name}
+            />
+          </div>
+        </section>
+      </Section>
+    </main>
+  );
+}

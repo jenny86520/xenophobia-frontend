@@ -94,6 +94,7 @@ export default async function MemberPage({ searchParams }: PageProps<"/member">)
           steam={profile.steam}
           result={typeof query.steam === "string" ? query.steam : undefined}
           createMatch={profile.canCreateMatch}
+          raceProfiles={profile.canManageRaceProfiles}
           // 「安全嗎？」 beside the link form; only needed while unlinked, and a failure only hides it.
           guide={profile.steam ? null : await fetchGuide("steam").catch(() => null)}
         />
