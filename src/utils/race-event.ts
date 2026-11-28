@@ -1,4 +1,5 @@
 import type { RaceEventDetail, RaceEventStatus } from "@/types/race-event";
+import { formatTaipeiMonthDayTime } from "@/utils/datetime";
 
 /** Words only: every rule (who may join, when it starts) is the backend's. */
 export const RACE_EVENT_STATUS_TEXT: Record<RaceEventStatus, string> = {
@@ -71,11 +72,16 @@ export function sessionsText(sessions: Rules["params"]["sessions"]): string {
     .join("・");
 }
 
+export interface RuleGroup {
+  title: string;
+  rows: { label: string; value: string }[];
+}
+
 /**
- * The event's rules as table rows (spec race-events「成績頁」), in reading order. Wording only: the values and
+ * The event's rules in four groups shown side by side (spec race-events「成績頁」). Wording only: the values and
  * the options' names come from the backend's snapshot and labels.
  */
-export function ruleRows(rules: Rules, profileName: string): { label: string; value: string }[] {
+export function ruleGroups(rules: Rules, profileName: string): RuleGroup[] {
   const { params, labels } = rules;
   const weather = params.weather
     .map((item, index) => `${labels.weathers[index] ?? item.graphics} ${item.ambientC}°C`)
@@ -88,24 +94,44 @@ export function ruleRows(rules: Rules, profileName: string): { label: string; va
     ? `${params.points.table.join(", ")}${params.points.poleBonus ? `（桿位 +${params.points.poleBonus}）` : ""}`
     : "不計分";
   return [
-    { label: "賽道", value: rules.track.name },
-    { label: "節次", value: sessionsText(params.sessions) },
-    { label: "ABS", value: labels.abs },
-    { label: "循跡控制", value: labels.tc },
-    { label: "車身穩定", value: yesNo(params.assists.stability, "允許", "禁用") },
-    { label: "自動離合", value: yesNo(params.assists.autoClutch, "允許", "禁用") },
-    { label: "輪胎預熱", value: yesNo(params.assists.tyreBlankets, "有", "沒有") },
-    { label: "損壞", value: `${params.damagePercent}%` },
-    { label: "輪胎耗損", value: `${params.tyreWearPercent}%` },
-    { label: "油耗", value: `${params.fuelPercent}%` },
-    { label: "抓地力", value: labels.grip },
-    { label: "天氣", value: weather },
-    { label: "遊戲時間", value: `${params.timeOfDay}（${params.timeMultiplier} 倍速）` },
-    { label: "起步規則", value: labels.startRule },
-    { label: "可出界輪數", value: `${params.allowedTyresOut} 輪` },
-    { label: "判罰外掛", value: penalties },
-    { label: "積分", value: points },
-    { label: "設定檔", value: profileName },
+    {
+      title: "賽程",
+      rows: [
+        { label: "賽道", value: rules.track.name },
+        { label: "節次", value: sessionsText(params.sessions) },
+        { label: "遊戲時間", value: `${params.timeOfDay}（${params.timeMultiplier} 倍速）` },
+        { label: "起步規則", value: labels.startRule },
+      ],
+    },
+    {
+      title: "輔助",
+      rows: [
+        { label: "ABS", value: labels.abs },
+        { label: "循跡控制", value: labels.tc },
+        { label: "車身穩定", value: yesNo(params.assists.stability, "允許", "禁用") },
+        { label: "自動離合", value: yesNo(params.assists.autoClutch, "允許", "禁用") },
+        { label: "輪胎預熱", value: yesNo(params.assists.tyreBlankets, "有", "沒有") },
+      ],
+    },
+    {
+      title: "賽道條件",
+      rows: [
+        { label: "抓地力", value: labels.grip },
+        { label: "天氣", value: weather },
+        { label: "損壞", value: `${params.damagePercent}%` },
+        { label: "輪胎耗損", value: `${params.tyreWearPercent}%` },
+        { label: "油耗", value: `${params.fuelPercent}%` },
+      ],
+    },
+    {
+      title: "計分與判罰",
+      rows: [
+        { label: "積分", value: points },
+        { label: "判罰外掛", value: penalties },
+        { label: "可出界輪數", value: `${params.allowedTyresOut} 輪` },
+        { label: "設定檔", value: profileName },
+      ],
+    },
   ];
 }
 
@@ -118,3 +144,51 @@ export function bopCells(bop: Rules["cars"][number]["bop"]): { ballast: string; 
 
 /** Statuses the backend accepts a reapplied profile in (shown only; the backend decides). */
 export const REAPPLY_STATUSES: RaceEventStatus[] = ["registering", "locked", "scheduled"];
+
+export type EventPhase = "prepare" | "live" | "over";
+
+/** Which part of the page leads (spec race-events「賽事頁依階段排版」): a grouping of the status, no rule. */
+export function eventPhase(status: RaceEventStatus): EventPhase {
+  if (status === "registering" || status === "locked" || status === "scheduled") return "prepare";
+  if (status === "starting" || status === "running") return "live";
+  return "over";
+}
+
+const monthDay = (iso: string) => formatTaipeiMonthDayTime(iso).split(" ")[0];
+
+/** The line under the title saying what happens next; words from the status and the times only. */
+export function nextStepText(
+  event: Pick<RaceEventDetail, "status" | "kind" | "startsAt" | "endsAt" | "finishedAt">,
+): string | null {
+  switch (event.status) {
+    case "registering":
+      return "報名中，主辦鎖定名單後開服";
+    case "locked":
+      return "名單已鎖定，等主辦開服";
+    case "scheduled":
+      return event.startsAt && event.endsAt
+        ? `${formatTaipeiMonthDayTime(event.startsAt)} 自動開服，${formatTaipeiMonthDayTime(event.endsAt)} 結束`
+        : null;
+    case "starting":
+      return "伺服器啟動中";
+    case "running":
+      return event.kind === "timed" && event.endsAt ? `${formatTaipeiMonthDayTime(event.endsAt)} 結束` : "比賽進行中";
+    case "finished":
+      return event.finishedAt ? `${monthDay(event.finishedAt)} 完賽` : "已完賽";
+    case "not_held":
+      return "沒有收到成績";
+    case "aborted":
+      return "已中止";
+    default:
+      return null;
+  }
+}
+
+const SESSION_ORDER: Record<string, number> = { RACE: 0, QUALIFY: 1, PRACTICE: 2 };
+
+/** Races first, then qualifying, then practice; the same kind by its index. */
+export function orderSessions<T extends { sessionType: string; index: number }>(sessions: T[]): T[] {
+  return [...sessions].sort(
+    (a, b) => (SESSION_ORDER[a.sessionType] ?? 3) - (SESSION_ORDER[b.sessionType] ?? 3) || a.index - b.index,
+  );
+}

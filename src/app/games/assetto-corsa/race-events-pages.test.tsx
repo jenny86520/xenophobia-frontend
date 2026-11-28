@@ -4,7 +4,7 @@ import NewRaceEventPage from "./new/page";
 import RaceEventPage from "./events/[id]/page";
 import { fetchMemberProfile, fetchRaceEvent, fetchRaceEventOptions, fetchRaceEvents } from "@/lib/member-session";
 import type { RaceEventDetail, RaceEventSummary } from "@/types/race-event";
-import { lapTime, ruleRows, toTaipeiLocal } from "@/utils/race-event";
+import { lapTime, toTaipeiLocal } from "@/utils/race-event";
 
 const NOT_FOUND = new Error("NEXT_NOT_FOUND");
 jest.mock("next/navigation", () => ({
@@ -114,6 +114,9 @@ describe("/games/assetto-corsa", () => {
     const { unmount } = render(await AssettoCorsaPage());
     expect(screen.getByRole("heading", { name: "報名中" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "最近完賽" })).toBeInTheDocument();
+    const statusOf = (name: RegExp) => screen.getByRole("link", { name }).closest("li")!.querySelector("[data-status]");
+    expect(statusOf(/R12 週五 GT3/)).toHaveTextContent("報名中");
+    expect(statusOf(/R11 上週/)).toHaveTextContent("已完賽");
     expect(screen.getByRole("link", { name: /R12 週五 GT3/ })).toHaveAttribute(
       "href",
       "/games/assetto-corsa/events/e1",
@@ -157,9 +160,14 @@ describe("/games/assetto-corsa/events/[id]", () => {
     (fetchRaceEvent as jest.Mock).mockResolvedValue(detail());
     (fetchMemberProfile as jest.Mock).mockResolvedValue({ nickname: "小美" });
     render(await page());
-    const rules = screen.getByRole("region", { name: "規則表" });
-    const ruleValue = (label: string) =>
-      within(rules).getByRole("rowheader", { name: label }).closest("tr")!.querySelector("td")!.textContent;
+    const group = (title: string) => screen.getByRole("region", { name: title });
+    const ruleValue = (label: string) => {
+      const term = screen.getAllByText(label, { selector: "dt" })[0];
+      return term.nextElementSibling!.textContent;
+    };
+    expect(within(group("輔助")).getByText("ABS")).toBeInTheDocument();
+    expect(within(group("賽道條件")).getByText("天氣")).toBeInTheDocument();
+    expect(within(group("計分與判罰")).getByText("積分")).toBeInTheDocument();
     expect(ruleValue("節次")).toBe("排位 15 分鐘・正賽 12 圈");
     expect(ruleValue("ABS")).toBe("依車種原廠");
     expect(ruleValue("天氣")).toBe("晴朗 24°C");
@@ -373,6 +381,106 @@ describe("/games/assetto-corsa/events/[id]", () => {
     );
   });
 
+  describe("by phase", () => {
+    const sectionNamed = (name: string) => screen.getByRole("region", { name });
+    const before = (a: HTMLElement, b: HTMLElement) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const sessionRows = (sessionType: "PRACTICE" | "QUALIFY" | "RACE") => ({
+      sessionType,
+      index: 1,
+      rows: [
+        {
+          rowId: `${sessionType}-1`,
+          position: 1,
+          name: "小華",
+          carName: "Mazda MX-5 Cup",
+          laps: 3,
+          totalTimeMs: 240000,
+          bestLapMs: 80000,
+          dsq: false,
+          penalties: [],
+        },
+      ],
+    });
+
+    it("leads with the sign-ups while registering, with the status badge and the next step", async () => {
+      (fetchRaceEvent as jest.Mock).mockResolvedValue(detail());
+      (fetchMemberProfile as jest.Mock).mockResolvedValue({ nickname: "小美" });
+      render(await page());
+      expect(document.querySelector("[data-event-status] [data-status]")).toHaveTextContent("報名中");
+      expect(screen.getByText("報名中，主辦鎖定名單後開服")).toBeInTheDocument();
+      expect(before(sectionNamed("報名名單"), sectionNamed("規則"))).toBe(true);
+    });
+
+    it("leads with joining while running, then the results so far", async () => {
+      (fetchRaceEvent as jest.Mock).mockResolvedValue(
+        detail({
+          status: "running",
+          results: [sessionRows("QUALIFY")],
+          viewer: {
+            entry: { carId: "mx5" },
+            canManage: true,
+            profileId: null,
+            join: { address: "ac.example.com", httpPort: 8081, password: "x", link: "acmanager://x" },
+          },
+        }),
+      );
+      render(await page());
+      expect(document.querySelector("[data-live-dot]")).not.toBeNull();
+      const join = sectionNamed("加入伺服器");
+      expect(before(join, sectionNamed("成績"))).toBe(true);
+      expect(before(sectionNamed("成績"), sectionNamed("規則"))).toBe(true);
+      expect(before(sectionNamed("規則"), sectionNamed("管理"))).toBe(true);
+    });
+
+    it("leads with the results once finished, races first, the rules folded away", async () => {
+      (fetchRaceEvent as jest.Mock).mockResolvedValue(
+        detail({
+          status: "finished",
+          finishedAt: "2026-11-20T14:00:00.000Z",
+          results: [sessionRows("PRACTICE"), sessionRows("QUALIFY"), sessionRows("RACE")],
+        }),
+      );
+      render(await page());
+      expect(screen.getByText("11/20 完賽")).toBeInTheDocument();
+      const captions = screen.getAllByRole("table").map((table) => table.querySelector("caption")?.textContent);
+      expect(captions.slice(0, 3)).toEqual(["正賽", "排位", "練習"]);
+      const folded = document.querySelector("details[data-folded-details]")!;
+      expect(folded).not.toHaveAttribute("open");
+      expect(folded).toContainElement(sectionNamed("規則"));
+      expect(folded).toContainElement(sectionNamed("報名名單"));
+      expect(before(sectionNamed("成績"), folded as HTMLElement)).toBe(true);
+    });
+
+    it("keeps wide tables in their own sideways scroller, and the rule groups one column on phones", async () => {
+      (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ status: "finished", results: [sessionRows("RACE")] }));
+      render(await page());
+      for (const table of screen.getAllByRole("table")) {
+        expect(table.parentElement).toHaveClass("relative", "overflow-x-auto");
+      }
+      const grid = document.querySelector("[data-rule-group]")!.parentElement!;
+      expect(grid).toHaveClass("grid", "md:grid-cols-2", "xl:grid-cols-4");
+      expect(grid.className).not.toMatch(/(^| )grid-cols-/);
+    });
+
+    it("shows a timed event's opening times before its start", async () => {
+      (fetchRaceEvent as jest.Mock).mockResolvedValue(
+        detail({
+          kind: "timed",
+          status: "scheduled",
+          startsAt: "2026-11-20T12:30:00.000Z",
+          endsAt: "2026-11-20T13:30:00.000Z",
+        }),
+      );
+      render(await page());
+      expect(screen.getByText("11/20 20:30 自動開服，11/20 21:30 結束")).toBeInTheDocument();
+      const schedule = sectionNamed("開放時間");
+      expect(schedule).toHaveTextContent("2026/11/20 20:30 – 2026/11/20 21:30");
+      expect(before(schedule, sectionNamed("規則"))).toBe(true);
+      expect(screen.queryByRole("region", { name: "報名名單" })).not.toBeInTheDocument();
+    });
+  });
+
   it("is a real 404 for an unknown event", async () => {
     (fetchRaceEvent as jest.Mock).mockResolvedValue(null);
     await expect(page()).rejects.toBe(NOT_FOUND);
@@ -380,24 +488,6 @@ describe("/games/assetto-corsa/events/[id]", () => {
 });
 
 describe("formatting", () => {
-  it("words points and penalty switches", () => {
-    const rules = detail().rules;
-    const rows = ruleRows(
-      {
-        ...rules,
-        params: {
-          ...rules.params,
-          points: { table: [25, 18, 15], poleBonus: 1 },
-          penalties: { kick: true, money: false },
-        },
-      },
-      "x",
-    );
-    const value = (label: string) => rows.find((row) => row.label === label)?.value;
-    expect(value("積分")).toBe("25, 18, 15（桿位 +1）");
-    expect(value("判罰外掛")).toBe("可以踢人・金錢系統關閉");
-  });
-
   it("prints lap times and Taiwan local times", () => {
     expect(lapTime(83766)).toBe("1:23.766");
     expect(lapTime(null)).toBe("—");

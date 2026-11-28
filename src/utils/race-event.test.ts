@@ -1,0 +1,103 @@
+import type { RaceEventDetail, RaceEventStatus } from "@/types/race-event";
+import { eventPhase, nextStepText, orderSessions, ruleGroups } from "./race-event";
+
+const rules: RaceEventDetail["rules"] = {
+  params: {
+    schemaVersion: 1,
+    trackId: "vl",
+    cars: [],
+    sessions: { practice: null, qualify: { minutes: 15 }, race: { laps: 12, minutes: null }, secondRace: null },
+    assists: { abs: "factory", tc: "off", stability: false, autoClutch: true, tyreBlankets: true },
+    damagePercent: 50,
+    tyreWearPercent: 100,
+    fuelPercent: 100,
+    grip: "fast",
+    weather: [{ graphics: "3_clear", ambientC: 22 }],
+    timeOfDay: "14:00",
+    timeMultiplier: 1,
+    raceOverTimeSeconds: 120,
+    startRule: "drivethrough",
+    allowedTyresOut: 2,
+    penalties: { kick: true, money: false },
+    points: { table: [25, 18, 15], poleBonus: 1 },
+  },
+  track: { folder: "ks_vallelunga", layout: "club_circuit", name: "Vallelunga Club" },
+  cars: [],
+  labels: { abs: "依車種原廠", tc: "禁用", grip: "Fast（一開始就很抓地）", startRule: "進站通過", weathers: ["晴朗"] },
+};
+
+describe("ruleGroups", () => {
+  it("puts every rule in one of four groups, in reading order", () => {
+    const groups = ruleGroups(rules, "單場短賽");
+    expect(groups.map((group) => [group.title, group.rows.map((row) => row.label)])).toEqual([
+      ["賽程", ["賽道", "節次", "遊戲時間", "起步規則"]],
+      ["輔助", ["ABS", "循跡控制", "車身穩定", "自動離合", "輪胎預熱"]],
+      ["賽道條件", ["抓地力", "天氣", "損壞", "輪胎耗損", "油耗"]],
+      ["計分與判罰", ["積分", "判罰外掛", "可出界輪數", "設定檔"]],
+    ]);
+    const value = (label: string) => groups.flatMap((group) => group.rows).find((row) => row.label === label)?.value;
+    expect(value("節次")).toBe("排位 15 分鐘・正賽 12 圈");
+    expect(value("天氣")).toBe("晴朗 22°C");
+    expect(value("積分")).toBe("25, 18, 15（桿位 +1）");
+    expect(value("判罰外掛")).toBe("可以踢人・金錢系統關閉");
+    expect(value("設定檔")).toBe("單場短賽");
+  });
+
+  it("says when nothing is scored", () => {
+    const value = ruleGroups({ ...rules, params: { ...rules.params, points: null } }, "x")[3].rows[0].value;
+    expect(value).toBe("不計分");
+  });
+});
+
+describe("eventPhase", () => {
+  it.each<[RaceEventStatus, string]>([
+    ["registering", "prepare"],
+    ["locked", "prepare"],
+    ["scheduled", "prepare"],
+    ["starting", "live"],
+    ["running", "live"],
+    ["finished", "over"],
+    ["not_held", "over"],
+    ["aborted", "over"],
+  ])("%s is %s", (status, phase) => expect(eventPhase(status)).toBe(phase));
+});
+
+describe("nextStepText", () => {
+  const event = { kind: "race" as const, startsAt: null, endsAt: null, finishedAt: null };
+  it("words each status with its times in Taiwan time", () => {
+    expect(nextStepText({ ...event, status: "registering" })).toBe("報名中，主辦鎖定名單後開服");
+    expect(nextStepText({ ...event, status: "locked" })).toBe("名單已鎖定，等主辦開服");
+    expect(
+      nextStepText({
+        ...event,
+        kind: "timed",
+        status: "scheduled",
+        startsAt: "2026-11-20T12:30:00.000Z",
+        endsAt: "2026-11-20T13:30:00.000Z",
+      }),
+    ).toBe("11/20 20:30 自動開服，11/20 21:30 結束");
+    expect(nextStepText({ ...event, status: "running" })).toBe("比賽進行中");
+    expect(nextStepText({ ...event, kind: "timed", status: "running", endsAt: "2026-11-20T13:30:00.000Z" })).toBe(
+      "11/20 21:30 結束",
+    );
+    expect(nextStepText({ ...event, status: "finished", finishedAt: "2026-11-20T16:30:00.000Z" })).toBe("11/21 完賽");
+    expect(nextStepText({ ...event, status: "not_held" })).toBe("沒有收到成績");
+  });
+});
+
+describe("orderSessions", () => {
+  it("puts races first, then qualifying and practice, each by index", () => {
+    const sessions = [
+      { sessionType: "PRACTICE", index: 1 },
+      { sessionType: "RACE", index: 2 },
+      { sessionType: "QUALIFY", index: 1 },
+      { sessionType: "RACE", index: 1 },
+    ];
+    expect(orderSessions(sessions).map((s) => `${s.sessionType}${s.index}`)).toEqual([
+      "RACE1",
+      "RACE2",
+      "QUALIFY1",
+      "PRACTICE1",
+    ]);
+  });
+});

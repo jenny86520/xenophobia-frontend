@@ -8,7 +8,8 @@ import { GameTabs } from "@/components/games/game-tabs";
 import { fetchMemberProfile, fetchRaceEvents } from "@/lib/member-session";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 import { GAME_PAGES } from "@/utils/game-pages";
-import { EVENT_SECTIONS, RACE_EVENT_STATUS_TEXT } from "@/utils/race-event";
+import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
+import { EVENT_SECTIONS } from "@/utils/race-event";
 
 export const metadata: Metadata = { title: "Assetto Corsa 賽事" };
 
@@ -46,15 +47,17 @@ export default async function AssettoCorsaPage() {
                     className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between"
                   >
                     <div className="flex flex-col gap-1">
-                      <Link
-                        href={`/games/assetto-corsa/events/${event.id}`}
-                        className="text-lead text-ink underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                      >
-                        <span className="font-mono text-ink-muted">{event.code}</span> {event.title}
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <RaceEventStatusBadge status={event.status} />
+                        <Link
+                          href={`/games/assetto-corsa/events/${event.id}`}
+                          className="text-lead text-ink underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                        >
+                          <span className="font-mono text-ink-muted">{event.code}</span> {event.title}
+                        </Link>
+                      </div>
                       <p className="text-caption text-ink-secondary">
-                        {RACE_EVENT_STATUS_TEXT[event.status]}・{event.kind === "timed" ? "計時賽" : "正賽"}・
-                        {event.trackName}
+                        {event.kind === "timed" ? "計時賽" : "正賽"}・{event.trackName}
                         {event.kind === "race" ? `・${event.entryCount} 人報名` : ""}
                       </p>
                     </div>

@@ -6,6 +6,8 @@ import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
 import { MatchAutoRefresh } from "@/components/match/veto-live";
+import { Countdown } from "@/components/party/countdown";
+import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
 import {
   ExtendRaceEventForm,
   JoinRaceEventForm,
@@ -20,9 +22,11 @@ import {
   bopCells,
   isLive,
   lapTime,
-  RACE_EVENT_STATUS_TEXT,
   REAPPLY_STATUSES,
-  ruleRows,
+  eventPhase,
+  nextStepText,
+  orderSessions,
+  ruleGroups,
   SESSION_TEXT,
   toTaipeiLocal,
 } from "@/utils/race-event";
@@ -36,27 +40,39 @@ import {
 
 export const metadata: Metadata = { title: "Assetto Corsa 賽事" };
 
-/** The snapshot's rules as two tables (spec race-events「成績頁」): the settings, then the cars with their BOP. */
-function Rules({ event }: { event: RaceEventDetail }) {
+/**
+ * The snapshot's rules (spec race-events「成績頁」): four groups side by side as description lists, then the cars
+ * with their BOP as a table. `headingLevel` drops a level inside the folded block of a finished event.
+ */
+function RulesSection({ event, folded = false }: { event: RaceEventDetail; folded?: boolean }) {
+  const Group = folded ? "h4" : "h3";
   return (
-    <section aria-labelledby="event-rules" className="mt-section-tight">
-      <Heading level={2} id="event-rules">
-        規則
-      </Heading>
-      <div className="relative mt-4 overflow-x-auto" role="region" aria-label="規則表" tabIndex={0}>
-        <table className="w-full min-w-[24rem] border-collapse text-left text-body">
-          <caption className="sr-only">規則</caption>
-          <tbody>
-            {ruleRows(event.rules, event.profileName).map((row) => (
-              <tr key={row.label} className="border-b border-line-subtle">
-                <th scope="row" className="w-40 py-2 pr-4 align-top font-normal text-ink-muted">
-                  {row.label}
-                </th>
-                <td className="py-2">{row.value}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <section aria-labelledby="event-rules" className={folded ? "mt-6" : "mt-section-tight"}>
+      {folded ? (
+        <h3 id="event-rules" className="text-lead text-ink">
+          規則
+        </h3>
+      ) : (
+        <Heading level={2} id="event-rules">
+          規則
+        </Heading>
+      )}
+      <div className="mt-4 grid gap-x-8 gap-y-6 border-t border-line-subtle pt-4 md:grid-cols-2 xl:grid-cols-4">
+        {ruleGroups(event.rules, event.profileName).map((group) => (
+          <section key={group.title} aria-labelledby={`rules-${group.title}`} data-rule-group={group.title}>
+            <Group id={`rules-${group.title}`} className="font-mono text-meta text-ink-muted">
+              {group.title}
+            </Group>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-body">
+              {group.rows.map((row) => (
+                <div key={row.label} className="contents">
+                  <dt className="text-ink-muted">{row.label}</dt>
+                  <dd className="text-ink">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
       </div>
       <div className="relative mt-6 overflow-x-auto" role="region" aria-label="車種表" tabIndex={0}>
         <table className="w-full min-w-[28rem] border-collapse text-left text-body">
@@ -94,6 +110,11 @@ function Rules({ event }: { event: RaceEventDetail }) {
           </tbody>
         </table>
       </div>
+      {event.trackId && (
+        <p className="mt-4 text-body">
+          <TextLink href={lapBoardHref(event.trackId)}>本賽道計時排行</TextLink>
+        </p>
+      )}
     </section>
   );
 }
@@ -133,7 +154,7 @@ function Join({ join, kind }: { join: NonNullable<RaceEventDetail["viewer"]["joi
   );
 }
 
-function Results({ event }: { event: RaceEventDetail }) {
+function ResultsSection({ event }: { event: RaceEventDetail }) {
   if (event.results.length === 0 && event.didNotStart.length === 0) return null;
   const racesOf = event.results.filter((session) => session.sessionType === "RACE").length;
   return (
@@ -141,7 +162,7 @@ function Results({ event }: { event: RaceEventDetail }) {
       <Heading level={2} id="event-results">
         成績
       </Heading>
-      {event.results.map((session) => {
+      {orderSessions(event.results).map((session) => {
         const title = `${SESSION_TEXT[session.sessionType] ?? session.sessionType}${
           session.sessionType === "RACE" && racesOf > 1 ? ` ${session.index}` : ""
         }`;
@@ -223,13 +244,168 @@ async function profilesToReapply(event: RaceEventDetail): Promise<{ id: string; 
     }));
 }
 
-/** One racing event (spec race-events「成績頁」「加入伺服器」「正賽報名與挑車」). */
+/** The sign-up list, with the form while registering (race events only). */
+function EntrySection({
+  event,
+  signedIn,
+  folded = false,
+}: {
+  event: RaceEventDetail;
+  signedIn: boolean;
+  folded?: boolean;
+}) {
+  if (event.kind !== "race") return null;
+  const taken = (carId: string) => event.entries.filter((entry) => entry.carId === carId).length;
+  return (
+    <section aria-labelledby="event-entries" className={folded ? "mt-6" : "mt-section-tight"}>
+      {folded ? (
+        <h3 id="event-entries" className="text-lead text-ink">
+          報名名單
+        </h3>
+      ) : (
+        <Heading level={2} id="event-entries">
+          報名名單
+        </Heading>
+      )}
+      <MetaLabel className="mt-2">{event.entries.length} 人</MetaLabel>
+      {event.status === "registering" &&
+        (signedIn ? (
+          <div className="mt-6 flex flex-col gap-6">
+            <JoinRaceEventForm
+              action={joinRaceEventAction.bind(null, event.id)}
+              cars={event.rules.cars.map((car) => ({
+                carId: car.carId,
+                name: car.name,
+                maxCount: car.maxCount,
+                taken: taken(car.carId),
+              }))}
+              currentCarId={event.viewer.entry?.carId ?? null}
+            />
+            {event.viewer.entry && (
+              <RaceEventStepForm id="event-leave" action={leaveRaceEventAction.bind(null, event.id)} label="取消報名" />
+            )}
+          </div>
+        ) : (
+          <p className="mt-6">
+            <TextLink href="/member/login">登入會員後即可報名</TextLink>
+          </p>
+        ))}
+      {event.entries.length > 0 && (
+        <ul className="mt-6 divide-y divide-line-subtle border-y border-line-subtle">
+          {event.entries.map((entry) => (
+            <li key={entry.nickname} className="flex justify-between gap-4 py-3">
+              <span>{entry.nickname}</span>
+              <span className="text-ink-secondary">{entry.carName}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** A timed event before its start: when it opens and closes, with a countdown once JavaScript runs. */
+function TimedScheduleSection({ event }: { event: RaceEventDetail }) {
+  if (event.kind !== "timed" || !event.startsAt || !event.endsAt) return null;
+  const [startDate, startTime] = toTaipeiLocal(event.startsAt).split("T");
+  return (
+    <section aria-labelledby="event-schedule" className="mt-section-tight border-l-2 border-signal pl-4">
+      <Heading level={2} id="event-schedule">
+        開放時間
+      </Heading>
+      <p className="mt-3 text-body">
+        {formatTaipeiDateTime(event.startsAt)} – {formatTaipeiDateTime(event.endsAt)}（台灣時間）
+      </p>
+      {event.status === "scheduled" && (
+        <p className="mt-2 text-caption text-ink-secondary">
+          距離開服 <Countdown startDate={startDate} startTime={startTime} className="font-mono text-ink" />
+          ，時間到網站會自動開服，不用報名。
+        </p>
+      )}
+    </section>
+  );
+}
+
+function ManageSection({
+  event,
+  reapplyProfiles,
+}: {
+  event: RaceEventDetail;
+  reapplyProfiles: { id: string; label: string }[] | null;
+}) {
+  if (!event.viewer.canManage) return null;
+  return (
+    <section aria-labelledby="event-manage" className="mt-section-tight flex flex-col gap-6">
+      <Heading level={2} id="event-manage">
+        管理
+      </Heading>
+      {event.status === "registering" && (
+        <RaceEventStepForm
+          id="event-lock"
+          action={manageRaceEventAction.bind(null, event.id, "lock")}
+          label="鎖定名單"
+        />
+      )}
+      {event.status === "locked" && (
+        <>
+          <RaceEventStepForm
+            id="event-start"
+            action={manageRaceEventAction.bind(null, event.id, "start")}
+            label="開服"
+          />
+          <RaceEventStepForm
+            id="event-unlock"
+            action={manageRaceEventAction.bind(null, event.id, "unlock")}
+            label="解除鎖定"
+          />
+        </>
+      )}
+      {reapplyProfiles && (
+        <ReapplyProfileForm
+          action={reapplyRaceEventProfileAction.bind(null, event.id)}
+          profiles={reapplyProfiles}
+          currentProfileId={event.viewer.profileId}
+        />
+      )}
+      {(event.status === "starting" || event.status === "running") && (
+        <RaceEventStepForm
+          id="event-abort"
+          action={manageRaceEventAction.bind(null, event.id, "abort")}
+          label="中止賽事"
+          confirm="確定要中止，伺服器會立刻關閉"
+        />
+      )}
+      {event.kind === "timed" && ["scheduled", "starting", "running"].includes(event.status) && event.endsAt && (
+        <>
+          <ExtendRaceEventForm
+            action={extendRaceEventAction.bind(null, event.id)}
+            endsAt={toTaipeiLocal(event.endsAt)}
+          />
+          <RaceEventStepForm
+            id="event-finish"
+            action={manageRaceEventAction.bind(null, event.id, "finish")}
+            label="提早結束"
+            confirm="確定要提早結束這場計時賽"
+          />
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * One racing event (spec race-events「賽事頁依階段排版」「成績頁」「加入伺服器」「正賽報名與挑車」): what leads
+ * depends on the phase. Getting ready: the sign-ups (a race) or the opening times (timed). Live: how to join,
+ * then results so far. Over: the results, with the rules and sign-ups folded away. Managing always comes last.
+ */
 export default async function RaceEventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [event, member] = await Promise.all([fetchRaceEvent(id), fetchMemberProfile()]);
   if (!event) notFound();
-  const taken = (carId: string) => event.entries.filter((entry) => entry.carId === carId).length;
   const reapplyProfiles = await profilesToReapply(event);
+  const phase = eventPhase(event.status);
+  const nextStep = nextStepText(event);
+  const signedIn = !!member;
 
   return (
     <main id="main">
@@ -242,10 +418,14 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
           <PageHeader
             eyebrow={`ASSETTO CORSA / ${event.code}`}
             title={event.title}
-            description={`${RACE_EVENT_STATUS_TEXT[event.status]}・${event.kind === "timed" ? "計時賽" : "正賽"}・${
+            description={`${event.kind === "timed" ? "計時賽" : "正賽"}・${event.rules.track.name}・${
               event.serverName
             }・開場者 ${event.hostName}`}
           />
+        </div>
+        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2" data-event-status>
+          <RaceEventStatusBadge status={event.status} className="text-body" />
+          {nextStep && <p className="text-body text-ink-secondary">{nextStep}</p>}
         </div>
         {event.championship && (
           <p className="mt-4 text-body">
@@ -254,125 +434,38 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
             </TextLink>
           </p>
         )}
-        {event.kind === "timed" && event.startsAt && event.endsAt && (
-          <p className="mt-4 text-body text-ink-secondary">
-            {formatTaipeiDateTime(event.startsAt)} – {formatTaipeiDateTime(event.endsAt)}（台灣時間）
-          </p>
+
+        {phase === "prepare" && (
+          <>
+            <EntrySection event={event} signedIn={signedIn} />
+            <TimedScheduleSection event={event} />
+            <RulesSection event={event} />
+          </>
         )}
 
-        {event.viewer.join && <Join join={event.viewer.join} kind={event.kind} />}
-
-        <Rules event={event} />
-        {event.trackId && (
-          <p className="mt-4 text-body">
-            <TextLink href={lapBoardHref(event.trackId)}>本賽道計時排行</TextLink>
-          </p>
+        {phase === "live" && (
+          <>
+            {event.viewer.join && <Join join={event.viewer.join} kind={event.kind} />}
+            <ResultsSection event={event} />
+            <RulesSection event={event} />
+            <EntrySection event={event} signedIn={signedIn} />
+          </>
         )}
 
-        {event.kind === "race" && (
-          <section aria-labelledby="event-entries" className="mt-section-tight">
-            <Heading level={2} id="event-entries">
-              報名名單
-            </Heading>
-            <MetaLabel className="mt-2">{event.entries.length} 人</MetaLabel>
-            {event.entries.length > 0 && (
-              <ul className="mt-4 divide-y divide-line-subtle border-y border-line-subtle">
-                {event.entries.map((entry) => (
-                  <li key={entry.nickname} className="flex justify-between gap-4 py-3">
-                    <span>{entry.nickname}</span>
-                    <span className="text-ink-secondary">{entry.carName}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {event.status === "registering" &&
-              (member ? (
-                <div className="mt-6 flex flex-col gap-6">
-                  <JoinRaceEventForm
-                    action={joinRaceEventAction.bind(null, event.id)}
-                    cars={event.rules.cars.map((car) => ({
-                      carId: car.carId,
-                      name: car.name,
-                      maxCount: car.maxCount,
-                      taken: taken(car.carId),
-                    }))}
-                    currentCarId={event.viewer.entry?.carId ?? null}
-                  />
-                  {event.viewer.entry && (
-                    <RaceEventStepForm
-                      id="event-leave"
-                      action={leaveRaceEventAction.bind(null, event.id)}
-                      label="取消報名"
-                    />
-                  )}
-                </div>
-              ) : (
-                <p className="mt-6">
-                  <TextLink href="/member/login">登入會員後即可報名</TextLink>
-                </p>
-              ))}
-          </section>
+        {phase === "over" && (
+          <>
+            <ResultsSection event={event} />
+            <details className="mt-section-tight border-y border-line-subtle py-4" data-folded-details>
+              <summary className="cursor-pointer text-lead text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                規則、車種與報名名單
+              </summary>
+              <RulesSection event={event} folded />
+              <EntrySection event={event} signedIn={signedIn} folded />
+            </details>
+          </>
         )}
 
-        {event.viewer.canManage && (
-          <section aria-labelledby="event-manage" className="mt-section-tight flex flex-col gap-6">
-            <Heading level={2} id="event-manage">
-              管理
-            </Heading>
-            {event.status === "registering" && (
-              <RaceEventStepForm
-                id="event-lock"
-                action={manageRaceEventAction.bind(null, event.id, "lock")}
-                label="鎖定名單"
-              />
-            )}
-            {event.status === "locked" && (
-              <>
-                <RaceEventStepForm
-                  id="event-start"
-                  action={manageRaceEventAction.bind(null, event.id, "start")}
-                  label="開服"
-                />
-                <RaceEventStepForm
-                  id="event-unlock"
-                  action={manageRaceEventAction.bind(null, event.id, "unlock")}
-                  label="解除鎖定"
-                />
-              </>
-            )}
-            {reapplyProfiles && (
-              <ReapplyProfileForm
-                action={reapplyRaceEventProfileAction.bind(null, event.id)}
-                profiles={reapplyProfiles}
-                currentProfileId={event.viewer.profileId}
-              />
-            )}
-            {(event.status === "starting" || event.status === "running") && (
-              <RaceEventStepForm
-                id="event-abort"
-                action={manageRaceEventAction.bind(null, event.id, "abort")}
-                label="中止賽事"
-                confirm="確定要中止，伺服器會立刻關閉"
-              />
-            )}
-            {event.kind === "timed" && ["scheduled", "starting", "running"].includes(event.status) && event.endsAt && (
-              <>
-                <ExtendRaceEventForm
-                  action={extendRaceEventAction.bind(null, event.id)}
-                  endsAt={toTaipeiLocal(event.endsAt)}
-                />
-                <RaceEventStepForm
-                  id="event-finish"
-                  action={manageRaceEventAction.bind(null, event.id, "finish")}
-                  label="提早結束"
-                  confirm="確定要提早結束這場計時賽"
-                />
-              </>
-            )}
-          </section>
-        )}
-
-        <Results event={event} />
+        <ManageSection event={event} reapplyProfiles={reapplyProfiles} />
       </Section>
     </main>
   );
