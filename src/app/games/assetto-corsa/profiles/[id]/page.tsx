@@ -131,12 +131,16 @@ export default async function RaceProfilePage({ params }: { params: Promise<{ id
           <Heading level={2} id="profile-delete">
             刪除
           </Heading>
-          <div className="mt-6">
-            <DeleteProfileForm
-              action={deleteRaceProfileAction.bind(null, profile.id, profile.version)}
-              name={profile.name}
-            />
-          </div>
+          {profile.canDelete ? (
+            <div className="mt-6">
+              <DeleteProfileForm
+                action={deleteRaceProfileAction.bind(null, profile.id, profile.version)}
+                name={profile.name}
+              />
+            </div>
+          ) : (
+            <p className="mt-2 text-caption text-ink-secondary">共用設定檔只能由管理員刪除，需要時請聯絡管理員。</p>
+          )}
         </section>
       </Section>
     </main>

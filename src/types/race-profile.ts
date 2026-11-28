@@ -60,6 +60,8 @@ export interface RaceProfileSummary {
   updatedAt: string;
   updatedBy: string | null;
   mine: boolean;
+  /** The backend's answer: members delete only their private profiles, shared ones only from the admin. */
+  canDelete: boolean;
 }
 
 export type BopSource = "profile" | "track" | "general" | "none";

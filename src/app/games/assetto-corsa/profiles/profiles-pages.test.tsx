@@ -87,6 +87,7 @@ const detail: RaceProfileDetail = {
   updatedAt: "2026-11-28T04:00:00.000Z",
   updatedBy: "阿明",
   mine: false,
+  canDelete: false,
   createdBy: "阿明",
   params: {
     schemaVersion: 1,
@@ -198,6 +199,21 @@ describe("/games/assetto-corsa/profiles/[id]", () => {
     expect(screen.getByLabelText("Mazda MX-5 Cup 台數上限")).toHaveValue(4);
     // Scope only changes by copying: no scope field in the edit form.
     expect(within(screen.getByRole("region", { name: "編輯" })).queryByRole("combobox", { name: /範圍/ })).toBeNull();
+  });
+
+  it("offers deleting only when the backend allows it", async () => {
+    (fetchRaceProfile as jest.Mock).mockResolvedValue({ status: "ok", data: detail });
+    const { unmount } = render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));
+    const shared = screen.getByRole("region", { name: "刪除" });
+    expect(shared).toHaveTextContent("共用設定檔只能由管理員刪除");
+    expect(within(shared).queryByRole("button")).toBeNull();
+    unmount();
+    (fetchRaceProfile as jest.Mock).mockResolvedValue({
+      status: "ok",
+      data: { ...detail, visibility: "private", mine: true, canDelete: true },
+    });
+    render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));
+    expect(within(screen.getByRole("region", { name: "刪除" })).getByRole("button")).toBeInTheDocument();
   });
 
   it("warns about cars that left the list", async () => {
