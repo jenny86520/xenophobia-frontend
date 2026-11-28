@@ -10,7 +10,13 @@ export interface Choice {
 export interface ProfileParams {
   schemaVersion: number;
   trackId: string;
-  cars: { carId: string; maxCount: number | null; bop: { ballastKg: number; restrictor: number } | null }[];
+  cars: {
+    carId: string;
+    maxCount: number | null;
+    bop: { ballastKg: number; restrictor: number } | null;
+    /** Allowed skins; [] = any skin. */
+    skinIds: string[];
+  }[];
   sessions: {
     practice: { minutes: number } | null;
     qualify: { minutes: number } | null;
@@ -38,7 +44,7 @@ export type ProfileDefaults = Omit<ProfileParams, "schemaVersion" | "trackId" | 
 export interface ProfileOptions {
   templates: { code: string; label: string; description: string; defaults: ProfileDefaults }[];
   pointTables: { code: string; label: string; table: number[]; poleBonus: number }[];
-  cars: { id: string; name: string; folder: string }[];
+  cars: { id: string; name: string; folder: string; skins: ProfileSkinOption[] }[];
   tracks: { id: string; name: string; folder: string; layout: string }[];
   assistLevels: Choice[];
   gripPresets: Choice[];
@@ -46,6 +52,13 @@ export interface ProfileOptions {
   startRules: Choice[];
   visibilities: Choice[];
   limits: Record<string, number | string>;
+}
+
+export interface ProfileSkinOption {
+  id: string;
+  folder: string;
+  name: string;
+  imageUrl: string | null;
 }
 
 export interface RaceProfileSummary {
@@ -77,6 +90,8 @@ export interface RaceProfileDetail extends RaceProfileSummary {
     maxCount: number | null;
     bop: { ballastKg: number; restrictor: number } | null;
     effectiveBop: { ballastKg: number | null; restrictor: number | null; source: BopSource };
+    /** The allowed skins in order; [] = any skin. */
+    skins: { id: string; folder: string; name: string }[];
   }[];
   missing: { track: boolean; carIds: string[] };
 }

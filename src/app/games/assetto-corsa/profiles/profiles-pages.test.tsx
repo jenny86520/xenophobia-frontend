@@ -54,8 +54,16 @@ const options: ProfileOptions = {
   templates: [{ code: "ac.short-race", label: "單場短賽", description: "排位與一場正賽", defaults: shortRace }],
   pointTables: [{ code: "fia", label: "FIA 標準", table: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], poleBonus: 0 }],
   cars: [
-    { id: "mx5", name: "Mazda MX-5 Cup", folder: "ks_mazda_mx5_cup" },
-    { id: "bayro", name: "URD Bayro GT3", folder: "urd_bayro_gt3_v2" },
+    { id: "mx5", name: "Mazda MX-5 Cup", folder: "ks_mazda_mx5_cup", skins: [] },
+    {
+      id: "bayro",
+      name: "URD Bayro GT3",
+      folder: "urd_bayro_gt3_v2",
+      skins: [
+        { id: "red", folder: "xpa_red", name: "XPA 紅", imageUrl: null },
+        { id: "black", folder: "xpa_black", name: "XPA 黑", imageUrl: null },
+      ],
+    },
   ],
   tracks: [{ id: "spa", name: "Spa", folder: "spa", layout: "" }],
   assistLevels: [
@@ -93,8 +101,8 @@ const detail: RaceProfileDetail = {
     schemaVersion: 1,
     trackId: "spa",
     cars: [
-      { carId: "bayro", maxCount: null, bop: null },
-      { carId: "mx5", maxCount: 4, bop: { ballastKg: 10, restrictor: 5 } },
+      { carId: "bayro", maxCount: null, bop: null, skinIds: ["red"] },
+      { carId: "mx5", maxCount: 4, bop: { ballastKg: 10, restrictor: 5 }, skinIds: [] },
     ],
     ...shortRace,
   },
@@ -107,6 +115,7 @@ const detail: RaceProfileDetail = {
       maxCount: null,
       bop: null,
       effectiveBop: { ballastKg: null, restrictor: null, source: "none" },
+      skins: [{ id: "red", folder: "xpa_red", name: "XPA 紅" }],
     },
     {
       carId: "mx5",
@@ -115,6 +124,7 @@ const detail: RaceProfileDetail = {
       maxCount: 4,
       bop: { ballastKg: 10, restrictor: 5 },
       effectiveBop: { ballastKg: 10, restrictor: 5, source: "profile" },
+      skins: [],
     },
   ],
   missing: { track: false, carIds: [] },
@@ -197,6 +207,12 @@ describe("/games/assetto-corsa/profiles/[id]", () => {
     expect(within(bop).getByText("10 kg・5%（設定檔）")).toBeInTheDocument();
     expect(within(bop).getByText("沒有 BOP")).toBeInTheDocument();
     expect(screen.getByLabelText("Mazda MX-5 Cup 台數上限")).toHaveValue(4);
+    expect(within(bop).getByText("・車漆 XPA 紅")).toBeInTheDocument();
+    const skins = screen.getByRole("group", { name: /URD Bayro GT3 允許的車漆/ });
+    expect(within(skins).getByRole("checkbox", { name: /XPA 紅/ })).toBeChecked();
+    expect(within(skins).getByRole("checkbox", { name: /XPA 黑/ })).not.toBeChecked();
+    // A car without skins has no skin group.
+    expect(screen.queryByRole("group", { name: /Mazda MX-5 Cup 允許的車漆/ })).toBeNull();
     // Scope only changes by copying: no scope field in the edit form.
     expect(within(screen.getByRole("region", { name: "編輯" })).queryByRole("combobox", { name: /範圍/ })).toBeNull();
   });

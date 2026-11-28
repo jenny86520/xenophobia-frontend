@@ -1,5 +1,14 @@
 import type { RaceEventDetail, RaceEventStatus } from "@/types/race-event";
-import { eventPhase, nextStepText, orderSessions, ruleGroups } from "./race-event";
+import {
+  entryChoiceOf,
+  entryChoices,
+  eventPhase,
+  nextStepText,
+  orderSessions,
+  parseEntryChoice,
+  ruleGroups,
+  skinCell,
+} from "./race-event";
 
 const rules: RaceEventDetail["rules"] = {
   params: {
@@ -99,5 +108,37 @@ describe("orderSessions", () => {
       "QUALIFY1",
       "PRACTICE1",
     ]);
+  });
+});
+
+describe("skins at sign-up", () => {
+  const red = { folder: "xpa_red", name: "XPA 紅", imageUrl: null };
+  const black = { folder: "xpa_black", name: "XPA 黑", imageUrl: null };
+  const cars = [
+    { carId: "gt3", name: "GT3", maxCount: 4, taken: 1, skins: [red, black], skinsRestricted: true },
+    { carId: "mx5", name: "MX-5", maxCount: null, taken: 0, skins: [red], skinsRestricted: false },
+    { carId: "bmw", name: "BMW", maxCount: null, taken: 0, skins: [], skinsRestricted: false },
+  ];
+
+  it("offers only the allowed skins of a restricted car, 自選 first otherwise", () => {
+    expect(entryChoices(cars)).toEqual([
+      { value: "gt3|xpa_red", label: "GT3・XPA 紅（1 / 4）" },
+      { value: "gt3|xpa_black", label: "GT3・XPA 黑（1 / 4）" },
+      { value: "mx5|", label: "MX-5・自選" },
+      { value: "mx5|xpa_red", label: "MX-5・XPA 紅" },
+      { value: "bmw|", label: "BMW" },
+    ]);
+  });
+
+  it("turns choices into the backend's fields and back", () => {
+    expect(parseEntryChoice("gt3|xpa_red")).toEqual({ carId: "gt3", skin: "xpa_red" });
+    expect(parseEntryChoice("bmw|")).toEqual({ carId: "bmw", skin: "" });
+    expect(parseEntryChoice("bmw")).toEqual({ carId: "bmw", skin: "" });
+    expect(entryChoiceOf({ carId: "mx5", skin: null })).toBe("mx5|");
+  });
+
+  it("says 不限 for a car that allows any skin", () => {
+    expect(skinCell({ ...cars[0], bop: null })).toBe("XPA 紅、XPA 黑");
+    expect(skinCell({ ...cars[1], bop: null })).toBe("不限");
   });
 });

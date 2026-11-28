@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { Fragment, useActionState, type ReactNode } from "react";
 import { CheckboxField, FormField, FormMessage, SelectField, SubmitButton } from "@/components/member/form-controls";
 import { cn } from "@/lib/utils";
 import type { ProfileActionState, ProfileOptions } from "@/types/race-profile";
@@ -111,37 +111,68 @@ export function ProfileForm({ action, options, initial, submitLabel, version, ch
               <tbody>
                 {options.cars.map((car) => {
                   const base = `car.${car.id}`;
+                  const skins = car.skins ?? [];
+                  const skinError = errors[`${base}.skinIds`];
                   return (
-                    <tr key={car.id} className="border-b border-line-subtle align-top">
-                      <td className="py-3 pr-4">
-                        <CheckboxField
-                          id={`profile-car-${car.id}`}
-                          name={`${base}.selected`}
-                          defaultChecked={checked(`${base}.selected`)}
-                          error={errors[`${base}.selected`]}
-                        >
-                          {car.name}
-                          <span className="block font-mono text-caption text-ink-muted">{car.folder}</span>
-                        </CheckboxField>
-                      </td>
-                      {(
-                        [
-                          ["maxCount", "台數上限"],
-                          ["ballastKg", "加重"],
-                          ["restrictor", "進氣限制"],
-                        ] as const
-                      ).map(([field, label]) => (
-                        <td key={field} className="py-3 pr-4">
-                          <CellNumber
-                            id={`profile-car-${car.id}-${field}`}
-                            name={`${base}.${field}`}
-                            label={`${car.name} ${label}`}
-                            defaultValue={text(`${base}.${field}`)}
-                            error={errors[`${base}.${field}`]}
-                          />
+                    <Fragment key={car.id}>
+                      <tr className={cn("align-top", skins.length === 0 && "border-b border-line-subtle")}>
+                        <td className="py-3 pr-4">
+                          <CheckboxField
+                            id={`profile-car-${car.id}`}
+                            name={`${base}.selected`}
+                            defaultChecked={checked(`${base}.selected`)}
+                            error={errors[`${base}.selected`]}
+                          >
+                            {car.name}
+                            <span className="block font-mono text-caption text-ink-muted">{car.folder}</span>
+                          </CheckboxField>
                         </td>
-                      ))}
-                    </tr>
+                        {(
+                          [
+                            ["maxCount", "台數上限"],
+                            ["ballastKg", "加重"],
+                            ["restrictor", "進氣限制"],
+                          ] as const
+                        ).map(([field, label]) => (
+                          <td key={field} className="py-3 pr-4">
+                            <CellNumber
+                              id={`profile-car-${car.id}-${field}`}
+                              name={`${base}.${field}`}
+                              label={`${car.name} ${label}`}
+                              defaultValue={text(`${base}.${field}`)}
+                              error={errors[`${base}.${field}`]}
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                      {skins.length > 0 && (
+                        <tr className="border-b border-line-subtle">
+                          <td colSpan={4} className="pb-3 pl-7">
+                            <fieldset aria-describedby={skinError ? `profile-car-${car.id}-skins-error` : undefined}>
+                              <legend className="text-caption text-ink-muted">
+                                {car.name} 允許的車漆（都不勾＝不限；只勾一款＝固定顏色）
+                              </legend>
+                              <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+                                {skins.map((skin) => (
+                                  <CheckboxField
+                                    key={skin.id}
+                                    id={`profile-car-${car.id}-skin-${skin.id}`}
+                                    name={`${base}.skin.${skin.id}`}
+                                    defaultChecked={checked(`${base}.skin.${skin.id}`)}
+                                  >
+                                    {skin.name}
+                                    <span className="ml-2 font-mono text-caption text-ink-muted">{skin.folder}</span>
+                                  </CheckboxField>
+                                ))}
+                              </div>
+                              {skinError && (
+                                <FieldError id={`profile-car-${car.id}-skins-error`}>{skinError}</FieldError>
+                              )}
+                            </fieldset>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })}
               </tbody>

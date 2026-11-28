@@ -36,6 +36,11 @@ function EffectiveBop({ profile }: { profile: RaceProfileDetail }) {
             <span className="text-body text-ink">
               {car.name ?? "已刪除的車種"}
               {car.maxCount !== null && <span className="text-caption text-ink-muted">・最多 {car.maxCount} 台</span>}
+              {(car.skins ?? []).length > 0 && (
+                <span className="text-caption text-ink-muted" data-car-skins>
+                  ・車漆 {car.skins.map((skin) => skin.name).join("、")}
+                </span>
+              )}
             </span>
             <span className="text-body text-ink-secondary" data-bop-source={bop.source}>
               {bop.source === "none"

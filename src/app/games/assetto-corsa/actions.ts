@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { clearMemberToken, memberFetch } from "@/lib/member-session";
 import type { RaceEventActionState } from "@/types/race-event";
+import { parseEntryChoice } from "@/utils/race-event";
 
 /**
  * Server Actions for racing events (spec race-events). They only forward the form and hand back the backend's
@@ -72,7 +73,7 @@ export async function joinRaceEventAction(
 ): Promise<RaceEventActionState> {
   const response = await send(`${BASE}/${encodeURIComponent(id)}/entry`, {
     method: "POST",
-    body: JSON.stringify({ carId: String(form.get("carId") ?? "") }),
+    body: JSON.stringify(parseEntryChoice(String(form.get("entry") ?? ""))),
   });
   if (!response) return UNREACHABLE;
   if (!response.ok) return refused(response, form);

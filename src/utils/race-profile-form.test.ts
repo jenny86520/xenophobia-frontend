@@ -48,9 +48,10 @@ describe("profileFormValues", () => {
     const values = profileFormValues({
       ...defaults,
       trackId: "spa",
-      cars: [{ carId: "mx5", maxCount: 4, bop: { ballastKg: 10, restrictor: 5 } }],
+      cars: [{ carId: "mx5", maxCount: 4, bop: { ballastKg: 10, restrictor: 5 }, skinIds: ["red"] }],
     });
     expect(values).toMatchObject({
+      "car.mx5.skin.red": "on",
       trackId: "spa",
       "car.mx5.selected": "on",
       "car.mx5.maxCount": "4",
@@ -76,8 +77,8 @@ describe("profilePayload", () => {
     const { payload, sentCars } = profilePayload(values, CARS);
     expect(sentCars).toEqual(["bayro", "lux"]);
     expect(payload.cars).toEqual([
-      { carId: "bayro", maxCount: 6, bop: { ballastKg: 20, restrictor: undefined } },
-      { carId: "lux", maxCount: null, bop: null },
+      { carId: "bayro", maxCount: 6, bop: { ballastKg: 20, restrictor: undefined }, skinIds: [] },
+      { carId: "lux", maxCount: null, bop: null, skinIds: [] },
     ]);
     expect(payload.sessions).toEqual({
       practice: null,
@@ -86,6 +87,22 @@ describe("profilePayload", () => {
       secondRace: { reversedPositions: -1 },
     });
     expect(payload.points).toEqual({ table: [25, 18, 15], poleBonus: 1 });
+  });
+
+  it("sends a car's ticked skins in form order, and maps their error back", () => {
+    const values = {
+      ...profileFormValues(defaults),
+      "car.bayro.selected": "on",
+      "car.bayro.skin.black": "on",
+      "car.bayro.skin.red": "on",
+      "car.bayro.skin.blue": "",
+      "car.mx5.skin.red": "on",
+    };
+    const { payload, sentCars } = profilePayload(values, CARS);
+    expect(payload.cars).toEqual([{ carId: "bayro", maxCount: null, bop: null, skinIds: ["black", "red"] }]);
+    expect(formFieldErrors({ "cars.0.skinIds": "只能選這台車的車漆" }, sentCars)).toEqual({
+      "car.bayro.skinIds": "只能選這台車的車漆",
+    });
   });
 
   it("leaves the second weather out unless ticked, and splits points on commas or spaces", () => {

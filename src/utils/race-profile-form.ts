@@ -63,6 +63,7 @@ export function profileFormValues(
     values[`car.${car.carId}.maxCount`] = str(car.maxCount);
     values[`car.${car.carId}.ballastKg`] = str(car.bop?.ballastKg);
     values[`car.${car.carId}.restrictor`] = str(car.bop?.restrictor);
+    for (const skinId of car.skinIds ?? []) values[`car.${car.carId}.skin.${skinId}`] = CHECKED;
   }
   return values;
 }
@@ -86,6 +87,14 @@ function num(text: string | undefined): number | string | undefined {
 
 const on = (values: ProfileFormValues, name: string) => values[name] === CHECKED;
 
+/** A car's ticked skins (`car.<id>.skin.<skinId>`), in the form's order; none = any skin. */
+function tickedSkins(values: ProfileFormValues, carId: string): string[] {
+  const prefix = `car.${carId}.skin.`;
+  return Object.keys(values)
+    .filter((name) => name.startsWith(prefix) && values[name] === CHECKED)
+    .map((name) => name.slice(prefix.length));
+}
+
 /**
  * The JSON body for the backend, plus the ticked cars in the order sent (to map `cars.N.*` errors back).
  * `carIds` is every car the form listed, in its order.
@@ -106,6 +115,7 @@ export function profilePayload(values: ProfileFormValues, carIds: string[]) {
         carId: id,
         maxCount: num(values[`car.${id}.maxCount`]) ?? null,
         bop: ballastKg === undefined && restrictor === undefined ? null : { ballastKg, restrictor },
+        skinIds: tickedSkins(values, id),
       };
     }),
     sessions: {

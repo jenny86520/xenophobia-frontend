@@ -77,8 +77,18 @@ const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
     },
     track: { folder: "ks_vallelunga", layout: "club_circuit", name: "Vallelunga Club" },
     cars: [
-      { carId: "mx5", name: "Mazda MX-5 Cup", maxCount: 2, bop: { ballastKg: 15, restrictor: 0 } },
-      { carId: "m235", name: "BMW M235i", maxCount: null, bop: null },
+      {
+        carId: "mx5",
+        name: "Mazda MX-5 Cup",
+        maxCount: 2,
+        bop: { ballastKg: 15, restrictor: 0 },
+        skins: [
+          { folder: "xpa_red", name: "XPA 紅", imageUrl: "/media/images/red.png" },
+          { folder: "xpa_black", name: "XPA 黑", imageUrl: null },
+        ],
+        skinsRestricted: true,
+      },
+      { carId: "m235", name: "BMW M235i", maxCount: null, bop: null, skins: [], skinsRestricted: false },
     ],
     labels: {
       abs: "依車種原廠",
@@ -89,8 +99,8 @@ const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
     },
   },
   entries: [
-    { nickname: "阿明", carId: "mx5", carName: "Mazda MX-5 Cup" },
-    { nickname: "小華", carId: "mx5", carName: "Mazda MX-5 Cup" },
+    { nickname: "阿明", carId: "mx5", carName: "Mazda MX-5 Cup", skin: "xpa_red", skinName: "XPA 紅" },
+    { nickname: "小華", carId: "mx5", carName: "Mazda MX-5 Cup", skin: "xpa_black", skinName: "XPA 黑" },
   ],
   results: [],
   didNotStart: [],
@@ -175,9 +185,14 @@ describe("/games/assetto-corsa/events/[id]", () => {
     expect(ruleValue("積分")).toBe("不計分");
     expect(ruleValue("設定檔")).toBe("單場短賽");
     const cars = within(screen.getByRole("region", { name: "車種表" })).getAllByRole("row");
-    expect(cars[1]).toHaveTextContent("Mazda MX-5 Cup215 kg0%");
-    expect(cars[2]).toHaveTextContent("BMW M235i不限沒有 BOP—");
-    expect(screen.getByRole("option", { name: "Mazda MX-5 Cup（2 / 2）" })).toBeInTheDocument();
+    expect(cars[1]).toHaveTextContent("Mazda MX-5 Cup215 kg0%XPA 紅、XPA 黑");
+    expect(cars[2]).toHaveTextContent("BMW M235i不限沒有 BOP—不限");
+    expect(screen.getByRole("option", { name: "Mazda MX-5 Cup・XPA 紅（2 / 2）" })).toBeInTheDocument();
+    // A restricted car offers no 自選; a car without skins is just the car.
+    expect(screen.queryByRole("option", { name: /Mazda MX-5 Cup・自選/ })).toBeNull();
+    expect(screen.getByRole("option", { name: "BMW M235i" })).toHaveValue("m235|");
+    expect(screen.getByRole("img", { name: "Mazda MX-5 Cup・XPA 紅" })).toBeInTheDocument();
+    expect(screen.getByText("阿明").parentElement).toHaveTextContent("Mazda MX-5 Cup・XPA 紅");
     expect(screen.getByRole("button", { name: "報名" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "加入伺服器" })).not.toBeInTheDocument();
   });
@@ -187,7 +202,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
       detail({
         status: "running",
         viewer: {
-          entry: { carId: "mx5" },
+          entry: { carId: "mx5", skin: "xpa_red" },
           canManage: false,
           profileId: null,
           join: {
@@ -418,7 +433,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
           status: "running",
           results: [sessionRows("QUALIFY")],
           viewer: {
-            entry: { carId: "mx5" },
+            entry: { carId: "mx5", skin: "xpa_red" },
             canManage: true,
             profileId: null,
             join: { address: "ac.example.com", httpPort: 8081, password: "x", link: "acmanager://x" },

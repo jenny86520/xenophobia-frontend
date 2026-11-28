@@ -18,8 +18,12 @@ import { fetchMemberProfile, fetchRaceEvent, fetchRaceEventOptions } from "@/lib
 import type { RaceEventDetail } from "@/types/race-event";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 import { lapBoardHref } from "@/utils/lap-board";
+import { mediaUrl } from "@/utils/media";
 import {
   bopCells,
+  entryChoiceOf,
+  entryChoices,
+  skinCell,
   isLive,
   lapTime,
   REAPPLY_STATUSES,
@@ -75,7 +79,7 @@ function RulesSection({ event, folded = false }: { event: RaceEventDetail; folde
         ))}
       </div>
       <div className="relative mt-6 overflow-x-auto" role="region" aria-label="車種表" tabIndex={0}>
-        <table className="w-full min-w-[28rem] border-collapse text-left text-body">
+        <table className="w-full min-w-[34rem] border-collapse text-left text-body">
           <caption className="mb-2 text-left text-lead">車種</caption>
           <thead>
             <tr className="border-b border-line text-caption text-ink-muted">
@@ -88,8 +92,11 @@ function RulesSection({ event, folded = false }: { event: RaceEventDetail; folde
               <th scope="col" className="py-2 pr-4 font-normal">
                 加重
               </th>
-              <th scope="col" className="py-2 font-normal">
+              <th scope="col" className="py-2 pr-4 font-normal">
                 進氣限制
+              </th>
+              <th scope="col" className="py-2 font-normal">
+                車漆
               </th>
             </tr>
           </thead>
@@ -103,7 +110,8 @@ function RulesSection({ event, folded = false }: { event: RaceEventDetail; folde
                   </th>
                   <td className="py-2 pr-4 font-mono">{car.maxCount ?? "不限"}</td>
                   <td className="py-2 pr-4 font-mono">{bop.ballast}</td>
-                  <td className="py-2 font-mono">{bop.restrictor}</td>
+                  <td className="py-2 pr-4 font-mono">{bop.restrictor}</td>
+                  <td className="py-2">{skinCell(car)}</td>
                 </tr>
               );
             })}
@@ -273,13 +281,13 @@ function EntrySection({
           <div className="mt-6 flex flex-col gap-6">
             <JoinRaceEventForm
               action={joinRaceEventAction.bind(null, event.id)}
-              cars={event.rules.cars.map((car) => ({
-                carId: car.carId,
-                name: car.name,
-                maxCount: car.maxCount,
-                taken: taken(car.carId),
-              }))}
-              currentCarId={event.viewer.entry?.carId ?? null}
+              choices={entryChoices(event.rules.cars.map((car) => ({ ...car, taken: taken(car.carId) })))}
+              current={event.viewer.entry ? entryChoiceOf(event.viewer.entry) : null}
+              previews={event.rules.cars.flatMap((car) =>
+                car.skins.flatMap((skin) =>
+                  skin.imageUrl ? [{ carName: car.name, name: skin.name, imageUrl: mediaUrl(skin.imageUrl) }] : [],
+                ),
+              )}
             />
             {event.viewer.entry && (
               <RaceEventStepForm id="event-leave" action={leaveRaceEventAction.bind(null, event.id)} label="取消報名" />
@@ -295,7 +303,9 @@ function EntrySection({
           {event.entries.map((entry) => (
             <li key={entry.nickname} className="flex justify-between gap-4 py-3">
               <span>{entry.nickname}</span>
-              <span className="text-ink-secondary">{entry.carName}</span>
+              <span className="text-ink-secondary">
+                {entry.carName}・{entry.skinName}
+              </span>
             </li>
           ))}
         </ul>

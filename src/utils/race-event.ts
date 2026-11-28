@@ -192,3 +192,46 @@ export function orderSessions<T extends { sessionType: string; index: number }>(
     (a, b) => (SESSION_ORDER[a.sessionType] ?? 3) - (SESSION_ORDER[b.sessionType] ?? 3) || a.index - b.index,
   );
 }
+
+/** What a sign-up shows for a driver without a picked skin (the backend's word too). */
+export const OWN_SKIN = "自選";
+
+/** The rules table's skin cell: the allowed skins, or 不限 (spec race-events「賽事頁顯示車漆」). */
+export function skinCell(car: Rules["cars"][number]): string {
+  return car.skinsRestricted && car.skins.length > 0 ? car.skins.map((skin) => skin.name).join("、") : "不限";
+}
+
+/**
+ * The sign-up choices: one per car and skin, as `<carId>|<folder>` (`<carId>|` = 自選), so one select works
+ * without JavaScript. A restricted car offers only its skins; any other car 自選 first, then its skins.
+ */
+export function entryChoices(
+  cars: (Pick<Rules["cars"][number], "carId" | "name" | "maxCount" | "skins" | "skinsRestricted"> & {
+    taken: number;
+  })[],
+): { value: string; label: string }[] {
+  return cars.flatMap((car) => {
+    const count = car.maxCount === null ? "" : `（${car.taken} / ${car.maxCount}）`;
+    const skins = car.skins.map((skin) => ({
+      value: `${car.carId}|${skin.folder}`,
+      label: `${car.name}・${skin.name}${count}`,
+    }));
+    if (car.skinsRestricted && skins.length > 0) return skins;
+    const own = {
+      value: `${car.carId}|`,
+      label: skins.length > 0 ? `${car.name}・${OWN_SKIN}${count}` : `${car.name}${count}`,
+    };
+    return [own, ...skins];
+  });
+}
+
+/** The choice value of a sign-up, to preselect it. */
+export function entryChoiceOf(entry: { carId: string; skin: string | null }): string {
+  return `${entry.carId}|${entry.skin ?? ""}`;
+}
+
+/** A choice back into the backend's fields. */
+export function parseEntryChoice(value: string): { carId: string; skin: string } {
+  const bar = value.indexOf("|");
+  return bar === -1 ? { carId: value, skin: "" } : { carId: value.slice(0, bar), skin: value.slice(bar + 1) };
+}

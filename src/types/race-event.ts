@@ -31,11 +31,15 @@ export interface RaceEventDetail extends RaceEventSummary {
       name: string;
       maxCount: number | null;
       bop: { ballastKg: number; restrictor: number } | null;
+      /** Restricted: the allowed skins; else what may be picked beside 自選. Older events: none. */
+      skins: RaceEventSkin[];
+      skinsRestricted: boolean;
     }[];
     /** The chosen options' Chinese names, from the backend (one per weather). */
     labels: { abs: string; tc: string; grip: string; startRule: string; weathers: string[] };
   };
-  entries: { nickname: string; carId: string; carName: string }[];
+  /** `skin` null = 自選; `skinName` is what to show either way. */
+  entries: { nickname: string; carId: string; carName: string; skin: string | null; skinName: string }[];
   results: {
     sessionType: "PRACTICE" | "QUALIFY" | "RACE";
     index: number;
@@ -66,12 +70,18 @@ export interface RaceEventDetail extends RaceEventSummary {
   /** The track in the content list, for 「本賽道計時排行」; null when it left the list. */
   trackId: string | null;
   viewer: {
-    entry: { carId: string } | null;
+    entry: { carId: string; skin: string | null } | null;
     canManage: boolean;
     /** The profile the rules came from; managers only, else null. */
     profileId: string | null;
     join: { address: string; httpPort: number; password: string; link: string } | null;
   };
+}
+
+export interface RaceEventSkin {
+  folder: string;
+  name: string;
+  imageUrl: string | null;
 }
 
 export interface RaceEventOptions {

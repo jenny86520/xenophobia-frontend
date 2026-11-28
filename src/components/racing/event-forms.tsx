@@ -85,32 +85,56 @@ export function CreateRaceEventForm({ action, options }: { action: EventFormActi
   );
 }
 
+/**
+ * Sign up or change car and skin: one select of 「車種・車漆」 choices (spec race-events「正賽報名與挑車」), so it
+ * works without JavaScript; the skins with a preview are shown under it.
+ */
 export function JoinRaceEventForm({
   action,
-  cars,
-  currentCarId,
+  choices,
+  current,
+  previews = [],
 }: {
   action: EventFormAction;
-  cars: { carId: string; name: string; taken: number; maxCount: number | null }[];
-  currentCarId: string | null;
+  /** From entryChoices(). */
+  choices: { value: string; label: string }[];
+  /** The viewer's choice when signed up, from entryChoiceOf(). */
+  current: string | null;
+  previews?: { carName: string; name: string; imageUrl: string }[];
 }) {
   const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
   return (
     <form action={formAction} className="flex flex-col items-start gap-4">
       <SelectField
         id="entry-car"
-        name="carId"
-        label="車種"
+        name="entry"
+        label="車種與車漆"
         required
-        placeholder="請選擇車種"
-        options={cars.map((car) => ({
-          value: car.carId,
-          label: car.maxCount === null ? car.name : `${car.name}（${car.taken} / ${car.maxCount}）`,
-        }))}
-        defaultValue={state.values?.carId ?? currentCarId ?? undefined}
-        error={state.fields?.carId}
+        placeholder="請選擇車種與車漆"
+        options={choices}
+        defaultValue={state.values?.entry ?? current ?? undefined}
+        error={state.fields?.carId ?? state.fields?.skin}
       />
-      <SubmitButton pending={pending}>{currentCarId ? "改車" : "報名"}</SubmitButton>
+      {previews.length > 0 && (
+        <ul aria-label="車漆預覽" className="flex flex-wrap gap-4">
+          {previews.map((preview) => (
+            <li key={`${preview.carName}-${preview.name}`}>
+              <figure className="flex w-36 flex-col gap-1">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={preview.imageUrl}
+                  alt={`${preview.carName}・${preview.name}`}
+                  className="aspect-video w-full rounded-sm bg-surface-elevated object-cover"
+                />
+                <figcaption className="text-caption text-ink-secondary">
+                  {preview.carName}・{preview.name}
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      )}
+      <SubmitButton pending={pending}>{current ? "更改" : "報名"}</SubmitButton>
       <FormMessage state={state} />
     </form>
   );
