@@ -124,9 +124,21 @@ function Results({ event }: { event: RaceEventDetail }) {
               </thead>
               <tbody>
                 {session.rows.map((row) => (
-                  <tr key={row.position} className="border-b border-line-subtle">
-                    <td className="py-2 pr-4 font-mono">{row.position}</td>
-                    <td className="py-2 pr-4">{row.name}</td>
+                  <tr key={row.rowId} className="border-b border-line-subtle">
+                    <td className="py-2 pr-4 font-mono">{row.dsq ? "DSQ" : row.position}</td>
+                    <td className="py-2 pr-4">
+                      {row.name}
+                      {row.penalties.length > 0 && (
+                        <ul className="mt-1 text-caption text-warning">
+                          {row.penalties.map((penalty) => (
+                            <li key={penalty.id}>
+                              <span className="sr-only">判罰：</span>
+                              {penalty.label}：{penalty.reason}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </td>
                     <td className="py-2 pr-4">{row.carName}</td>
                     <td className="py-2 pr-4 font-mono">{row.laps}</td>
                     <td className="py-2 pr-4 font-mono">{lapTime(row.totalTimeMs)}</td>

@@ -38,12 +38,24 @@ export interface RaceEventDetail extends RaceEventSummary {
     sessionType: "PRACTICE" | "QUALIFY" | "RACE";
     index: number;
     rows: {
+      rowId: string;
+      /** The final place (race sessions after penalties). */
       position: number;
       name: string;
       carName: string;
       laps: number;
       totalTimeMs: number;
       bestLapMs: number | null;
+      dsq: boolean;
+      /** Every penalty on the line with its public reason; `label` is 「+5 秒」「扣 3 分」「DSQ」. */
+      penalties: {
+        id: string;
+        kind: string;
+        seconds: number | null;
+        points: number | null;
+        reason: string;
+        label: string;
+      }[];
     }[];
   }[];
   didNotStart: string[];

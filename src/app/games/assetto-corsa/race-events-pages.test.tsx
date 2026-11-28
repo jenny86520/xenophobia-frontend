@@ -187,8 +187,28 @@ describe("/games/assetto-corsa/events/[id]", () => {
             sessionType: "RACE",
             index: 1,
             rows: [
-              { position: 1, name: "小華", carName: "Mazda MX-5 Cup", laps: 12, totalTimeMs: 965432, bestLapMs: 80123 },
-              { position: 2, name: "非會員車手", carName: "Mazda MX-5 Cup", laps: 11, totalTimeMs: 0, bestLapMs: null },
+              {
+                rowId: "r1",
+                position: 1,
+                name: "小華",
+                carName: "Mazda MX-5 Cup",
+                laps: 12,
+                totalTimeMs: 965432,
+                bestLapMs: 80123,
+                dsq: false,
+                penalties: [],
+              },
+              {
+                rowId: "r2",
+                position: 2,
+                name: "非會員車手",
+                carName: "Mazda MX-5 Cup",
+                laps: 11,
+                totalTimeMs: 0,
+                bestLapMs: null,
+                dsq: false,
+                penalties: [],
+              },
             ],
           },
         ],
@@ -201,6 +221,52 @@ describe("/games/assetto-corsa/events/[id]", () => {
     expect(within(table).getByText("16:05.432")).toBeInTheDocument();
     expect(within(table).getByText("非會員車手")).toBeInTheDocument();
     expect(screen.getByText("未出賽：阿明")).toBeInTheDocument();
+  });
+
+  it("shows each penalty with its reason, and DSQ in place of the position", async () => {
+    const line = {
+      carName: "Mazda MX-5 Cup",
+      laps: 12,
+      totalTimeMs: 965432,
+      bestLapMs: 80123,
+    };
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({
+        status: "finished",
+        results: [
+          {
+            sessionType: "RACE",
+            index: 1,
+            rows: [
+              {
+                ...line,
+                rowId: "r1",
+                position: 1,
+                name: "小華",
+                dsq: false,
+                penalties: [
+                  { id: "x1", kind: "time", seconds: 5, points: null, reason: "第 3 圈切彎", label: "+5 秒" },
+                ],
+              },
+              {
+                ...line,
+                rowId: "r2",
+                position: 2,
+                name: "阿明",
+                dsq: true,
+                penalties: [{ id: "x2", kind: "dsq", seconds: null, points: null, reason: "危險駕駛", label: "DSQ" }],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    render(await page());
+    const table = screen.getByRole("table", { name: "正賽" });
+    const rows = within(table).getAllByRole("row");
+    expect(rows[1]).toHaveTextContent("+5 秒：第 3 圈切彎");
+    expect(within(rows[2]).getAllByRole("cell")[0]).toHaveTextContent("DSQ");
+    expect(rows[2]).toHaveTextContent("DSQ：危險駕駛");
   });
 
   it("offers the host's steps by status", async () => {
