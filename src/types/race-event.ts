@@ -32,6 +32,8 @@ export interface RaceEventDetail extends RaceEventSummary {
       maxCount: number | null;
       bop: { ballastKg: number; restrictor: number } | null;
     }[];
+    /** The chosen options' Chinese names, from the backend (one per weather). */
+    labels: { abs: string; tc: string; grip: string; startRule: string; weathers: string[] };
   };
   entries: { nickname: string; carId: string; carName: string }[];
   results: {
@@ -66,6 +68,8 @@ export interface RaceEventDetail extends RaceEventSummary {
   viewer: {
     entry: { carId: string } | null;
     canManage: boolean;
+    /** The profile the rules came from; managers only, else null. */
+    profileId: string | null;
     join: { address: string; httpPort: number; password: string; link: string } | null;
   };
 }

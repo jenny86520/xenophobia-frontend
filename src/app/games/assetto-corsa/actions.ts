@@ -124,3 +124,19 @@ export async function extendRaceEventAction(
   refresh(id);
   return { ok: true, message: "已延長結束時間" };
 }
+
+/** Reapplying a profile before the server starts (spec race-events「開服前重新套用設定檔」). */
+export async function reapplyRaceEventProfileAction(
+  id: string,
+  _: RaceEventActionState,
+  form: FormData,
+): Promise<RaceEventActionState> {
+  const response = await send(`${BASE}/${encodeURIComponent(id)}/manage/profile`, {
+    method: "POST",
+    body: JSON.stringify({ profileId: String(form.get("profileId") ?? "") }),
+  });
+  if (!response) return { ...UNREACHABLE, values: valuesOf(form) };
+  if (!response.ok) return refused(response, form);
+  refresh(id);
+  return { ok: true, message: "已重新套用設定檔" };
+}

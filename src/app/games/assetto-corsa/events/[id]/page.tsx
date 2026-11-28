@@ -6,56 +6,105 @@ import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
 import { MatchAutoRefresh } from "@/components/match/veto-live";
-import { ExtendRaceEventForm, JoinRaceEventForm, RaceEventStepForm } from "@/components/racing/event-forms";
-import { fetchMemberProfile, fetchRaceEvent } from "@/lib/member-session";
+import {
+  ExtendRaceEventForm,
+  JoinRaceEventForm,
+  RaceEventStepForm,
+  ReapplyProfileForm,
+} from "@/components/racing/event-forms";
+import { fetchMemberProfile, fetchRaceEvent, fetchRaceEventOptions } from "@/lib/member-session";
 import type { RaceEventDetail } from "@/types/race-event";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 import { lapBoardHref } from "@/utils/lap-board";
-import { isLive, lapTime, RACE_EVENT_STATUS_TEXT, SESSION_TEXT, toTaipeiLocal } from "@/utils/race-event";
-import { extendRaceEventAction, joinRaceEventAction, leaveRaceEventAction, manageRaceEventAction } from "../../actions";
+import {
+  bopCells,
+  isLive,
+  lapTime,
+  RACE_EVENT_STATUS_TEXT,
+  REAPPLY_STATUSES,
+  ruleRows,
+  SESSION_TEXT,
+  toTaipeiLocal,
+} from "@/utils/race-event";
+import {
+  extendRaceEventAction,
+  joinRaceEventAction,
+  leaveRaceEventAction,
+  manageRaceEventAction,
+  reapplyRaceEventProfileAction,
+} from "../../actions";
 
 export const metadata: Metadata = { title: "Assetto Corsa 賽事" };
 
+/** The snapshot's rules as two tables (spec race-events「成績頁」): the settings, then the cars with their BOP. */
 function Rules({ event }: { event: RaceEventDetail }) {
-  const { sessions } = event.rules.params;
-  const parts = [
-    sessions.practice && `練習 ${sessions.practice.minutes} 分鐘`,
-    sessions.qualify && `排位 ${sessions.qualify.minutes} 分鐘`,
-    sessions.race && (sessions.race.laps ? `正賽 ${sessions.race.laps} 圈` : `正賽 ${sessions.race.minutes} 分鐘`),
-    sessions.secondRace &&
-      `第二場正賽（${sessions.secondRace.reversedPositions === -1 ? "全部" : `前 ${sessions.secondRace.reversedPositions} 名`}反轉）`,
-  ].filter(Boolean);
   return (
     <section aria-labelledby="event-rules" className="mt-section-tight">
       <Heading level={2} id="event-rules">
         規則
       </Heading>
-      <dl className="mt-4 grid gap-x-8 gap-y-2 text-body sm:grid-cols-[8rem_1fr]">
-        <dt className="text-ink-muted">賽道</dt>
-        <dd>{event.rules.track.name}</dd>
-        <dt className="text-ink-muted">節次</dt>
-        <dd>{parts.join("・")}</dd>
-        <dt className="text-ink-muted">設定檔</dt>
-        <dd>{event.profileName}</dd>
-      </dl>
-      <ul className="mt-4 divide-y divide-line-subtle border-y border-line-subtle">
-        {event.rules.cars.map((car) => (
-          <li key={car.carId} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
-            <span>
-              {car.name}
-              {car.maxCount !== null && <span className="text-caption text-ink-muted">・最多 {car.maxCount} 台</span>}
-            </span>
-            <span className="text-ink-secondary">
-              {car.bop ? `BOP ${car.bop.ballastKg} kg・${car.bop.restrictor}%` : "沒有 BOP"}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <div className="relative mt-4 overflow-x-auto" role="region" aria-label="規則表" tabIndex={0}>
+        <table className="w-full min-w-[24rem] border-collapse text-left text-body">
+          <caption className="sr-only">規則</caption>
+          <tbody>
+            {ruleRows(event.rules, event.profileName).map((row) => (
+              <tr key={row.label} className="border-b border-line-subtle">
+                <th scope="row" className="w-40 py-2 pr-4 align-top font-normal text-ink-muted">
+                  {row.label}
+                </th>
+                <td className="py-2">{row.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="relative mt-6 overflow-x-auto" role="region" aria-label="車種表" tabIndex={0}>
+        <table className="w-full min-w-[28rem] border-collapse text-left text-body">
+          <caption className="mb-2 text-left text-lead">車種</caption>
+          <thead>
+            <tr className="border-b border-line text-caption text-ink-muted">
+              <th scope="col" className="py-2 pr-4 font-normal">
+                車種
+              </th>
+              <th scope="col" className="py-2 pr-4 font-normal">
+                台數上限
+              </th>
+              <th scope="col" className="py-2 pr-4 font-normal">
+                加重
+              </th>
+              <th scope="col" className="py-2 font-normal">
+                進氣限制
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {event.rules.cars.map((car) => {
+              const bop = bopCells(car.bop);
+              return (
+                <tr key={car.carId} className="border-b border-line-subtle">
+                  <th scope="row" className="py-2 pr-4 font-normal">
+                    {car.name}
+                  </th>
+                  <td className="py-2 pr-4 font-mono">{car.maxCount ?? "不限"}</td>
+                  <td className="py-2 pr-4 font-mono">{bop.ballast}</td>
+                  <td className="py-2 font-mono">{bop.restrictor}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
 
-function Join({ join }: { join: NonNullable<RaceEventDetail["viewer"]["join"]> }) {
+const JOIN_NOTES: Record<RaceEventDetail["kind"], string> = {
+  race: "請用在會員頁綁定的 Steam 帳號加入，伺服器會給你報名時選的車。出現「handshake failed」多半是目前登入的 Steam 帳號和報名時不同。",
+  timed:
+    "計時賽不用報名：進伺服器時挑一台還有空位的車，中途離開再回來可以換車。請用在會員頁綁定的 Steam 帳號加入，圈速才會算進你的計時排行；沒有空位時會出現「handshake failed」。",
+};
+
+function Join({ join, kind }: { join: NonNullable<RaceEventDetail["viewer"]["join"]>; kind: RaceEventDetail["kind"] }) {
   return (
     <section aria-labelledby="event-join" className="mt-section-tight border-l-2 border-signal pl-4">
       <Heading level={2} id="event-join">
@@ -78,8 +127,7 @@ function Join({ join }: { join: NonNullable<RaceEventDetail["viewer"]["join"]> }
         <dd className="font-mono">{join.password}</dd>
       </dl>
       <p className="mt-4 text-caption text-ink-secondary">
-        請用在會員頁綁定的 Steam 帳號加入，伺服器會給你報名時選的車。出現「handshake failed」多半是目前登入的 Steam
-        帳號和報名時不同。連結沒反應時，在 Content Manager 手動輸入上面的位址、HTTP 埠與密碼。
+        {JOIN_NOTES[kind]}連結沒反應時，在 Content Manager 手動輸入上面的位址、HTTP 埠與密碼。
       </p>
     </section>
   );
@@ -158,12 +206,30 @@ function Results({ event }: { event: RaceEventDetail }) {
   );
 }
 
+/**
+ * The profiles the host may reapply, as the open form lists them (only while the backend allows it, and only of
+ * the same kind; the backend still checks everything). Null hides the form: not a manager, too late, or the
+ * options were refused.
+ */
+async function profilesToReapply(event: RaceEventDetail): Promise<{ id: string; label: string }[] | null> {
+  if (!event.viewer.canManage || !REAPPLY_STATUSES.includes(event.status)) return null;
+  const options = await fetchRaceEventOptions();
+  if (options.status !== "ok") return null;
+  return options.data.profiles
+    .filter((profile) => profile.timeAttack === (event.kind === "timed"))
+    .map((profile) => ({
+      id: profile.id,
+      label: `${profile.name}（${profile.visibility === "private" ? "私人" : "共用"}・${profile.trackName ?? "賽道已不在清單"}）`,
+    }));
+}
+
 /** One racing event (spec race-events「成績頁」「加入伺服器」「正賽報名與挑車」). */
 export default async function RaceEventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [event, member] = await Promise.all([fetchRaceEvent(id), fetchMemberProfile()]);
   if (!event) notFound();
   const taken = (carId: string) => event.entries.filter((entry) => entry.carId === carId).length;
+  const reapplyProfiles = await profilesToReapply(event);
 
   return (
     <main id="main">
@@ -194,7 +260,7 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
           </p>
         )}
 
-        {event.viewer.join && <Join join={event.viewer.join} />}
+        {event.viewer.join && <Join join={event.viewer.join} kind={event.kind} />}
 
         <Rules event={event} />
         {event.trackId && (
@@ -273,6 +339,13 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
                   label="解除鎖定"
                 />
               </>
+            )}
+            {reapplyProfiles && (
+              <ReapplyProfileForm
+                action={reapplyRaceEventProfileAction.bind(null, event.id)}
+                profiles={reapplyProfiles}
+                currentProfileId={event.viewer.profileId}
+              />
             )}
             {(event.status === "starting" || event.status === "running") && (
               <RaceEventStepForm

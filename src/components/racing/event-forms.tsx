@@ -164,3 +164,45 @@ export function ExtendRaceEventForm({ action, endsAt }: { action: EventFormActio
     </form>
   );
 }
+
+/**
+ * Reapplies a profile before the server starts (spec race-events「開服前重新套用設定檔」): the current one is
+ * preselected (it may have been edited since), a ticked box confirms. The backend refuses rules that would
+ * leave a driver without a car and says who.
+ */
+export function ReapplyProfileForm({
+  action,
+  profiles,
+  currentProfileId,
+}: {
+  action: EventFormAction;
+  profiles: { id: string; label: string }[];
+  currentProfileId: string | null;
+}) {
+  const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  const current = profiles.some((profile) => profile.id === currentProfileId) ? currentProfileId : null;
+  return (
+    <form action={formAction} className="flex max-w-xl flex-col items-start gap-4">
+      <SelectField
+        id="event-reapply-profile"
+        name="profileId"
+        label="重新套用設定檔"
+        required
+        placeholder="請選擇設定檔"
+        options={profiles.map((profile) => ({ value: profile.id, label: profile.label }))}
+        defaultValue={state.values?.profileId ?? current ?? undefined}
+        error={state.fields?.profileId}
+      />
+      <p className="text-caption text-ink-muted">
+        用設定檔現在的規則與 BOP 取代這場賽事的規則，報名名單不變；會讓已報名的人沒有車位時無法套用。
+      </p>
+      <CheckboxField id="event-reapply-confirm" name="confirm" required>
+        確定要用這份設定檔取代目前的規則
+      </CheckboxField>
+      <button type="submit" disabled={pending} className={secondaryButton}>
+        {pending ? "處理中…" : "重新套用"}
+      </button>
+      <FormMessage state={state} />
+    </form>
+  );
+}
