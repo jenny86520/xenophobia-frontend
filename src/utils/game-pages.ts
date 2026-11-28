@@ -43,6 +43,7 @@ export const GAME_PAGES = {
     tabs: [
       { href: "/games/assetto-corsa", label: "賽事" },
       { href: "/games/assetto-corsa/championships", label: "盃賽" },
+      { href: "/games/assetto-corsa/tracks", label: "計時排行" },
       { href: "/games/assetto-corsa/profiles", label: "設定檔", requires: "race.manage" },
     ],
   },

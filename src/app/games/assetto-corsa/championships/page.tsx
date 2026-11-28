@@ -5,6 +5,7 @@ import { Section } from "@/components/brand/section";
 import { GameTabs } from "@/components/games/game-tabs";
 import { fetchMemberProfile } from "@/lib/member-session";
 import { fetchRaceChampionships } from "@/lib/public-content-client";
+import { formatTaipeiDate } from "@/utils/datetime";
 import { GAME_PAGES } from "@/utils/game-pages";
 
 export const metadata: Metadata = { title: "Assetto Corsa 盃賽" };
@@ -43,12 +44,13 @@ export default async function RaceChampionshipsPage() {
                     {championship.title}
                   </Link>
                   <p className="text-caption text-ink-secondary">
-                    共 {championship.roundCount} 站・已完賽 {championship.finishedCount} 站
+                    {championship.endedAt ? `已結束（${formatTaipeiDate(championship.endedAt)}）・` : ""}共{" "}
+                    {championship.roundCount} 站・已完賽 {championship.finishedCount} 站
                   </p>
                 </div>
                 <p className="text-caption text-ink-muted">
                   {championship.leader
-                    ? `目前領先：${championship.leader.nickname}（${championship.leader.total} 分）`
+                    ? `${championship.endedAt ? "冠軍" : "目前領先"}：${championship.leader.nickname}（${championship.leader.total} 分）`
                     : "還沒有積分"}
                 </p>
               </li>

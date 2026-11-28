@@ -4,6 +4,8 @@ export interface RaceChampionshipSummary {
   title: string;
   roundCount: number;
   finishedCount: number;
+  /** Set once an admin ended the season. */
+  endedAt: string | null;
   leader: { nickname: string; total: number } | null;
   createdAt: string;
 }
@@ -30,6 +32,7 @@ export interface RaceChampionshipDetail {
   id: string;
   title: string;
   description: string;
+  endedAt: string | null;
   rounds: RaceChampionshipRound[];
   standings: RaceChampionshipStanding[];
 }

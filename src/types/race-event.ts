@@ -61,6 +61,8 @@ export interface RaceEventDetail extends RaceEventSummary {
   didNotStart: string[];
   /** The championship this event is a round of. */
   championship: { id: string; title: string; round: number } | null;
+  /** The track in the content list, for 「本賽道計時排行」; null when it left the list. */
+  trackId: string | null;
   viewer: {
     entry: { carId: string } | null;
     canManage: boolean;

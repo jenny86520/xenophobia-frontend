@@ -27,6 +27,7 @@ const hua: FriendProfile = {
   rating: 1200,
   note: "大學室友",
   iceCreams: [],
+  raceLaps: [],
 };
 
 beforeEach(() => {
@@ -113,6 +114,37 @@ describe("/member/friends/[memberId]", () => {
     (fetchMemberFriendProfile as jest.Mock).mockResolvedValue(hua);
     render(await FriendPage(props()));
     expect(screen.getByText("目前沒有冰炫風。")).toBeInTheDocument();
+  });
+
+  it("lists the friend's best laps, each linking to the lap board filtered to them", async () => {
+    (fetchMemberFriendProfile as jest.Mock).mockResolvedValue({
+      ...hua,
+      raceLaps: [
+        {
+          trackId: "monza",
+          trackName: "Monza",
+          carFolder: "urd_bayro_gt3_v2",
+          carName: "URD Bayro GT3",
+          lapMs: 107_123,
+          place: 2,
+          lapAt: null,
+        },
+      ],
+    });
+    render(await FriendPage(props()));
+    const section = screen.getByRole("region", { name: "最佳圈" });
+    expect(within(section).getByRole("link", { name: "Monza・URD Bayro GT3" })).toHaveAttribute(
+      "href",
+      `/games/assetto-corsa/tracks/monza?car=urd_bayro_gt3_v2&driver=${encodeURIComponent(hua.nickname)}`,
+    );
+    expect(section).toHaveTextContent("1:47.123");
+    expect(section).toHaveTextContent("第 2 名");
+  });
+
+  it("says when the friend has no lap times", async () => {
+    (fetchMemberFriendProfile as jest.Mock).mockResolvedValue(hua);
+    render(await FriendPage(props()));
+    expect(within(screen.getByRole("region", { name: "最佳圈" })).getByText("還沒有圈速。")).toBeInTheDocument();
   });
 
   it("says when the friend has no Steam account, without a rating", async () => {

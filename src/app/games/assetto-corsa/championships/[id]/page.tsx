@@ -12,7 +12,7 @@ import { fetchRaceChampionship } from "@/lib/public-content-client";
 import { cn } from "@/lib/utils";
 import type { RaceChampionshipDetail } from "@/types/race-championship";
 import type { RaceEventStatus } from "@/types/race-event";
-import { formatTaipeiDateTime } from "@/utils/datetime";
+import { formatTaipeiDate, formatTaipeiDateTime } from "@/utils/datetime";
 import { RACE_EVENT_STATUS_TEXT } from "@/utils/race-event";
 
 export const metadata: Metadata = { title: "Assetto Corsa 盃賽" };
@@ -143,7 +143,7 @@ export default async function RaceChampionshipPage({ params }: { params: Promise
           <PageHeader
             eyebrow="ASSETTO CORSA / CHAMPIONSHIP"
             title={championship.title}
-            description={`共 ${championship.rounds.length} 站・已完賽 ${
+            description={`${championship.endedAt ? `已結束（${formatTaipeiDate(championship.endedAt)}）・` : ""}共 ${championship.rounds.length} 站・已完賽 ${
               championship.rounds.filter((round) => round.status === "finished").length
             } 站`}
           />

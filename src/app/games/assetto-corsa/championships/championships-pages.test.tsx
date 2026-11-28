@@ -21,6 +21,7 @@ const detail: RaceChampionshipDetail = {
   id: "c1",
   title: "2026 冬季 GT3 盃",
   description: "每週五晚上。",
+  endedAt: null,
   rounds: [
     {
       round: 1,
@@ -93,6 +94,12 @@ describe("/games/assetto-corsa/championships/[id]", () => {
     expect(rows[1]).toHaveTextContent("28.5");
     expect(within(rows[1]).getAllByText("沒有積分")).toHaveLength(1);
     expect(within(rows[0]).getByText("（R16）")).toHaveClass("sr-only");
+  });
+
+  it("marks an ended championship with its date", async () => {
+    (fetchRaceChampionship as jest.Mock).mockResolvedValue({ ...detail, endedAt: "2026-12-20T12:00:00.000Z" });
+    render(await page());
+    expect(screen.getByText(/已結束（2026-12-20）/)).toBeInTheDocument();
   });
 
   it("says there are no points yet, and is a real 404 when unknown", async () => {

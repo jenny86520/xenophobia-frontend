@@ -3,6 +3,7 @@ import { EditorialGrid } from "@/components/brand/editorial-grid";
 import { InfoDialog } from "@/components/brand/info-dialog";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
+import { TextLink } from "@/components/brand/text-link";
 import {
   boardHeadingId,
   EmptyBoard,
@@ -76,6 +77,28 @@ const BOARD_COPY: Record<string, BoardCopy> = {
     rules:
       "計算會員掛名、目前上架中的影片在精彩片段收到的爛數合計；被下架的影片不算，按讚不會抵銷。純屬娛樂，不計入總排行。",
   },
+  "race-starts": {
+    tagline: "每一站都有他們的引擎聲。",
+    rules:
+      "計算會員在已完賽的 Assetto Corsa 正賽賽事中出賽的站數：在任一場正賽跑完至少一圈就算出賽，計時賽不算。計入總排行。",
+  },
+  "race-wins": {
+    tagline: "格子旗第一個揮給他們。",
+    rules:
+      "計算會員在正賽拿到第 1 名的次數，以賽後判罰後的最終名次為準，被取消成績（DSQ）的不算；一站有兩場正賽時可能算兩次。計入總排行。",
+  },
+  "race-podiums": {
+    tagline: "香檳噴過最多次的人。",
+    rules: "計算會員在正賽拿到前 3 名的次數，以賽後判罰後的最終名次為準。不計入總排行。",
+  },
+  "race-championship-wins": {
+    tagline: "一整季的耐力與速度。",
+    rules: "計算會員在已結束的賽車盃賽中排名第 1 的次數，並列時每一位都算；還沒結束的盃賽不算。不計入總排行。",
+  },
+  "race-no-shows": {
+    tagline: "報了名，車位一直空著。",
+    rules: "計算會員報名了已完賽的正賽賽事，卻沒有在任何一場正賽跑完一圈的站數。純屬娛樂，不計入總排行。",
+  },
 };
 
 /**
@@ -122,6 +145,11 @@ function OverallTab({ legends }: { legends: Legends }) {
 function BoardsTab({ tab, legends }: { tab: LegendTab; legends: Legends }) {
   return (
     <div className="grid grid-cols-1 gap-x-12 gap-y-16 lg:grid-cols-2 2xl:grid-cols-3">
+      {tab === "racing" && (
+        <p className="text-body text-ink-secondary lg:col-span-2 2xl:col-span-3">
+          想看每條賽道誰最快？到 <TextLink href="/games/assetto-corsa/tracks">Assetto Corsa 計時排行</TextLink>。
+        </p>
+      )}
       {boardsIn(tab, legends.boards).map((board) => (
         <LegendBoard key={board.code} {...board} {...BOARD_COPY[board.code]} />
       ))}

@@ -1,0 +1,117 @@
+import { render, screen, within } from "@testing-library/react";
+import LapBoardsPage from "./page";
+import LapBoardPage from "./[id]/page";
+import { fetchMemberProfile } from "@/lib/member-session";
+import { fetchRaceTrack, fetchRaceTracks } from "@/lib/public-content-client";
+import type { LapBoard } from "@/types/race-leaderboard";
+
+const NOT_FOUND = new Error("NEXT_NOT_FOUND");
+jest.mock("next/navigation", () => ({
+  notFound: () => {
+    throw NOT_FOUND;
+  },
+}));
+jest.mock("@/lib/member-session", () => ({ fetchMemberProfile: jest.fn() }));
+jest.mock("@/lib/public-content-client", () => ({ fetchRaceTracks: jest.fn(), fetchRaceTrack: jest.fn() }));
+
+const board: LapBoard = {
+  track: { id: "spa", name: "Spa" },
+  cars: [
+    { folder: "ks_mazda_mx5_cup", name: "Mazda MX-5 Cup" },
+    { folder: "urd_bayro_gt3_v2", name: "URD Bayro GT3" },
+  ],
+  filtered: false,
+  entries: [
+    {
+      place: 1,
+      nickname: "小華",
+      carFolder: "urd_bayro_gt3_v2",
+      carName: "URD Bayro GT3",
+      lapMs: 138_900,
+      lapAt: "2026-12-05T13:10:00.000Z",
+      event: { id: "e1", code: "R12", title: "週五 GT3" },
+      sessionType: "QUALIFY",
+    },
+    {
+      place: 2,
+      nickname: "阿明",
+      carFolder: "urd_bayro_gt3_v2",
+      carName: "URD Bayro GT3",
+      lapMs: 139_400,
+      lapAt: null,
+      event: null,
+      sessionType: "RACE",
+    },
+  ],
+};
+
+const page = (query: Record<string, string> = {}) =>
+  LapBoardPage({ params: Promise.resolve({ id: "spa" }), searchParams: Promise.resolve(query) });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (fetchMemberProfile as jest.Mock).mockResolvedValue(null);
+});
+
+describe("/games/assetto-corsa/tracks", () => {
+  it("lists tracks with their record, or says there are no lap times", async () => {
+    (fetchRaceTracks as jest.Mock).mockResolvedValue([
+      { id: "spa", name: "Spa", record: { nickname: "小華", lapMs: 138_900, carName: "URD Bayro GT3" }, lineCount: 3 },
+    ]);
+    const { unmount } = render(await LapBoardsPage());
+    expect(screen.getByRole("link", { name: "Spa" })).toHaveAttribute("href", "/games/assetto-corsa/tracks/spa");
+    expect(screen.getByText(/紀錄：小華/)).toHaveTextContent("2:18.900");
+    expect(screen.getByRole("link", { name: "計時排行" })).toHaveAttribute("aria-current", "page");
+    unmount();
+    (fetchRaceTracks as jest.Mock).mockResolvedValue([]);
+    render(await LapBoardsPage());
+    expect(screen.getByText("目前還沒有圈速。")).toBeInTheDocument();
+  });
+});
+
+describe("/games/assetto-corsa/tracks/[id]", () => {
+  it("shows the board in a scrollable region, each row's source, and car filter links", async () => {
+    (fetchRaceTrack as jest.Mock).mockResolvedValue(board);
+    render(await page());
+    const region = screen.getByRole("region", { name: "Spa計時排行" });
+    expect(region).toHaveClass("relative", "overflow-x-auto");
+    const rows = within(region).getAllByRole("row");
+    expect(rows[1]).toHaveTextContent("2:18.900");
+    expect(within(rows[1]).getByRole("link", { name: "R12 週五 GT3" })).toHaveAttribute(
+      "href",
+      "/games/assetto-corsa/events/e1",
+    );
+    expect(rows[1]).toHaveTextContent("排位");
+    expect(rows[2]).toHaveTextContent("已刪除的賽事");
+    expect(within(rows[2]).getByRole("link", { name: "阿明" })).toHaveAttribute(
+      "href",
+      `/games/assetto-corsa/tracks/spa?driver=${encodeURIComponent("阿明")}`,
+    );
+    const filters = screen.getByRole("navigation", { name: "車種篩選" });
+    expect(within(filters).getByRole("link", { name: "全部車種" })).toHaveAttribute("aria-current", "page");
+    expect(within(filters).getByRole("link", { name: "URD Bayro GT3" })).toHaveAttribute(
+      "href",
+      "/games/assetto-corsa/tracks/spa?car=urd_bayro_gt3_v2",
+    );
+  });
+
+  it("passes the filters on, offers to clear them, and says when nothing matches", async () => {
+    (fetchRaceTrack as jest.Mock).mockResolvedValue({ ...board, filtered: true, entries: [] });
+    render(await page({ car: "urd_bayro_gt3_v2", driver: "阿明" }));
+    expect(fetchRaceTrack).toHaveBeenCalledWith("spa", "urd_bayro_gt3_v2", "阿明");
+    expect(screen.getByText(/沒有符合的成績/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "清除篩選" })).toHaveAttribute("href", "/games/assetto-corsa/tracks/spa");
+    expect(screen.getByRole("link", { name: "清除車手篩選" })).toHaveAttribute(
+      "href",
+      "/games/assetto-corsa/tracks/spa?car=urd_bayro_gt3_v2",
+    );
+  });
+
+  it("says a track has no lap times yet, and is a real 404 when unknown", async () => {
+    (fetchRaceTrack as jest.Mock).mockResolvedValue({ ...board, cars: [], entries: [] });
+    render(await page());
+    expect(screen.getByText("這條賽道還沒有圈速。")).toBeInTheDocument();
+    (fetchRaceTrack as jest.Mock).mockResolvedValue(null);
+    await expect(page()).rejects.toBe(NOT_FOUND);
+  });
+});

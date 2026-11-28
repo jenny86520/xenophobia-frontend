@@ -8,6 +8,7 @@ import { TextLink } from "@/components/brand/text-link";
 import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
 import { ProfileForm } from "@/components/member/member-forms";
 import { MemberMatchesPanel } from "@/components/match/member-matches-panel";
+import { MemberLapsPanel } from "@/components/racing/member-laps-panel";
 import { MemberTabPanel, MemberTabs } from "@/components/member/member-tabs";
 import { LegalConsentPanel } from "@/components/member/legal-consent-panel";
 import { MemberCosmeticsPanel } from "@/components/member/member-cosmetics-panel";
@@ -20,6 +21,7 @@ import {
   fetchMemberIceCreams,
   fetchMemberLegalChanges,
   fetchMemberMatches,
+  fetchMemberRaceLaps,
   fetchMemberPendingSummary,
   fetchMemberPoints,
   fetchMemberQuests,
@@ -160,6 +162,11 @@ async function tabContent(tab: MemberTab, profile: MemberProfile, page: QueryVal
         <ProfileForm name={profile.name} nickname={profile.nickname} />
       </MemberTabPanel>
     );
+  }
+
+  if (tab === "laps") {
+    const laps = (await fetchMemberRaceLaps()) ?? { steamLinked: false, entries: [] };
+    return <MemberLapsPanel laps={laps} nickname={profile.nickname} />;
   }
 
   if (tab === "matches") {

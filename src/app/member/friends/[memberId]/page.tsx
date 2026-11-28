@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BestLapList } from "@/components/racing/best-lap-list";
 import { CtaLink } from "@/components/brand/cta-link";
 import { MetaLabel } from "@/components/brand/meta-label";
 import { PageHeader } from "@/components/brand/page-header";
@@ -140,6 +141,13 @@ export default async function FriendPage({ params }: PageProps<"/member/friends/
             })}
           </IceCreamGrid>
         )}
+      </Section>
+
+      <Section spacing="tight" labelledBy="friend-laps-title">
+        <Heading level={2} id="friend-laps-title">
+          最佳圈
+        </Heading>
+        <BestLapList laps={friend.raceLaps} nickname={friend.nickname} />
       </Section>
 
       <Section spacing="tight" labelledBy="note-title">

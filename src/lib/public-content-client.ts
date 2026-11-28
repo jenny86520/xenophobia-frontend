@@ -8,6 +8,7 @@ import type { AboutContent } from "@/types/about";
 import type { LegalDocument, LegalKey } from "@/types/legal";
 import type { Legends } from "@/types/legends";
 import type { RaceChampionshipDetail, RaceChampionshipSummary } from "@/types/race-championship";
+import type { LapBoard, TrackSummary } from "@/types/race-leaderboard";
 import type { CompletedMatch, LadderEntry, MatchDetail, MatchList } from "@/types/match";
 import type { Shop } from "@/types/ice-cream";
 import type { NewsCategory, NewsItem, NewsPage } from "@/types/news";
@@ -134,6 +135,20 @@ export const fetchPublicQueue = cache((): Promise<PublicQueue> => getRequiredJso
 export const fetchScrimLadder = cache((): Promise<LadderEntry[]> =>
   getRequiredJson<LadderEntry[]>("/api/games/cs2/ladder"),
 );
+
+/** Tracks with lap times, each with its record (public). */
+export const fetchRaceTracks = cache((): Promise<TrackSummary[]> =>
+  getRequiredJson<TrackSummary[]>("/api/race-tracks"),
+);
+
+/** One track's lap board, filtered by car and driver; `null` when the track does not exist (404). */
+export const fetchRaceTrack = cache((id: string, car?: string, driver?: string): Promise<LapBoard | null> => {
+  const params = new URLSearchParams();
+  if (car) params.set("car", car);
+  if (driver) params.set("driver", driver);
+  const query = params.toString();
+  return getJson<LapBoard>(`/api/race-tracks/${encodeURIComponent(id)}${query ? `?${query}` : ""}`);
+});
 
 /** Every racing championship with its leader (public). */
 export const fetchRaceChampionships = cache((): Promise<RaceChampionshipSummary[]> =>

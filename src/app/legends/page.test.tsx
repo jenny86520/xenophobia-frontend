@@ -295,6 +295,42 @@ describe("LegendsPage", () => {
     expect(rules).toHaveTextContent("不計入總排行");
   });
 
+  it("puts the racing boards on the 賽車 tab with a link to the lap boards", async () => {
+    const board = (code: string, title: string, countsTowardOverall: boolean) => ({
+      code,
+      title,
+      metric: title,
+      unit: "次",
+      countsTowardOverall,
+      entries: [{ rank: 1, nickname: "阿明", value: 2 }],
+    });
+    await renderPage(
+      {
+        ...legends,
+        boards: [
+          board("race-starts", "賽道常客", true),
+          board("race-wins", "頒獎台常勝軍", true),
+          board("race-podiums", "香檳收藏家", false),
+          board("race-championship-wins", "年度車王", false),
+          board("race-no-shows", "空車位專家", false),
+        ],
+      },
+      "racing",
+    );
+    expect(tabLinks()).toEqual([
+      ["總排行", "/legends", null],
+      ["賽車", "/legends?tab=racing", "page"],
+    ]);
+    for (const title of ["賽道常客", "頒獎台常勝軍", "香檳收藏家", "年度車王", "空車位專家"]) {
+      expect(screen.getByRole("heading", { level: 2, name: title })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("link", { name: "Assetto Corsa 計時排行" })).toHaveAttribute(
+      "href",
+      "/games/assetto-corsa/tracks",
+    );
+    expect(document.getElementById("legend-rules-race-wins")).toHaveTextContent("賽後判罰後的最終名次");
+  });
+
   it("still shows the overall ranking when nobody is listed", async () => {
     await renderPage({ overall: { title: "傳奇總榜", entries: [] }, boards: [] });
 

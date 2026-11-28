@@ -5,6 +5,7 @@ import {
   fetchMemberIceCreams,
   fetchMemberLegalChanges,
   fetchMemberMatches,
+  fetchMemberRaceLaps,
   fetchMemberPoints,
   fetchMemberProfile,
   fetchMemberVideoSubmissions,
@@ -21,6 +22,7 @@ jest.mock("@/lib/member-session", () => ({
   fetchMemberProfile: jest.fn(),
   fetchMemberVideoSubmissions: jest.fn(),
   fetchMemberMatches: jest.fn(),
+  fetchMemberRaceLaps: jest.fn(),
   fetchMemberPoints: jest.fn(),
   // Newbie quests are covered by their own tests; null leaves the list out here.
   fetchMemberQuests: jest.fn().mockResolvedValue(null),
@@ -296,6 +298,7 @@ describe("/member", () => {
       ["個人資料", "/member"],
       ["參加的活動", "/member?tab=parties"],
       ["內戰場次", "/member?tab=matches"],
+      ["我的最佳圈", "/member?tab=laps"],
       ["投稿影片", "/member?tab=videos"],
       ["點數", "/member?tab=points"],
       ["冰炫風", "/member?tab=ice-creams"],
@@ -442,6 +445,34 @@ describe("/member", () => {
     render(await MemberPage(memberProps("parties")));
 
     expect(screen.getByText(/還沒有報名任何活動/)).toBeInTheDocument();
+  });
+
+  it("lists the member's best laps, or says to link Steam first", async () => {
+    (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
+    (fetchMemberRaceLaps as jest.Mock).mockResolvedValue({
+      steamLinked: true,
+      entries: [
+        {
+          trackId: "spa",
+          trackName: "Spa",
+          carFolder: "urd_bayro_gt3_v2",
+          carName: "URD Bayro GT3",
+          lapMs: 139_400,
+          place: 3,
+          lapAt: null,
+        },
+      ],
+    });
+    const { unmount } = render(await MemberPage(memberProps("laps")));
+    expect(screen.getByRole("link", { name: "Spa・URD Bayro GT3" })).toHaveAttribute(
+      "href",
+      `/games/assetto-corsa/tracks/spa?car=urd_bayro_gt3_v2&driver=${encodeURIComponent(profile.nickname)}`,
+    );
+    expect(screen.getByText("第 3 名")).toBeInTheDocument();
+    unmount();
+    (fetchMemberRaceLaps as jest.Mock).mockResolvedValue({ steamLinked: false, entries: [] });
+    render(await MemberPage(memberProps("laps")));
+    expect(screen.getByText(/請先在/)).toHaveTextContent("綁定 Steam");
   });
 
   it("lists the member's scrims with their rating and team, and links to every match", async () => {

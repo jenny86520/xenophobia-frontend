@@ -1,5 +1,10 @@
 import {
+  Award,
   CalendarCheck,
+  CarFront,
+  Flag,
+  Medal,
+  CircleParking,
   CalendarDays,
   CalendarRange,
   Clapperboard,
@@ -34,6 +39,11 @@ export const BOARD_ICONS: Record<string, LucideIcon> = {
   "video-likes": Clapperboard,
   "video-top-likes": Flame,
   "video-dislikes": ThumbsDown,
+  "race-starts": CarFront,
+  "race-wins": Flag,
+  "race-podiums": Medal,
+  "race-championship-wins": Award,
+  "race-no-shows": CircleParking,
 };
 
 /** The id of a board's heading, also the anchor the 各榜榜首 links jump to. */

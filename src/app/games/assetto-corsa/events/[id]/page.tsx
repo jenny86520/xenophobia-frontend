@@ -10,6 +10,7 @@ import { ExtendRaceEventForm, JoinRaceEventForm, RaceEventStepForm } from "@/com
 import { fetchMemberProfile, fetchRaceEvent } from "@/lib/member-session";
 import type { RaceEventDetail } from "@/types/race-event";
 import { formatTaipeiDateTime } from "@/utils/datetime";
+import { lapBoardHref } from "@/utils/lap-board";
 import { isLive, lapTime, RACE_EVENT_STATUS_TEXT, SESSION_TEXT, toTaipeiLocal } from "@/utils/race-event";
 import { extendRaceEventAction, joinRaceEventAction, leaveRaceEventAction, manageRaceEventAction } from "../../actions";
 
@@ -196,6 +197,11 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
         {event.viewer.join && <Join join={event.viewer.join} />}
 
         <Rules event={event} />
+        {event.trackId && (
+          <p className="mt-4 text-body">
+            <TextLink href={lapBoardHref(event.trackId)}>本賽道計時排行</TextLink>
+          </p>
+        )}
 
         {event.kind === "race" && (
           <section aria-labelledby="event-entries" className="mt-section-tight">

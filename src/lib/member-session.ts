@@ -12,6 +12,7 @@ import type { Quest } from "@/types/quest";
 import type { QueueView } from "@/types/queue";
 import type { ProfileOptions, RaceProfileDetail, RaceProfileSummary } from "@/types/race-profile";
 import type { RaceEventDetail, RaceEventOptions, RaceEventSummary } from "@/types/race-event";
+import type { MemberRaceLaps } from "@/types/race-leaderboard";
 import type {
   LegalConsentChanges,
   MemberPoints,
@@ -158,6 +159,17 @@ export function fetchIceCream(id: string): Promise<IceCreamHistory | null> {
 }
 
 /** The member's own scrims and rating, or null when not signed in. */
+/** 「我的最佳圈」; null when signed out or refused. */
+export async function fetchMemberRaceLaps(): Promise<MemberRaceLaps | null> {
+  const token = await memberToken();
+  if (!token) return null;
+  const path = "/api/member/race-laps";
+  const response = await memberFetch(path, {}, token);
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`Backend request failed: GET ${path} -> HTTP ${response.status}`);
+  return (await response.json()) as MemberRaceLaps;
+}
+
 export async function fetchMemberMatches(): Promise<MemberMatches | null> {
   const token = await memberToken();
   if (!token) return null;

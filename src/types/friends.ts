@@ -1,3 +1,4 @@
+import type { MemberBestLap } from "@/types/race-leaderboard";
 import type { CosmeticLook } from "@/types/cosmetic";
 import type { MatchStatus } from "@/types/match";
 import type { HeldIceCream } from "@/types/ice-cream";
@@ -31,6 +32,8 @@ export type FriendProfile = {
   note: string | null;
   /** The ice cream tokens the friend holds now. */
   iceCreams: HeldIceCream[];
+  /** The friend's best laps, as on the public lap boards. */
+  raceLaps: MemberBestLap[];
 };
 
 export type FriendRequest = { id: string; member: FriendPerson; createdAt: string };

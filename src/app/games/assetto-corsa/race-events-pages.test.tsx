@@ -84,6 +84,7 @@ const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
   results: [],
   didNotStart: [],
   championship: null,
+  trackId: null,
   viewer: { entry: null, canManage: false, join: null },
   ...extra,
 });
@@ -287,6 +288,15 @@ describe("/games/assetto-corsa/events/[id]", () => {
     expect(screen.getByRole("link", { name: "2026 冬季 GT3 盃・第 2 站" })).toHaveAttribute(
       "href",
       "/games/assetto-corsa/championships/c1",
+    );
+  });
+
+  it("links the track's lap board when the track is listed", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ trackId: "vl" }));
+    render(await page());
+    expect(screen.getByRole("link", { name: "本賽道計時排行" })).toHaveAttribute(
+      "href",
+      "/games/assetto-corsa/tracks/vl",
     );
   });
 

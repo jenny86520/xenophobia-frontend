@@ -1,4 +1,4 @@
-import { CalendarCheck, Clapperboard, Coins, Sparkles, Swords, Trophy } from "lucide-react";
+import { Car, CalendarCheck, Clapperboard, Coins, Sparkles, Swords, Trophy } from "lucide-react";
 
 /**
  * The /legends tabs, in display order; the first is the default. A board's tab is only where the page
@@ -10,6 +10,7 @@ export const LEGEND_TABS = [
   { value: "scrim", label: "內戰", icon: Swords },
   { value: "points", label: "簽到與點數", icon: Coins },
   { value: "videos", label: "影片", icon: Clapperboard },
+  { value: "racing", label: "賽車", icon: Car },
   { value: "other", label: "其他", icon: Sparkles },
 ] as const;
 
@@ -27,6 +28,11 @@ export const BOARD_TAB: Record<string, Exclude<LegendTab, "overall" | "other">> 
   "video-likes": "videos",
   "video-top-likes": "videos",
   "video-dislikes": "videos",
+  "race-starts": "racing",
+  "race-wins": "racing",
+  "race-podiums": "racing",
+  "race-championship-wins": "racing",
+  "race-no-shows": "racing",
 };
 
 /** Which tab a board code belongs to. */
