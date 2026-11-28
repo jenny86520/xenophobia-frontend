@@ -57,6 +57,45 @@ describe("MatchRoster cosmetics", () => {
     expect(guest).not.toHaveTextContent("稱號");
   });
 
+  it("draws a flame frame on a member's row, keeping the name and rating", () => {
+    const match = {
+      entries: [
+        {
+          id: "e1",
+          isGroup: false,
+          ownerPlayerId: "p1",
+          players: [
+            player("p1", "阿明", {
+              rating: 1234,
+              frame: {
+                template: "frame.flame",
+                params: {
+                  mainColor: "#ff5a1f",
+                  flameColor: "#ff8c00",
+                  emberColor: "#ffd23f",
+                  intensity: "high",
+                  position: "all",
+                  speed: "medium",
+                },
+                imageUrl: null,
+              },
+            }),
+          ],
+        },
+      ],
+    } as unknown as MatchDetail;
+
+    render(<MatchRoster match={match} />);
+
+    const ming = screen.getByText("阿明").closest("li") as HTMLElement;
+    expect(ming).toHaveAttribute("data-frame", "frame.flame");
+    expect(ming).toHaveAttribute("data-flame-position", "all");
+    expect(ming).toHaveAttribute("data-flame-intensity", "high");
+    expect(ming).toHaveClass("frame-flame", "my-3");
+    expect(ming.style.getPropertyValue("--skin-speed")).toBe("3s");
+    expect(ming).toHaveTextContent("1234");
+  });
+
   it("shows a member's chosen ice creams in their row, a guest none", () => {
     const match = {
       entries: [

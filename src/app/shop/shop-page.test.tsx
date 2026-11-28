@@ -265,6 +265,35 @@ describe("/shop", () => {
       expect(cup.querySelector("svg[data-cup='cup.classic']")).not.toBeNull();
     });
 
+    it("previews a flame frame for a visitor on its card", async () => {
+      const flame = {
+        ...cosmetics[1],
+        id: "f9",
+        name: "香蕉道烤肉",
+        look: {
+          template: "frame.flame",
+          params: {
+            mainColor: "#ff5a1f",
+            flameColor: "#ff8c00",
+            emberColor: "#ffd23f",
+            intensity: "medium",
+            position: "all",
+            speed: "slow",
+          },
+          imageUrl: null,
+        },
+        owned: null,
+      };
+      await renderPage(shop({ cosmetics: [flame] }), false);
+      const [card] = cosmeticCards();
+      expect(card).toHaveAccessibleName("香蕉道烤肉");
+      const preview = card.querySelector("[data-frame='frame.flame']");
+      expect(preview).toHaveAttribute("data-flame-position", "all");
+      expect(preview).toHaveAttribute("data-flame-intensity", "medium");
+      expect(card.querySelector("[data-preview-name]")).toHaveTextContent("你的名字");
+      expect(card).toHaveTextContent("40 點");
+    });
+
     it("asks before buying: the price and no refund in a dialog holding the only submit", async () => {
       await renderPage(shop({ cosmetics }), true);
       const [, frame, cup] = cosmeticCards();

@@ -1773,6 +1773,190 @@
 }
 
 /*
+ * Flame frames (frame.flame, spec member-cosmetics 火焰框的顯示/動態效果). The border is
+ * --skin-main (checked for 3:1); --skin-flame and --skin-ember are decoration.
+ * - The glow is the row's own box-shadow (outer core, a wider haze and an inner glow) in
+ *   --skin-flame on the chosen edges; the corners position uses corner gradients instead.
+ * - ::before and ::after are two ember layers in a box 12px taller and 8px wider on each side,
+ *   masked to the ring outside the border, so an ember never shows over the row. Their dots repeat
+ *   along the edges (longer rows get more), in --skin-ember and --skin-flame and three sizes, more
+ *   densely with higher intensity (--ember-gap). frameRow() gives these rows my-3.
+ * Every custom property the layers use is declared on the row itself: a var() inside a custom
+ * property is resolved where that property is declared.
+ * Without reduced motion each layer twinkles (fades in, rises 6px, fades out) once per
+ * --skin-speed (4s/3s/2s), the second half a cycle behind, so embers flicker in turn; the glow
+ * stays still (no flashing). The embers move by background-position because a transform would
+ * move the mask with them; the per-layer spread is in each gradient's `at`, since one animated
+ * background-position applies to every layer. Reduced motion: still glow, still embers; no mask
+ * support: no embers.
+ */
+.frame-flame {
+  --flame-color: var(--skin-flame, var(--skin-main));
+  --ember-a: var(--skin-ember, var(--flame-color));
+  --ember-b: var(--flame-color);
+  --flame-core: 6px;
+  --flame-haze: 14px;
+  --flame-inner: 6px;
+  --flame-corner: 18px;
+  --ember-gap: 1;
+  --dot-l: 0 1.7px, transparent 2.4px;
+  --dot-m: 0 1.3px, transparent 2px;
+  --dot-s: 0 0.9px, transparent 1.5px;
+  --embers-top-a:
+    radial-gradient(circle at 50% 4px, var(--ember-a) var(--dot-l)) 0 0 / calc(43px * var(--ember-gap)) 100% repeat-x,
+    radial-gradient(circle at 15% 9px, var(--ember-b) var(--dot-s)) 0 0 / calc(59px * var(--ember-gap)) 100% repeat-x;
+  --embers-bottom-a:
+    radial-gradient(circle at 70% calc(100% - 5px), var(--ember-b) var(--dot-m)) 0 0 / calc(37px * var(--ember-gap))
+      100% repeat-x,
+    radial-gradient(circle at 30% calc(100% - 9px), var(--ember-a) var(--dot-s)) 0 0 / calc(53px * var(--ember-gap))
+      100% repeat-x;
+  --embers-side-a:
+    radial-gradient(circle at 4px 30%, var(--ember-a) var(--dot-m)) 0 0 / 100% calc(29px * var(--ember-gap)) repeat-y,
+    radial-gradient(circle at calc(100% - 3px) 70%, var(--ember-b) var(--dot-s)) 0 0 / 100%
+      calc(31px * var(--ember-gap)) repeat-y;
+  --embers-top-b:
+    radial-gradient(circle at 80% 6px, var(--ember-b) var(--dot-m)) 0 0 / calc(39px * var(--ember-gap)) 100% repeat-x,
+    radial-gradient(circle at 35% 2px, var(--ember-a) var(--dot-s)) 0 0 / calc(61px * var(--ember-gap)) 100% repeat-x;
+  --embers-bottom-b:
+    radial-gradient(circle at 20% calc(100% - 3px), var(--ember-a) var(--dot-l)) 0 0 / calc(47px * var(--ember-gap))
+      100% repeat-x,
+    radial-gradient(circle at 60% calc(100% - 8px), var(--ember-b) var(--dot-s)) 0 0 / calc(33px * var(--ember-gap))
+      100% repeat-x;
+  --embers-side-b:
+    radial-gradient(circle at calc(100% - 5px) 25%, var(--ember-a) var(--dot-m)) 0 0 / 100%
+      calc(27px * var(--ember-gap)) repeat-y,
+    radial-gradient(circle at 2px 80%, var(--ember-b) var(--dot-s)) 0 0 / 100% calc(35px * var(--ember-gap)) repeat-y;
+  --embers-before: var(--embers-top-a), var(--embers-bottom-a), var(--embers-side-a);
+  --embers-after: var(--embers-top-b), var(--embers-bottom-b), var(--embers-side-b);
+  position: relative;
+  box-shadow:
+    0 0 var(--flame-core) var(--flame-color),
+    0 0 var(--flame-haze) color-mix(in oklch, var(--flame-color) 45%, transparent),
+    inset 0 0 var(--flame-inner) color-mix(in oklch, var(--flame-color) 70%, transparent);
+}
+
+.frame-flame[data-flame-intensity="low"] {
+  --flame-core: 4px;
+  --flame-haze: 10px;
+  --flame-inner: 4px;
+  --flame-corner: 14px;
+  --ember-gap: 1.6;
+}
+
+.frame-flame[data-flame-intensity="high"] {
+  --flame-core: 8px;
+  --flame-haze: 18px;
+  --flame-inner: 8px;
+  --flame-corner: 22px;
+  --ember-gap: 0.7;
+}
+
+.frame-flame[data-flame-position="bottom"] {
+  --embers-before: var(--embers-bottom-a), var(--embers-bottom-b);
+  --embers-after:
+    radial-gradient(circle at 45% calc(100% - 6px), var(--ember-a) var(--dot-m)) 0 0 / calc(29px * var(--ember-gap))
+      100% repeat-x,
+    radial-gradient(circle at 85% calc(100% - 2px), var(--ember-b) var(--dot-l)) 0 0 / calc(51px * var(--ember-gap))
+      100% repeat-x,
+    radial-gradient(circle at 10% calc(100% - 10px), var(--ember-a) var(--dot-s)) 0 0 / calc(41px * var(--ember-gap))
+      100% repeat-x;
+  box-shadow:
+    0 calc(var(--flame-core) / 2) var(--flame-core) 0 var(--flame-color),
+    0 calc(var(--flame-haze) / 2) var(--flame-haze) 0 color-mix(in oklch, var(--flame-color) 45%, transparent),
+    inset 0 calc(var(--flame-inner) * -1) var(--flame-inner) calc(var(--flame-inner) / -2)
+      color-mix(in oklch, var(--flame-color) 70%, transparent);
+}
+
+.frame-flame[data-flame-position="corners"] {
+  --embers-before:
+    radial-gradient(circle at 4px 3px, var(--ember-a) var(--dot-l)),
+    radial-gradient(circle at 18px 7px, var(--ember-b) var(--dot-s)),
+    radial-gradient(circle at calc(100% - 3px) 5px, var(--ember-b) var(--dot-m)),
+    radial-gradient(circle at calc(100% - 20px) 2px, var(--ember-a) var(--dot-s)),
+    radial-gradient(circle at 6px calc(100% - 4px), var(--ember-b) var(--dot-m)),
+    radial-gradient(circle at calc(100% - 14px) calc(100% - 3px), var(--ember-a) var(--dot-l));
+  --embers-after:
+    radial-gradient(circle at 10px 9px, var(--ember-b) var(--dot-m)),
+    radial-gradient(circle at 3px 16px, var(--ember-a) var(--dot-s)),
+    radial-gradient(circle at calc(100% - 9px) 9px, var(--ember-a) var(--dot-l)),
+    radial-gradient(circle at calc(100% - 4px) calc(100% - 16px), var(--ember-b) var(--dot-s)),
+    radial-gradient(circle at 20px calc(100% - 8px), var(--ember-a) var(--dot-s)),
+    radial-gradient(circle at calc(100% - 3px) calc(100% - 6px), var(--ember-b) var(--dot-m));
+  box-shadow: none;
+  background-image:
+    radial-gradient(circle at 0 0, var(--flame-color), transparent var(--flame-corner)),
+    radial-gradient(circle at 100% 0, var(--flame-color), transparent var(--flame-corner)),
+    radial-gradient(circle at 0 100%, var(--flame-color), transparent var(--flame-corner)),
+    radial-gradient(circle at 100% 100%, var(--flame-color), transparent var(--flame-corner));
+}
+
+/* Corners have a fixed set of embers: low shows one layer, high makes the dots bigger. */
+.frame-flame[data-flame-position="corners"][data-flame-intensity="low"]::after {
+  display: none;
+}
+
+.frame-flame[data-flame-position="corners"][data-flame-intensity="high"] {
+  --dot-l: 0 2.1px, transparent 2.8px;
+  --dot-m: 0 1.7px, transparent 2.4px;
+  --dot-s: 0 1.2px, transparent 1.8px;
+}
+
+@supports (mask-image: none) or (-webkit-mask-image: none) {
+  .frame-flame::before,
+  .frame-flame::after {
+    content: "";
+    position: absolute;
+    inset: -12px -8px;
+    padding: 12px 8px;
+    pointer-events: none;
+    -webkit-mask:
+      linear-gradient(#000 0 0),
+      linear-gradient(#000 0 0) content-box;
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0),
+      linear-gradient(#000 0 0) content-box;
+    mask-composite: exclude;
+  }
+
+  .frame-flame::before {
+    background: var(--embers-before);
+  }
+
+  .frame-flame::after {
+    background: var(--embers-after);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .frame-flame::before,
+  .frame-flame::after {
+    animation: xpa-flame-embers var(--skin-speed, 4s) ease-in-out infinite;
+  }
+
+  .frame-flame::after {
+    animation-delay: calc(var(--skin-speed, 4s) / -2);
+  }
+}
+
+@keyframes xpa-flame-embers {
+  0% {
+    opacity: 0;
+    background-position: 0 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    background-position: 0 -6px;
+  }
+}
+
+/*
  * Shine titles (title.shine): the text in --skin-text with a band of --skin-shine sweeping left to
  * right in 1.2 s, then 1.8 s of rest (3 s a cycle, never flashing; both colours passed 4.5:1 and so
  * did their midpoint). Reduced motion or no background-clip: the text colour alone, static.

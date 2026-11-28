@@ -40,6 +40,8 @@ function PreviewBody({ kind, look, sampleName }: { kind: string; look: CosmeticL
       <span
         data-frame={frame["data-frame"]}
         data-ornament={frame["data-ornament"]}
+        data-flame-position={frame["data-flame-position"]}
+        data-flame-intensity={frame["data-flame-intensity"]}
         style={frame.style}
         className={cn("max-w-full min-w-0 px-3 py-2 text-body text-ink", frame.className)}
       >

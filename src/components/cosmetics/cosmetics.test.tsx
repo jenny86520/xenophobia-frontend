@@ -131,6 +131,54 @@ describe("frameProps", () => {
     });
   });
 
+  it("sets a flame frame's position, intensity, colours and fixed speed", () => {
+    const props = frameProps(
+      look("frame.flame", {
+        mainColor: "#ff5a1f",
+        flameColor: "#ff8c00",
+        emberColor: "#ffd23f",
+        intensity: "high",
+        position: "bottom",
+        speed: "fast",
+      }),
+    );
+    expect(props).toMatchObject({
+      "data-frame": "frame.flame",
+      "data-flame-position": "bottom",
+      "data-flame-intensity": "high",
+    });
+    expect(props.className).toContain("frame-flame");
+    expect(props.style).toEqual({
+      "--skin-main": "#ff5a1f",
+      "--skin-flame": "#ff8c00",
+      "--skin-ember": "#ffd23f",
+      "--skin-speed": "2s",
+    });
+  });
+
+  it("falls back on a flame frame's unknown choices and drops colours that are not #rrggbb", () => {
+    const props = frameProps(
+      look("frame.flame", {
+        mainColor: "#ff5a1f",
+        flameColor: "red; background: url(x)",
+        position: "left",
+        intensity: "max",
+        speed: "0.1s",
+      }),
+    );
+    expect(props).toMatchObject({ "data-flame-position": "all", "data-flame-intensity": "medium" });
+    expect(props.style).toEqual({ "--skin-main": "#ff5a1f", "--skin-speed": "4s" });
+  });
+
+  it("spaces a flame row 12px from its neighbours, other frames 4px", () => {
+    const flame = frameRow(look("frame.flame", { mainColor: "#ff5a1f", position: "corners" }), "py-2");
+    expect(flame).toMatchObject({ "data-frame": "frame.flame", "data-flame-position": "corners" });
+    expect(flame.className).toContain("my-3");
+    expect(flame.className).not.toContain("my-1");
+    expect(frameRow(look("frame.corners", { mainColor: "#e63946" }), "py-2").className).toContain("my-1");
+    expect(frameRow(null, "py-2").className).toBe("py-2");
+  });
+
   it("draws an image frame's stored picture on the border, nothing else from the URL", () => {
     const props = frameProps(look("frame.image", { image: "x.png", mainColor: "#e63946" }, FRAME_IMAGE));
     expect(props.className).toContain("frame-image");
