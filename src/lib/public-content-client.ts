@@ -7,6 +7,7 @@ import type { MembersOnlyParty, PartyDetail, PartyListItem, UpcomingPartyRespons
 import type { AboutContent } from "@/types/about";
 import type { LegalDocument, LegalKey } from "@/types/legal";
 import type { Legends } from "@/types/legends";
+import type { RaceChampionshipDetail, RaceChampionshipSummary } from "@/types/race-championship";
 import type { CompletedMatch, LadderEntry, MatchDetail, MatchList } from "@/types/match";
 import type { Shop } from "@/types/ice-cream";
 import type { NewsCategory, NewsItem, NewsPage } from "@/types/news";
@@ -132,6 +133,16 @@ export const fetchPublicQueue = cache((): Promise<PublicQueue> => getRequiredJso
 /** The CS2 rating ladder, public: names and numbers only. */
 export const fetchScrimLadder = cache((): Promise<LadderEntry[]> =>
   getRequiredJson<LadderEntry[]>("/api/games/cs2/ladder"),
+);
+
+/** Every racing championship with its leader (public). */
+export const fetchRaceChampionships = cache((): Promise<RaceChampionshipSummary[]> =>
+  getRequiredJson<RaceChampionshipSummary[]>("/api/race-championships"),
+);
+
+/** One championship with its rounds and standings; `null` when it does not exist (404). */
+export const fetchRaceChampionship = cache((id: string): Promise<RaceChampionshipDetail | null> =>
+  getJson<RaceChampionshipDetail>(`/api/race-championships/${encodeURIComponent(id)}`),
 );
 
 /** The Legends boards and the overall ranking, computed by the backend on each request. */

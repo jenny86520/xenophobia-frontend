@@ -168,6 +168,13 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
             }・開場者 ${event.hostName}`}
           />
         </div>
+        {event.championship && (
+          <p className="mt-4 text-body">
+            <TextLink href={`/games/assetto-corsa/championships/${event.championship.id}`}>
+              {event.championship.title}・第 {event.championship.round} 站
+            </TextLink>
+          </p>
+        )}
         {event.kind === "timed" && event.startsAt && event.endsAt && (
           <p className="mt-4 text-body text-ink-secondary">
             {formatTaipeiDateTime(event.startsAt)} – {formatTaipeiDateTime(event.endsAt)}（台灣時間）

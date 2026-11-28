@@ -83,6 +83,7 @@ const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
   ],
   results: [],
   didNotStart: [],
+  championship: null,
   viewer: { entry: null, canManage: false, join: null },
   ...extra,
 });
@@ -210,6 +211,17 @@ describe("/games/assetto-corsa/events/[id]", () => {
     const manage = screen.getByRole("region", { name: "管理" });
     expect(within(manage).getByRole("button", { name: "開服" })).toBeInTheDocument();
     expect(within(manage).getByRole("button", { name: "解除鎖定" })).toBeInTheDocument();
+  });
+
+  it("links its championship round", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({ championship: { id: "c1", title: "2026 冬季 GT3 盃", round: 2 } }),
+    );
+    render(await page());
+    expect(screen.getByRole("link", { name: "2026 冬季 GT3 盃・第 2 站" })).toHaveAttribute(
+      "href",
+      "/games/assetto-corsa/championships/c1",
+    );
   });
 
   it("is a real 404 for an unknown event", async () => {

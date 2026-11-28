@@ -1,0 +1,61 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PageHeader } from "@/components/brand/page-header";
+import { Section } from "@/components/brand/section";
+import { GameTabs } from "@/components/games/game-tabs";
+import { fetchMemberProfile } from "@/lib/member-session";
+import { fetchRaceChampionships } from "@/lib/public-content-client";
+import { GAME_PAGES } from "@/utils/game-pages";
+
+export const metadata: Metadata = { title: "Assetto Corsa 盃賽" };
+
+/** The Assetto Corsa game page's 盃賽 tab (spec race-championships「前台盃賽頁」): public. */
+export default async function RaceChampionshipsPage() {
+  const [championships, member] = await Promise.all([fetchRaceChampionships(), fetchMemberProfile()]);
+
+  return (
+    <main id="main">
+      <Section spacing="tight" labelledBy="page-title">
+        <PageHeader
+          eyebrow="GAMES / ASSETTO CORSA"
+          title="Assetto Corsa 盃賽"
+          description="幾場正賽串成一季，依每場的積分表累積車手的積分。"
+        />
+        <GameTabs
+          game={GAME_PAGES.ac}
+          current="/games/assetto-corsa/championships"
+          canManageRaceProfiles={member?.canManageRaceProfiles ?? false}
+        />
+        {championships.length === 0 ? (
+          <p className="mt-section-tight text-body text-ink-secondary">目前還沒有盃賽。</p>
+        ) : (
+          <ul className="mt-section-tight divide-y divide-line-subtle border-y border-line-subtle">
+            {championships.map((championship) => (
+              <li
+                key={championship.id}
+                className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between"
+              >
+                <div className="flex flex-col gap-1">
+                  <Link
+                    href={`/games/assetto-corsa/championships/${championship.id}`}
+                    className="text-lead text-ink underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    {championship.title}
+                  </Link>
+                  <p className="text-caption text-ink-secondary">
+                    共 {championship.roundCount} 站・已完賽 {championship.finishedCount} 站
+                  </p>
+                </div>
+                <p className="text-caption text-ink-muted">
+                  {championship.leader
+                    ? `目前領先：${championship.leader.nickname}（${championship.leader.total} 分）`
+                    : "還沒有積分"}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </main>
+  );
+}

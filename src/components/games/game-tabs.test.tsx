@@ -7,13 +7,14 @@ describe("GameTabs", () => {
   it("shows the Assetto Corsa 設定檔 tab only to members who may manage racing profiles", () => {
     const { unmount } = render(<GameTabs game={GAME_PAGES.ac} current="/games/assetto-corsa" />);
     const tabs = () => within(screen.getByRole("navigation", { name: "Assetto Corsa" })).getAllByRole("link");
-    expect(tabs().map((a) => a.textContent)).toEqual(["賽事"]);
+    expect(tabs().map((a) => a.textContent)).toEqual(["賽事", "盃賽"]);
     expect(tabs()[0]).toHaveAttribute("aria-current", "page");
     unmount();
 
     render(<GameTabs game={GAME_PAGES.ac} current="/games/assetto-corsa/profiles" canManageRaceProfiles />);
     expect(tabs().map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
       ["賽事", "/games/assetto-corsa"],
+      ["盃賽", "/games/assetto-corsa/championships"],
       ["設定檔", "/games/assetto-corsa/profiles"],
     ]);
   });

@@ -47,6 +47,8 @@ export interface RaceEventDetail extends RaceEventSummary {
     }[];
   }[];
   didNotStart: string[];
+  /** The championship this event is a round of. */
+  championship: { id: string; title: string; round: number } | null;
   viewer: {
     entry: { carId: string } | null;
     canManage: boolean;
