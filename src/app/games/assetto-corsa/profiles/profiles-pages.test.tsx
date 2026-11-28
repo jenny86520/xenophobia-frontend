@@ -222,7 +222,7 @@ describe("/games/assetto-corsa/profiles/[id]", () => {
       data: { ...detail, missing: { track: false, carIds: ["mx5"] } },
     });
     render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));
-    expect(screen.getByRole("alert")).toHaveTextContent("mx5 已不在車種清單");
+    expect(screen.getByRole("alert")).toHaveTextContent("有 1 台已刪除的車種不在車種清單，儲存時會從設定檔移除。");
   });
 
   it("is a real 404 for someone else's private profile", async () => {

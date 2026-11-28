@@ -34,7 +34,7 @@ function EffectiveBop({ profile }: { profile: RaceProfileDetail }) {
         return (
           <li key={car.carId} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
             <span className="text-body text-ink">
-              {car.name ?? car.carId}
+              {car.name ?? "已刪除的車種"}
               {car.maxCount !== null && <span className="text-caption text-ink-muted">・最多 {car.maxCount} 台</span>}
             </span>
             <span className="text-body text-ink-secondary" data-bop-source={bop.source}>
@@ -80,7 +80,7 @@ export default async function RaceProfilePage({ params }: { params: Promise<{ id
           <div role="alert" className="mt-8 border-l-2 border-destructive pl-3 text-body text-destructive">
             {profile.missing.track && <p>這份設定檔的賽道已不在賽道清單，請改選一條賽道再儲存。</p>}
             {missingCars.length > 0 && (
-              <p>{missingCars.map((car) => car.carId).join("、")} 已不在車種清單，請取消勾選後再儲存。</p>
+              <p>有 {missingCars.length} 台已刪除的車種不在車種清單，儲存時會從設定檔移除。</p>
             )}
           </div>
         )}
