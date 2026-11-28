@@ -34,6 +34,8 @@ export type MemberProfile = {
   canCreateMatch: boolean;
   /** The role may manage racing profiles and that is not paused (spec race-profiles). */
   canManageRaceProfiles: boolean;
+  /** The role may host racing events and that is not paused (spec race-events). */
+  canHostRaceEvents: boolean;
   /** The title the member has equipped; null or missing when none. */
   memberTitle?: CosmeticLook | null;
   /** Whether the member must agree to renewed terms before any member action (decided by the backend). */

@@ -13,6 +13,8 @@ type MemberSteamProps = {
   createMatch?: boolean;
   /** The member may manage racing profiles (the backend's canManageRaceProfiles): a shortcut beside it. */
   raceProfiles?: boolean;
+  /** The member may host racing events (the backend's canHostRaceEvents): a 開設賽事 shortcut. */
+  raceEvents?: boolean;
   /** The ?steam= code /steam/callback sent back with ("linked" or an error code). */
   result?: string;
   /** The published Steam security guide (「安全嗎？」 beside the link form), null hides the button. */
@@ -24,7 +26,7 @@ type MemberSteamProps = {
  * to an admin), or the form that asks for the password again before going to Steam to bind it.
  * Shows how the last attempt ended.
  */
-export function MemberSteam({ steam, result, createMatch, raceProfiles, guide = null }: MemberSteamProps) {
+export function MemberSteam({ steam, result, createMatch, raceProfiles, raceEvents, guide = null }: MemberSteamProps) {
   return (
     <div className="mt-6 flex flex-wrap items-start justify-between gap-x-8 gap-y-4 border-b border-line pb-6">
       <div className="flex min-w-0 flex-col gap-3">
@@ -55,9 +57,10 @@ export function MemberSteam({ steam, result, createMatch, raceProfiles, guide = 
           </div>
         )}
       </div>
-      {(createMatch || raceProfiles) && (
+      {(createMatch || raceProfiles || raceEvents) && (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          {raceProfiles && <CtaLink href="/racing/profiles" label="賽車設定檔" />}
+          {raceEvents && <CtaLink href="/games/assetto-corsa/new" label="開設賽事" />}
+          {raceProfiles && <CtaLink href="/games/assetto-corsa/profiles" label="賽車設定檔" />}
           {createMatch && <CtaLink href="/matches/new" label="建立內戰場次" />}
         </div>
       )}

@@ -149,6 +149,7 @@ const profile: MemberProfile = {
   steam: null,
   canCreateMatch: false,
   canManageRaceProfiles: false,
+  canHostRaceEvents: false,
   legalConsent: {
     required: false,
     documents: [
@@ -413,10 +414,21 @@ describe("/member", () => {
     expect(screen.queryByRole("link", { name: /建立內戰場次/ })).not.toBeInTheDocument();
   });
 
+  it("offers 開設賽事 only to members who may host racing events", async () => {
+    (fetchMemberProfile as jest.Mock).mockResolvedValue({ ...profile, canHostRaceEvents: true });
+    const { unmount } = render(await MemberPage(memberProps()));
+    expect(screen.getByRole("link", { name: /開設賽事/ })).toHaveAttribute("href", "/games/assetto-corsa/new");
+    unmount();
+
+    (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
+    render(await MemberPage(memberProps()));
+    expect(screen.queryByRole("link", { name: /開設賽事/ })).not.toBeInTheDocument();
+  });
+
   it("offers 賽車設定檔 only to members who may manage racing profiles", async () => {
     (fetchMemberProfile as jest.Mock).mockResolvedValue({ ...profile, canManageRaceProfiles: true });
     const { unmount } = render(await MemberPage(memberProps()));
-    expect(screen.getByRole("link", { name: /賽車設定檔/ })).toHaveAttribute("href", "/racing/profiles");
+    expect(screen.getByRole("link", { name: /賽車設定檔/ })).toHaveAttribute("href", "/games/assetto-corsa/profiles");
     expect(screen.getByRole("link", { name: /賽車設定檔/ })).toHaveClass("cta-primary");
     unmount();
 

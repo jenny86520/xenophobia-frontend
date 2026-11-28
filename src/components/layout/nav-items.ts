@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Clapperboard,
+  Car,
   Crosshair,
   Crown,
   Gamepad2,
@@ -64,6 +65,14 @@ export const NAV_ITEMS: readonly (NavLink | NavGroup)[] = [
         lang: "en",
         icon: Crosshair,
         sections: GAME_PAGES.cs2.sections,
+      },
+      {
+        kind: "link",
+        href: GAME_PAGES.ac.href,
+        label: GAME_PAGES.ac.name,
+        lang: "en",
+        icon: Car,
+        sections: GAME_PAGES.ac.sections,
       },
     ],
   },

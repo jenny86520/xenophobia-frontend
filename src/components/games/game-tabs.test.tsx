@@ -1,25 +1,31 @@
 import { render, screen, within } from "@testing-library/react";
+import nextConfig from "../../../next.config";
 import { GAME_PAGES } from "@/utils/game-pages";
 import { GameTabs } from "./game-tabs";
 
 describe("GameTabs", () => {
-  it.each([
-    ["/matches", "場次"],
-    ["/games/cs2/queue", "排隊"],
-    ["/games/cs2", "排行與戰績"],
-  ])("lists the CS2 tabs in order and marks %s as current", (current, label) => {
-    render(<GameTabs game={GAME_PAGES.cs2} current={current} />);
+  it("shows the Assetto Corsa 設定檔 tab only to members who may manage racing profiles", () => {
+    const { unmount } = render(<GameTabs game={GAME_PAGES.ac} current="/games/assetto-corsa" />);
+    const tabs = () => within(screen.getByRole("navigation", { name: "Assetto Corsa" })).getAllByRole("link");
+    expect(tabs().map((a) => a.textContent)).toEqual(["賽事"]);
+    expect(tabs()[0]).toHaveAttribute("aria-current", "page");
+    unmount();
 
-    const nav = screen.getByRole("navigation", { name: "Counter-Strike 2" });
-    const links = within(nav).getAllByRole("link");
-    expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["場次", "/matches"],
-      ["排隊", "/games/cs2/queue"],
-      ["排行與戰績", "/games/cs2"],
+    render(<GameTabs game={GAME_PAGES.ac} current="/games/assetto-corsa/profiles" canManageRaceProfiles />);
+    expect(tabs().map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["賽事", "/games/assetto-corsa"],
+      ["設定檔", "/games/assetto-corsa/profiles"],
     ]);
-    for (const link of links) {
-      if (link.textContent === label) expect(link).toHaveAttribute("aria-current", "page");
-      else expect(link).not.toHaveAttribute("aria-current");
-    }
+  });
+});
+
+describe("old racing profile addresses", () => {
+  it("move to the Assetto Corsa game page", async () => {
+    const redirects = await nextConfig.redirects!();
+    expect(redirects).toEqual(
+      expect.arrayContaining([
+        { source: "/racing/profiles/:path*", destination: "/games/assetto-corsa/profiles/:path*", permanent: true },
+      ]),
+    );
   });
 });

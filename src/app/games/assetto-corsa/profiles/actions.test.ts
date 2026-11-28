@@ -63,7 +63,7 @@ beforeEach(() => {
 describe("createRaceProfileAction", () => {
   it("sends the ticked cars as JSON and opens the new profile", async () => {
     respond(201, { id: "p1" });
-    await expect(createRaceProfileAction({}, filled())).rejects.toThrow("REDIRECT /racing/profiles/p1");
+    await expect(createRaceProfileAction({}, filled())).rejects.toThrow("REDIRECT /games/assetto-corsa/profiles/p1");
     expect(call()[0]).toMatch(/\/api\/member\/race-profiles$/);
     expect(sentBody()).toMatchObject({
       name: "週末短賽",
@@ -111,7 +111,7 @@ describe("updateRaceProfileAction", () => {
       ok: true,
       message: "已儲存設定檔",
     });
-    expect(mockRevalidate).toHaveBeenCalledWith("/racing/profiles/p1");
+    expect(mockRevalidate).toHaveBeenCalledWith("/games/assetto-corsa/profiles/p1");
   });
 });
 
@@ -119,7 +119,7 @@ describe("copy and delete", () => {
   it("copies under a new name and opens the copy", async () => {
     respond(201, { id: "p2" });
     await expect(copyRaceProfileAction("p1", {}, form({ name: "我的練習", visibility: "private" }))).rejects.toThrow(
-      "REDIRECT /racing/profiles/p2",
+      "REDIRECT /games/assetto-corsa/profiles/p2",
     );
     expect(sentBody()).toEqual({ name: "我的練習", visibility: "private" });
   });
@@ -127,7 +127,7 @@ describe("copy and delete", () => {
   it("deletes the version read and goes back to the list", async () => {
     respond(200, { deleted: true });
     await expect(deleteRaceProfileAction("p1", 3, {}, form({ confirm: "on" }))).rejects.toThrow(
-      "REDIRECT /racing/profiles",
+      "REDIRECT /games/assetto-corsa/profiles",
     );
     expect(call()[0]).toMatch(/\/api\/member\/race-profiles\/p1\?version=3$/);
     expect(call()[1].method).toBe("DELETE");

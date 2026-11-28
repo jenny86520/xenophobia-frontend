@@ -19,7 +19,7 @@ jest.mock("@/lib/member-session", () => ({
   fetchRaceProfile: jest.fn(),
 }));
 // The forms post to Server Actions; the pages bind them, so each mock keeps a working bind.
-jest.mock("@/app/racing/profiles/actions", () => {
+jest.mock("@/app/games/assetto-corsa/profiles/actions", () => {
   const action = () => {
     const fn = jest.fn().mockResolvedValue({});
     (fn as unknown as { bind: () => jest.Mock }).bind = () => fn;
@@ -124,7 +124,7 @@ beforeEach(() => {
   (fetchRaceProfileOptions as jest.Mock).mockResolvedValue({ status: "ok", data: options });
 });
 
-describe("/racing/profiles", () => {
+describe("/games/assetto-corsa/profiles", () => {
   it("explains the permission and lists nothing without race.manage", async () => {
     (fetchRaceProfiles as jest.Mock).mockResolvedValue({ status: "denied" });
     render(await RaceProfilesPage());
@@ -135,12 +135,12 @@ describe("/racing/profiles", () => {
   it("lists profiles with scope, track and sessions", async () => {
     (fetchRaceProfiles as jest.Mock).mockResolvedValue({ status: "ok", data: [detail] });
     render(await RaceProfilesPage());
-    expect(screen.getByRole("link", { name: "週末短賽" })).toHaveAttribute("href", "/racing/profiles/p1");
+    expect(screen.getByRole("link", { name: "週末短賽" })).toHaveAttribute("href", "/games/assetto-corsa/profiles/p1");
     expect(screen.getByText("共用・Spa・2 台車・排位・正賽")).toBeInTheDocument();
   });
 });
 
-describe("/racing/profiles/new", () => {
+describe("/games/assetto-corsa/profiles/new", () => {
   it("fills the form from a template, track and cars still empty", async () => {
     render(await NewRaceProfilePage({ searchParams: Promise.resolve({ template: "ac.short-race" }) }));
     expect(screen.getByRole("link", { name: "單場短賽" })).toHaveAttribute("aria-current", "page");
@@ -188,7 +188,7 @@ describe("ProfileForm", () => {
   });
 });
 
-describe("/racing/profiles/[id]", () => {
+describe("/games/assetto-corsa/profiles/[id]", () => {
   it("shows the real BOP with its source, and marks a car with none", async () => {
     (fetchRaceProfile as jest.Mock).mockResolvedValue({ status: "ok", data: detail });
     render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));

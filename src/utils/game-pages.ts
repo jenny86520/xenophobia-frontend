@@ -3,7 +3,12 @@
  * where the game's entry is (the Games nav item and the home carousel link both go there), which
  * paths belong to it, and the tabs its pages share. Add a code in the backend first, then here.
  */
-export type GameTab = { href: string; label: string };
+export type GameTab = {
+  href: string;
+  label: string;
+  /** Shown only to members whose role grants this (the page decides from the backend's answer). */
+  requires?: "race.manage";
+};
 
 export type GamePage = {
   /** The game's name in the Games nav group (English, like the other nav labels). */
@@ -28,6 +33,16 @@ export const GAME_PAGES = {
       { href: "/matches", label: "場次" },
       { href: "/games/cs2/queue", label: "排隊" },
       { href: "/games/cs2", label: "排行與戰績" },
+    ],
+  },
+  ac: {
+    name: "Assetto Corsa",
+    href: "/games/assetto-corsa",
+    linkLabel: "賽事",
+    sections: ["/games/assetto-corsa"],
+    tabs: [
+      { href: "/games/assetto-corsa", label: "賽事" },
+      { href: "/games/assetto-corsa/profiles", label: "設定檔", requires: "race.manage" },
     ],
   },
 } as const satisfies Record<string, GamePage>;

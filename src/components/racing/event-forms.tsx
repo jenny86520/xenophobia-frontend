@@ -1,0 +1,166 @@
+"use client";
+
+import { useActionState } from "react";
+import { CheckboxField, FormField, FormMessage, SelectField, SubmitButton } from "@/components/member/form-controls";
+import { cn } from "@/lib/utils";
+import type { RaceEventActionState, RaceEventOptions } from "@/types/race-event";
+
+/**
+ * Racing event forms: <form action> with useActionState, so they work without JavaScript. Actions arrive bound
+ * by the page (a server component); the backend decides, these only show its message and field errors.
+ */
+export type EventFormAction = (state: RaceEventActionState, form: FormData) => Promise<RaceEventActionState>;
+
+const secondaryButton = cn(
+  "inline-flex items-center justify-center gap-2 rounded-sm border border-line-strong px-5 py-3 text-body text-ink",
+  "hover:border-signal focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60",
+);
+
+export function CreateRaceEventForm({ action, options }: { action: EventFormAction; options: RaceEventOptions }) {
+  const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  const values = state.values ?? {};
+  return (
+    <form action={formAction} className="flex max-w-xl flex-col gap-6">
+      <FormField
+        id="event-title"
+        name="title"
+        label="標題"
+        required
+        maxLength={60}
+        defaultValue={values.title}
+        error={state.fields?.title}
+      />
+      <SelectField
+        id="event-profile"
+        name="profileId"
+        label="設定檔"
+        required
+        placeholder="請選擇設定檔"
+        options={options.profiles.map((profile) => ({
+          value: profile.id,
+          label: `${profile.name}（${profile.visibility === "private" ? "私人" : "共用"}・${profile.trackName ?? "賽道已不在清單"}${
+            profile.timeAttack ? "・計時賽" : ""
+          }）`,
+        }))}
+        defaultValue={values.profileId}
+        error={state.fields?.profileId}
+      />
+      <SelectField
+        id="event-server"
+        name="serverId"
+        label="伺服器"
+        required
+        placeholder="請選擇伺服器"
+        options={options.servers.map((server) => ({
+          value: server.id,
+          label: `${server.name}（最多 ${server.maxClients} 格）`,
+        }))}
+        defaultValue={values.serverId}
+        error={state.fields?.serverId}
+      />
+      <p className="text-caption text-ink-muted">
+        計時賽（只有練習節的設定檔）要填開始與結束時間；正賽的開始時間選填，只用來顯示。
+      </p>
+      <FormField
+        id="event-starts"
+        name="startsAt"
+        label="開始時間"
+        type="datetime-local"
+        defaultValue={values.startsAt}
+        error={state.fields?.startsAt}
+      />
+      <FormField
+        id="event-ends"
+        name="endsAt"
+        label="結束時間（計時賽）"
+        type="datetime-local"
+        defaultValue={values.endsAt}
+        error={state.fields?.endsAt}
+      />
+      <SubmitButton pending={pending} className="self-start">
+        開設賽事
+      </SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function JoinRaceEventForm({
+  action,
+  cars,
+  currentCarId,
+}: {
+  action: EventFormAction;
+  cars: { carId: string; name: string; taken: number; maxCount: number | null }[];
+  currentCarId: string | null;
+}) {
+  const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  return (
+    <form action={formAction} className="flex flex-col items-start gap-4">
+      <SelectField
+        id="entry-car"
+        name="carId"
+        label="車種"
+        required
+        placeholder="請選擇車種"
+        options={cars.map((car) => ({
+          value: car.carId,
+          label: car.maxCount === null ? car.name : `${car.name}（${car.taken} / ${car.maxCount}）`,
+        }))}
+        defaultValue={state.values?.carId ?? currentCarId ?? undefined}
+        error={state.fields?.carId}
+      />
+      <SubmitButton pending={pending}>{currentCarId ? "改車" : "報名"}</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+/** One step for the host or an admin; `confirm` asks for a ticked box first (no dialog without JavaScript). */
+export function RaceEventStepForm({
+  id,
+  action,
+  label,
+  confirm,
+}: {
+  id: string;
+  action: EventFormAction;
+  label: string;
+  confirm?: string;
+}) {
+  const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  return (
+    <form action={formAction} className="flex flex-col items-start gap-3">
+      {confirm && (
+        <CheckboxField id={`${id}-confirm`} name="confirm" required>
+          {confirm}
+        </CheckboxField>
+      )}
+      <button type="submit" disabled={pending} className={secondaryButton}>
+        {pending ? "處理中…" : label}
+      </button>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function ExtendRaceEventForm({ action, endsAt }: { action: EventFormAction; endsAt: string }) {
+  const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  return (
+    <form action={formAction} className="flex flex-col items-start gap-3">
+      <FormField
+        id="event-extend"
+        name="endsAt"
+        label="新的結束時間"
+        type="datetime-local"
+        required
+        defaultValue={state.values?.endsAt ?? endsAt}
+        error={state.fields?.endsAt}
+      />
+      <button type="submit" disabled={pending} className={secondaryButton}>
+        {pending ? "處理中…" : "延長"}
+      </button>
+      <FormMessage state={state} />
+    </form>
+  );
+}

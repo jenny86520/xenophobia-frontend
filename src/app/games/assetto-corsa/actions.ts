@@ -1,0 +1,126 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { clearMemberToken, memberFetch } from "@/lib/member-session";
+import type { RaceEventActionState } from "@/types/race-event";
+
+/**
+ * Server Actions for racing events (spec race-events). They only forward the form and hand back the backend's
+ * message and fields; who may do what is decided there. Pages bind the ids in.
+ */
+
+type BackendError = { message?: string | string[]; fields?: Record<string, string> };
+const UNREACHABLE: RaceEventActionState = { ok: false, message: "目前無法連線，請稍後再試" };
+const BASE = "/api/race-events";
+
+const valuesOf = (form: FormData) =>
+  Object.fromEntries(
+    [...form.entries()].filter(([name]) => !name.startsWith("$ACTION")).map(([k, v]) => [k, String(v)]),
+  );
+
+async function send(path: string, init: RequestInit): Promise<Response | null> {
+  try {
+    return await memberFetch(path, init);
+  } catch {
+    return null;
+  }
+}
+
+async function refused(response: Response, form?: FormData): Promise<RaceEventActionState> {
+  if (response.status === 401) {
+    await clearMemberToken();
+    redirect("/member/login");
+  }
+  if (response.status === 428) redirect("/member");
+  const body = (await response.json().catch(() => ({}))) as BackendError;
+  const message = Array.isArray(body.message) ? body.message.join("；") : body.message;
+  return {
+    ok: false,
+    message: message || "操作失敗，請稍後再試",
+    fields: body.fields,
+    values: form ? valuesOf(form) : undefined,
+  };
+}
+
+function refresh(id: string) {
+  revalidatePath("/games/assetto-corsa");
+  revalidatePath(`/games/assetto-corsa/events/${id}`);
+}
+
+export async function createRaceEventAction(_: RaceEventActionState, form: FormData): Promise<RaceEventActionState> {
+  const text = (name: string) => String(form.get(name) ?? "").trim();
+  const body = {
+    profileId: text("profileId"),
+    serverId: text("serverId"),
+    title: text("title"),
+    ...(text("startsAt") ? { startsAt: text("startsAt") } : {}),
+    ...(text("endsAt") ? { endsAt: text("endsAt") } : {}),
+  };
+  const response = await send(BASE, { method: "POST", body: JSON.stringify(body) });
+  if (!response) return { ...UNREACHABLE, values: valuesOf(form) };
+  if (!response.ok) return refused(response, form);
+  const created = (await response.json()) as { id: string };
+  revalidatePath("/games/assetto-corsa");
+  redirect(`/games/assetto-corsa/events/${created.id}`);
+}
+
+export async function joinRaceEventAction(
+  id: string,
+  _: RaceEventActionState,
+  form: FormData,
+): Promise<RaceEventActionState> {
+  const response = await send(`${BASE}/${encodeURIComponent(id)}/entry`, {
+    method: "POST",
+    body: JSON.stringify({ carId: String(form.get("carId") ?? "") }),
+  });
+  if (!response) return UNREACHABLE;
+  if (!response.ok) return refused(response, form);
+  refresh(id);
+  return { ok: true, message: "已報名" };
+}
+
+export async function leaveRaceEventAction(id: string): Promise<RaceEventActionState> {
+  const response = await send(`${BASE}/${encodeURIComponent(id)}/entry`, { method: "DELETE" });
+  if (!response) return UNREACHABLE;
+  if (!response.ok) return refused(response);
+  refresh(id);
+  return { ok: true, message: "已取消報名" };
+}
+
+const STEP_TEXT = {
+  lock: "名單已鎖定",
+  unlock: "已解除鎖定",
+  start: "已送出開服，等待伺服器就緒",
+  abort: "已中止賽事",
+  finish: "已結束計時賽",
+} as const;
+
+export async function manageRaceEventAction(
+  id: string,
+  step: keyof typeof STEP_TEXT,
+  _: RaceEventActionState,
+  form: FormData,
+): Promise<RaceEventActionState> {
+  void form;
+  const response = await send(`${BASE}/${encodeURIComponent(id)}/manage/${step}`, { method: "POST" });
+  if (!response) return UNREACHABLE;
+  if (!response.ok) return refused(response);
+  refresh(id);
+  return { ok: true, message: STEP_TEXT[step] };
+}
+
+export async function extendRaceEventAction(
+  id: string,
+  _: RaceEventActionState,
+  form: FormData,
+): Promise<RaceEventActionState> {
+  const response = await send(`${BASE}/${encodeURIComponent(id)}/manage/ends-at`, {
+    method: "PUT",
+    body: JSON.stringify({ endsAt: String(form.get("endsAt") ?? "") }),
+  });
+  if (!response) return { ...UNREACHABLE, values: valuesOf(form) };
+  if (!response.ok) return refused(response, form);
+  refresh(id);
+  return { ok: true, message: "已延長結束時間" };
+}

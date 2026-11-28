@@ -1,0 +1,227 @@
+import { render, screen, within } from "@testing-library/react";
+import AssettoCorsaPage from "./page";
+import NewRaceEventPage from "./new/page";
+import RaceEventPage from "./events/[id]/page";
+import { fetchMemberProfile, fetchRaceEvent, fetchRaceEventOptions, fetchRaceEvents } from "@/lib/member-session";
+import type { RaceEventDetail, RaceEventSummary } from "@/types/race-event";
+import { lapTime, toTaipeiLocal } from "@/utils/race-event";
+
+const NOT_FOUND = new Error("NEXT_NOT_FOUND");
+jest.mock("next/navigation", () => ({
+  notFound: () => {
+    throw NOT_FOUND;
+  },
+  useRouter: () => ({ refresh: jest.fn() }),
+}));
+jest.mock("@/lib/member-session", () => ({
+  fetchMemberProfile: jest.fn(),
+  fetchRaceEvents: jest.fn(),
+  fetchRaceEvent: jest.fn(),
+  fetchRaceEventOptions: jest.fn(),
+}));
+// The pages bind the actions; each mock keeps a working bind.
+jest.mock("@/app/games/assetto-corsa/actions", () => {
+  const action = () => {
+    const fn = jest.fn().mockResolvedValue({});
+    (fn as unknown as { bind: () => jest.Mock }).bind = () => fn;
+    return fn;
+  };
+  return {
+    createRaceEventAction: action(),
+    joinRaceEventAction: action(),
+    leaveRaceEventAction: action(),
+    manageRaceEventAction: action(),
+    extendRaceEventAction: action(),
+  };
+});
+
+const summary: RaceEventSummary = {
+  id: "e1",
+  code: "R12",
+  title: "週五 GT3",
+  kind: "race",
+  status: "registering",
+  trackName: "Vallelunga Club",
+  serverName: "AC #1",
+  hostName: "阿明",
+  entryCount: 2,
+  startsAt: null,
+  endsAt: null,
+  finishedAt: null,
+  createdAt: "2026-11-20T12:00:00.000Z",
+};
+
+const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
+  ...summary,
+  profileName: "單場短賽",
+  rules: {
+    params: {
+      schemaVersion: 1,
+      trackId: "vl",
+      cars: [],
+      sessions: { practice: null, qualify: { minutes: 15 }, race: { laps: 12, minutes: null }, secondRace: null },
+      assists: { abs: "factory", tc: "factory", stability: false, autoClutch: true, tyreBlankets: true },
+      damagePercent: 50,
+      tyreWearPercent: 100,
+      fuelPercent: 100,
+      grip: "fast",
+      weather: [{ graphics: "3_clear", ambientC: 24 }],
+      timeOfDay: "14:00",
+      timeMultiplier: 1,
+      raceOverTimeSeconds: 120,
+      startRule: "drivethrough",
+      allowedTyresOut: 2,
+      penalties: { kick: false, money: false },
+      points: null,
+    },
+    track: { folder: "ks_vallelunga", layout: "club_circuit", name: "Vallelunga Club" },
+    cars: [{ carId: "mx5", name: "Mazda MX-5 Cup", maxCount: 2, bop: { ballastKg: 15, restrictor: 0 } }],
+  },
+  entries: [
+    { nickname: "阿明", carId: "mx5", carName: "Mazda MX-5 Cup" },
+    { nickname: "小華", carId: "mx5", carName: "Mazda MX-5 Cup" },
+  ],
+  results: [],
+  didNotStart: [],
+  viewer: { entry: null, canManage: false, join: null },
+  ...extra,
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (fetchMemberProfile as jest.Mock).mockResolvedValue(null);
+});
+
+describe("/games/assetto-corsa", () => {
+  it("groups the events and offers 開設賽事 only to hosts", async () => {
+    (fetchRaceEvents as jest.Mock).mockResolvedValue([
+      summary,
+      { ...summary, id: "e2", code: "R11", title: "上週", status: "finished" },
+    ]);
+    const { unmount } = render(await AssettoCorsaPage());
+    expect(screen.getByRole("heading", { name: "報名中" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "最近完賽" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /R12 週五 GT3/ })).toHaveAttribute(
+      "href",
+      "/games/assetto-corsa/events/e1",
+    );
+    expect(screen.queryByRole("link", { name: "開設賽事" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "設定檔" })).not.toBeInTheDocument();
+    unmount();
+
+    (fetchMemberProfile as jest.Mock).mockResolvedValue({ canHostRaceEvents: true, canManageRaceProfiles: true });
+    render(await AssettoCorsaPage());
+    expect(screen.getByRole("link", { name: "開設賽事" })).toHaveAttribute("href", "/games/assetto-corsa/new");
+    expect(screen.getByRole("link", { name: "設定檔" })).toBeInTheDocument();
+  });
+});
+
+describe("/games/assetto-corsa/new", () => {
+  it("explains a missing permission, else shows the form", async () => {
+    (fetchRaceEventOptions as jest.Mock).mockResolvedValue({ status: "denied" });
+    const { unmount } = render(await NewRaceEventPage());
+    expect(screen.getByText(/不能開設賽車賽事/)).toBeInTheDocument();
+    unmount();
+
+    (fetchRaceEventOptions as jest.Mock).mockResolvedValue({
+      status: "ok",
+      data: {
+        profiles: [{ id: "p1", name: "單場短賽", visibility: "shared", trackName: "Spa", timeAttack: false }],
+        servers: [{ id: "ac", name: "AC #1", maxClients: 12 }],
+      },
+    });
+    render(await NewRaceEventPage());
+    expect(screen.getByRole("option", { name: "單場短賽（共用・Spa）" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "AC #1（最多 12 格）" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "開設賽事" })).toBeInTheDocument();
+  });
+});
+
+describe("/games/assetto-corsa/events/[id]", () => {
+  const page = () => RaceEventPage({ params: Promise.resolve({ id: "e1" }) });
+
+  it("shows the rules and entries, and the sign-up form to members while registering", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(detail());
+    (fetchMemberProfile as jest.Mock).mockResolvedValue({ nickname: "小美" });
+    render(await page());
+    expect(screen.getByText("BOP 15 kg・0%")).toBeInTheDocument();
+    expect(screen.getByText("排位 15 分鐘・正賽 12 圈")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Mazda MX-5 Cup（2 / 2）" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "報名" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "加入伺服器" })).not.toBeInTheDocument();
+  });
+
+  it("gives the join details only when the backend sends them", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({
+        status: "running",
+        viewer: {
+          entry: { carId: "mx5" },
+          canManage: false,
+          join: {
+            address: "ac.example.com",
+            httpPort: 8081,
+            password: "Abc123",
+            link: "acmanager://race/online/join?ip=x",
+          },
+        },
+      }),
+    );
+    render(await page());
+    const join = screen.getByRole("region", { name: "加入伺服器" });
+    expect(within(join).getByRole("link", { name: "用 Content Manager 加入" })).toHaveAttribute(
+      "href",
+      "acmanager://race/online/join?ip=x",
+    );
+    expect(within(join).getByText("Abc123")).toBeInTheDocument();
+    expect(within(join).getByText(/handshake failed/)).toBeInTheDocument();
+  });
+
+  it("lists each session's results and who did not start, with no SteamIDs", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({
+        status: "finished",
+        results: [
+          {
+            sessionType: "RACE",
+            index: 1,
+            rows: [
+              { position: 1, name: "小華", carName: "Mazda MX-5 Cup", laps: 12, totalTimeMs: 965432, bestLapMs: 80123 },
+              { position: 2, name: "非會員車手", carName: "Mazda MX-5 Cup", laps: 11, totalTimeMs: 0, bestLapMs: null },
+            ],
+          },
+        ],
+        didNotStart: ["阿明"],
+      }),
+    );
+    render(await page());
+    const table = screen.getByRole("table", { name: "正賽" });
+    expect(within(table).getByText("1:20.123")).toBeInTheDocument();
+    expect(within(table).getByText("16:05.432")).toBeInTheDocument();
+    expect(within(table).getByText("非會員車手")).toBeInTheDocument();
+    expect(screen.getByText("未出賽：阿明")).toBeInTheDocument();
+  });
+
+  it("offers the host's steps by status", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({ status: "locked", viewer: { entry: null, canManage: true, join: null } }),
+    );
+    render(await page());
+    const manage = screen.getByRole("region", { name: "管理" });
+    expect(within(manage).getByRole("button", { name: "開服" })).toBeInTheDocument();
+    expect(within(manage).getByRole("button", { name: "解除鎖定" })).toBeInTheDocument();
+  });
+
+  it("is a real 404 for an unknown event", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(null);
+    await expect(page()).rejects.toBe(NOT_FOUND);
+  });
+});
+
+describe("formatting", () => {
+  it("prints lap times and Taiwan local times", () => {
+    expect(lapTime(83766)).toBe("1:23.766");
+    expect(lapTime(null)).toBe("—");
+    expect(toTaipeiLocal("2026-11-20T13:30:00.000Z")).toBe("2026-11-20T21:30");
+  });
+});

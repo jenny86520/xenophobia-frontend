@@ -11,6 +11,7 @@ import type { NewsSummary } from "@/types/news";
 import type { Quest } from "@/types/quest";
 import type { QueueView } from "@/types/queue";
 import type { ProfileOptions, RaceProfileDetail, RaceProfileSummary } from "@/types/race-profile";
+import type { RaceEventDetail, RaceEventOptions, RaceEventSummary } from "@/types/race-event";
 import type {
   LegalConsentChanges,
   MemberPoints,
@@ -293,4 +294,28 @@ export function fetchRaceProfileOptions(): Promise<ProfileRead<ProfileOptions>> 
 
 export function fetchRaceProfile(id: string): Promise<ProfileRead<RaceProfileDetail>> {
   return readProfiles(`/api/member/race-profiles/${encodeURIComponent(id)}`);
+}
+
+/** Racing events are public; a member's token adds their sign-up, management and join details. */
+async function readEvents<T>(path: string): Promise<T | null> {
+  const token = await memberToken();
+  let response = await memberFetch(path, {}, token);
+  // A refused token is a visitor here, never an error page.
+  if (response.status === 401 && token) response = await memberFetch(path, {}, null);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Backend request failed: GET ${path} -> HTTP ${response.status}`);
+  return (await response.json()) as T;
+}
+
+export async function fetchRaceEvents(): Promise<RaceEventSummary[]> {
+  return (await readEvents<RaceEventSummary[]>("/api/race-events")) ?? [];
+}
+
+export function fetchRaceEvent(id: string): Promise<RaceEventDetail | null> {
+  return readEvents(`/api/race-events/${encodeURIComponent(id)}`);
+}
+
+/** The open form's choices; `denied`/`signed-out` like the profiles. */
+export function fetchRaceEventOptions(): Promise<ProfileRead<RaceEventOptions>> {
+  return readProfiles("/api/race-events/options");
 }

@@ -42,7 +42,7 @@ export default async function NewRaceProfilePage({ searchParams }: { searchParam
   return (
     <main id="main">
       <Section spacing="tight" labelledBy="page-title">
-        <TextLink href="/racing/profiles" className="text-body text-ink-secondary hover:text-ink">
+        <TextLink href="/games/assetto-corsa/profiles" className="text-body text-ink-secondary hover:text-ink">
           <span aria-hidden="true">←</span> 賽車設定檔
         </TextLink>
         <div className="mt-10">
@@ -59,7 +59,9 @@ export default async function NewRaceProfilePage({ searchParams }: { searchParam
               <Link
                 key={item.code || "blank"}
                 href={
-                  item.code ? `/racing/profiles/new?template=${encodeURIComponent(item.code)}` : "/racing/profiles/new"
+                  item.code
+                    ? `/games/assetto-corsa/profiles/new?template=${encodeURIComponent(item.code)}`
+                    : "/games/assetto-corsa/profiles/new"
                 }
                 aria-current={current ? "page" : undefined}
                 title={item.description || undefined}

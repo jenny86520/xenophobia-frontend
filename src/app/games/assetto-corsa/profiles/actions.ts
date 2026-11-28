@@ -53,8 +53,8 @@ export async function createRaceProfileAction(_: ProfileActionState, form: FormD
   if (!response) return { ...UNREACHABLE, values: formValues(form) };
   if (!response.ok) return refused(response, form, sentCars);
   const created = (await response.json()) as { id: string };
-  revalidatePath("/racing/profiles");
-  redirect(`/racing/profiles/${created.id}`);
+  revalidatePath("/games/assetto-corsa/profiles");
+  redirect(`/games/assetto-corsa/profiles/${created.id}`);
 }
 
 export async function updateRaceProfileAction(
@@ -70,8 +70,8 @@ export async function updateRaceProfileAction(
   });
   if (!response) return { ...UNREACHABLE, values: formValues(form) };
   if (!response.ok) return refused(response, form, sentCars);
-  revalidatePath("/racing/profiles");
-  revalidatePath(`/racing/profiles/${id}`);
+  revalidatePath("/games/assetto-corsa/profiles");
+  revalidatePath(`/games/assetto-corsa/profiles/${id}`);
   return { ok: true, message: "已儲存設定檔" };
 }
 
@@ -87,8 +87,8 @@ export async function copyRaceProfileAction(
   if (!response) return { ...UNREACHABLE, values: formValues(form) };
   if (!response.ok) return refused(response, form);
   const copy = (await response.json()) as { id: string };
-  revalidatePath("/racing/profiles");
-  redirect(`/racing/profiles/${copy.id}`);
+  revalidatePath("/games/assetto-corsa/profiles");
+  redirect(`/games/assetto-corsa/profiles/${copy.id}`);
 }
 
 export async function deleteRaceProfileAction(
@@ -100,6 +100,6 @@ export async function deleteRaceProfileAction(
   const response = await send(`${BASE}/${encodeURIComponent(id)}?version=${version}`, { method: "DELETE" });
   if (!response) return UNREACHABLE;
   if (!response.ok) return refused(response, form);
-  revalidatePath("/racing/profiles");
-  redirect("/racing/profiles");
+  revalidatePath("/games/assetto-corsa/profiles");
+  redirect("/games/assetto-corsa/profiles");
 }

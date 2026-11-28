@@ -1,0 +1,73 @@
+import type { ProfileParams } from "./race-profile";
+
+/** Racing events as the backend sends them (spec race-events). The site only shows them. */
+
+export type RaceEventStatus =
+  "registering" | "locked" | "scheduled" | "starting" | "running" | "finished" | "aborted" | "not_held";
+
+export interface RaceEventSummary {
+  id: string;
+  code: string;
+  title: string;
+  kind: "race" | "timed";
+  status: RaceEventStatus;
+  trackName: string;
+  serverName: string;
+  hostName: string;
+  entryCount: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  finishedAt: string | null;
+  createdAt: string;
+}
+
+export interface RaceEventDetail extends RaceEventSummary {
+  profileName: string;
+  rules: {
+    params: ProfileParams;
+    track: { folder: string; layout: string; name: string };
+    cars: {
+      carId: string;
+      name: string;
+      maxCount: number | null;
+      bop: { ballastKg: number; restrictor: number } | null;
+    }[];
+  };
+  entries: { nickname: string; carId: string; carName: string }[];
+  results: {
+    sessionType: "PRACTICE" | "QUALIFY" | "RACE";
+    index: number;
+    rows: {
+      position: number;
+      name: string;
+      carName: string;
+      laps: number;
+      totalTimeMs: number;
+      bestLapMs: number | null;
+    }[];
+  }[];
+  didNotStart: string[];
+  viewer: {
+    entry: { carId: string } | null;
+    canManage: boolean;
+    join: { address: string; httpPort: number; password: string; link: string } | null;
+  };
+}
+
+export interface RaceEventOptions {
+  profiles: {
+    id: string;
+    name: string;
+    visibility: "shared" | "private";
+    trackName: string | null;
+    timeAttack: boolean;
+  }[];
+  servers: { id: string; name: string; maxClients: number }[];
+}
+
+export type RaceEventActionState = {
+  ok?: boolean;
+  message?: string;
+  fields?: Record<string, string>;
+  values?: Record<string, string>;
+};

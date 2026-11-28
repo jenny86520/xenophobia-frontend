@@ -63,7 +63,7 @@ export default async function RaceProfilePage({ params }: { params: Promise<{ id
   return (
     <main id="main">
       <Section spacing="tight" labelledBy="page-title">
-        <TextLink href="/racing/profiles" className="text-body text-ink-secondary hover:text-ink">
+        <TextLink href="/games/assetto-corsa/profiles" className="text-body text-ink-secondary hover:text-ink">
           <span aria-hidden="true">←</span> 賽車設定檔
         </TextLink>
         <div className="mt-10">

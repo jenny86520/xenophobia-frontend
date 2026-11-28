@@ -7,11 +7,21 @@ import type { GamePage } from "@/utils/game-pages";
  * header. Plain links in a <nav> named after the game, with aria-current, like LegendTabs: they
  * work without JavaScript, and the row scrolls sideways on narrow screens instead of wrapping.
  */
-export function GameTabs({ game, current }: { game: GamePage; current: string }) {
+export function GameTabs({
+  game,
+  current,
+  canManageRaceProfiles = false,
+}: {
+  game: GamePage;
+  current: string;
+  /** The backend's answer for the viewer; a tab that requires it is left out otherwise. */
+  canManageRaceProfiles?: boolean;
+}) {
+  const tabs = game.tabs.filter((tab) => !("requires" in tab) || canManageRaceProfiles);
   return (
     <nav aria-label={game.name} lang="en" className="relative mt-10 overflow-x-auto">
       <ul className="flex min-w-max gap-x-8 border-b border-line">
-        {game.tabs.map((tab) => {
+        {tabs.map((tab) => {
           const active = tab.href === current;
           return (
             <li key={tab.href} className="shrink-0">

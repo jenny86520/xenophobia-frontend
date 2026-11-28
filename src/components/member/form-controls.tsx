@@ -6,7 +6,7 @@ export type FormFieldProps = {
   id: string;
   name: string;
   label: string;
-  type?: "text" | "email" | "tel" | "password" | "url" | "date" | "number";
+  type?: "text" | "email" | "tel" | "password" | "url" | "date" | "datetime-local" | "number";
   min?: number;
   max?: number;
   autoComplete?: string;

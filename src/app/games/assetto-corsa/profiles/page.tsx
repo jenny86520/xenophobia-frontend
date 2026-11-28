@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CtaLink } from "@/components/brand/cta-link";
 import { PageHeader } from "@/components/brand/page-header";
+import { GameTabs } from "@/components/games/game-tabs";
+import { GAME_PAGES } from "@/utils/game-pages";
 import { Section } from "@/components/brand/section";
 import { ProfileAccessNote } from "@/components/racing/profile-access";
 import { fetchRaceProfiles } from "@/lib/member-session";
@@ -25,8 +27,9 @@ export default async function RaceProfilesPage() {
           eyebrow="RACING / PROFILES"
           title="賽車設定檔"
           description="一份設定檔描述一場 Assetto Corsa 比賽怎麼跑。共用的是正式規則，有權限的人都能改；私人的只有你看得到。"
-          actions={<CtaLink href="/racing/profiles/new" label="新增設定檔" />}
+          actions={<CtaLink href="/games/assetto-corsa/profiles/new" label="新增設定檔" />}
         />
+        <GameTabs game={GAME_PAGES.ac} current="/games/assetto-corsa/profiles" canManageRaceProfiles />
         {profiles.length === 0 ? (
           <p className="mt-section-tight text-body text-ink-secondary">目前還沒有設定檔。</p>
         ) : (
@@ -38,7 +41,7 @@ export default async function RaceProfilesPage() {
               >
                 <div className="flex flex-col gap-1">
                   <Link
-                    href={`/racing/profiles/${profile.id}`}
+                    href={`/games/assetto-corsa/profiles/${profile.id}`}
                     className="text-lead text-ink underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
                     {profile.name}

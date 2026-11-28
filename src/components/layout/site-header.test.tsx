@@ -44,6 +44,7 @@ describe("SiteHeader", () => {
       ["Shop", "/shop"],
       ["Clips", "/clips"],
       ["Counter-Strike 2", "/matches"],
+      ["Assetto Corsa", "/games/assetto-corsa"],
       ["About", "/about"],
       ["News", "/news"],
       ["Guide", "/guide"],
@@ -61,7 +62,10 @@ describe("SiteHeader", () => {
     const menu = document.getElementById(buttons[0].getAttribute("popovertarget") ?? "");
     expect(menu).toHaveAttribute("popover", "auto");
     const links = within(menu!).getAllByRole("link");
-    expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["Counter-Strike 2", "/matches"]]);
+    expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Counter-Strike 2", "/matches"],
+      ["Assetto Corsa", "/games/assetto-corsa"],
+    ]);
     expect(buttons[0]).not.toHaveAttribute("data-current");
   });
 
