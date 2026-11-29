@@ -3,6 +3,7 @@ import RaceProfilesPage from "./page";
 import NewRaceProfilePage from "./new/page";
 import RaceProfilePage from "./[id]/page";
 import { ProfileForm } from "@/components/racing/profile-form";
+import { ProfileImportSection } from "@/components/racing/profile-import";
 import { fetchRaceProfile, fetchRaceProfileOptions, fetchRaceProfiles } from "@/lib/member-session";
 import type { ProfileDefaults, ProfileOptions, RaceProfileDetail } from "@/types/race-profile";
 import { profileFormValues } from "@/utils/race-profile-form";
@@ -30,6 +31,7 @@ jest.mock("@/app/games/assetto-corsa/profiles/actions", () => {
     updateRaceProfileAction: action(),
     copyRaceProfileAction: action(),
     deleteRaceProfileAction: action(),
+    importRaceProfileAction: action(),
   };
 });
 
@@ -161,6 +163,72 @@ describe("/games/assetto-corsa/profiles/new", () => {
     expect(screen.getByRole("combobox", { name: /賽道/ })).toHaveValue("");
     expect(screen.getByRole("checkbox", { name: /Mazda MX-5 Cup/ })).not.toBeChecked();
     expect(screen.getByRole("combobox", { name: /範圍/ })).toBeInTheDocument();
+  });
+});
+
+describe("ProfileImportSection", () => {
+  const draft = {
+    ...shortRace,
+    trackId: "spa",
+    points: null,
+    cars: [{ carId: "bayro", maxCount: 2, bop: { ballastKg: 225, restrictor: 0 }, skinIds: ["red"] }],
+  };
+
+  it("fills the form with the imported draft and lists the backend's notes", async () => {
+    const importAction = jest.fn().mockResolvedValue({
+      values: profileFormValues(draft, { name: "Yun_GT2023" }),
+      notes: ["練習 185 分鐘超過上限，改為 180 分鐘"],
+      importId: "i1",
+    });
+    render(
+      <ProfileImportSection
+        importAction={importAction}
+        createAction={jest.fn()}
+        options={options}
+        initial={profileFormValues(shortRace)}
+        formKey="blank"
+      />,
+    );
+    expect(screen.getByLabelText("server_cfg.ini")).toBeRequired();
+    expect(screen.getByLabelText("entry_list.ini")).not.toBeRequired();
+    await act(async () => {
+      fireEvent.submit(screen.getByRole("button", { name: "匯入" }).closest("form") as HTMLFormElement);
+    });
+    expect(
+      within(screen.getByRole("list", { name: "匯入說明" })).getByText("練習 185 分鐘超過上限，改為 180 分鐘"),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("名稱")).toHaveValue("Yun_GT2023");
+    expect(screen.getByRole("combobox", { name: /賽道/ })).toHaveValue("spa");
+    expect(screen.getByRole("checkbox", { name: /URD Bayro GT3/ })).toBeChecked();
+    expect(screen.getByLabelText("URD Bayro GT3 台數上限")).toHaveValue(2);
+    const skins = document.querySelectorAll<HTMLInputElement>('input[name^="car.bayro.skin."]');
+    expect([...skins].map((box) => [box.name, box.checked])).toEqual([
+      ["car.bayro.skin.red", true],
+      ["car.bayro.skin.black", false],
+    ]);
+  });
+
+  it("shows a refused file beside its field and keeps the template's form", async () => {
+    const importAction = jest.fn().mockResolvedValue({
+      message: "讀不到 [SERVER] 區段，這不是 server_cfg.ini",
+      fields: { serverCfg: "讀不到 [SERVER] 區段，這不是 server_cfg.ini" },
+    });
+    render(
+      <ProfileImportSection
+        importAction={importAction}
+        createAction={jest.fn()}
+        options={options}
+        initial={profileFormValues(shortRace, { name: "原本" })}
+        formKey="blank"
+      />,
+    );
+    await act(async () => {
+      fireEvent.submit(screen.getByRole("button", { name: "匯入" }).closest("form") as HTMLFormElement);
+    });
+    expect(screen.getByLabelText("server_cfg.ini")).toHaveAccessibleDescription(
+      expect.stringContaining("讀不到 [SERVER] 區段"),
+    );
+    expect(screen.getByLabelText("名稱")).toHaveValue("原本");
   });
 });
 

@@ -96,6 +96,19 @@ export interface RaceProfileDetail extends RaceProfileSummary {
   missing: { track: boolean; carIds: string[] };
 }
 
+/** What importing ini files gives the new profile page (spec race-profiles「新增設定檔頁的匯入」). */
+export type ProfileImportState = {
+  message?: string;
+  /** Keyed serverCfg / entryList. */
+  fields?: Record<string, string>;
+  /** The draft as form values; the form is filled with them. */
+  values?: Record<string, string>;
+  /** What the backend changed, left out or did not import, as sentences. */
+  notes?: string[];
+  /** Changes with every import, so the form is remounted with the new draft. */
+  importId?: string;
+};
+
 export type ProfileActionState = {
   ok?: boolean;
   message?: string;

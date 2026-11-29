@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { clearMemberToken, memberFetch } from "@/lib/member-session";
-import type { ProfileActionState } from "@/types/race-profile";
-import { formFieldErrors, formValues, profilePayload } from "@/utils/race-profile-form";
+import type { ProfileActionState, ProfileImportState } from "@/types/race-profile";
+import { formFieldErrors, formValues, profileFormValues, profilePayload } from "@/utils/race-profile-form";
 
 /**
  * Server Actions for racing profiles (spec race-profiles). They only reshape the form (utils/race-profile-form.ts)
@@ -102,4 +102,55 @@ export async function deleteRaceProfileAction(
   if (!response.ok) return refused(response, form);
   revalidatePath("/games/assetto-corsa/profiles");
   redirect("/games/assetto-corsa/profiles");
+}
+
+/** The backend's own limit on each ini (64 KB), checked first so a wrong file is not sent. */
+const INI_MAX_BYTES = 64 * 1024;
+
+type ImportedDraft = Parameters<typeof profileFormValues>[0] & { name: string; trackId: string | null };
+
+async function iniText(form: FormData, name: string, label: string): Promise<{ text: string | null; error?: string }> {
+  const file = form.get(name);
+  if (!(file instanceof File) || file.size === 0) return { text: null };
+  if (file.size > INI_MAX_BYTES) return { text: null, error: `${label} 最多 64 KB` };
+  return { text: await file.text() };
+}
+
+/**
+ * Reads server_cfg.ini (+ entry_list.ini) from the form and asks the backend for a draft (spec race-profiles「新增設定檔
+ * 頁的匯入」); nothing is saved. The draft comes back as form values for the profile form, with the backend's notes.
+ */
+export async function importRaceProfileAction(_: ProfileImportState, form: FormData): Promise<ProfileImportState> {
+  const serverCfg = await iniText(form, "serverCfg", "server_cfg.ini");
+  const entryList = await iniText(form, "entryList", "entry_list.ini");
+  const fields: Record<string, string> = {};
+  if (serverCfg.error) fields.serverCfg = serverCfg.error;
+  else if (serverCfg.text === null) fields.serverCfg = "請選擇 server_cfg.ini";
+  if (entryList.error) fields.entryList = entryList.error;
+  if (Object.keys(fields).length > 0) return { message: "請檢查選擇的檔案", fields };
+
+  const response = await send(`${BASE}/import`, {
+    method: "POST",
+    body: JSON.stringify({
+      serverCfg: serverCfg.text,
+      ...(entryList.text !== null ? { entryList: entryList.text } : {}),
+    }),
+  });
+  if (!response) return { message: UNREACHABLE.message };
+  if (!response.ok) {
+    if (response.status === 401) {
+      await clearMemberToken();
+      redirect("/member/login");
+    }
+    if (response.status === 428) redirect("/member");
+    const body = (await response.json().catch(() => ({}))) as BackendError;
+    const message = Array.isArray(body.message) ? body.message.join("；") : body.message;
+    return { message: message || "匯入失敗，請稍後再試", fields: body.fields };
+  }
+  const result = (await response.json()) as { draft: ImportedDraft; notes: string[] };
+  return {
+    values: profileFormValues(result.draft, { name: result.draft.name }),
+    notes: result.notes,
+    importId: crypto.randomUUID(),
+  };
 }

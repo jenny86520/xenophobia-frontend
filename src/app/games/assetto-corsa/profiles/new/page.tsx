@@ -4,12 +4,12 @@ import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { ProfileAccessNote } from "@/components/racing/profile-access";
-import { ProfileForm } from "@/components/racing/profile-form";
+import { ProfileImportSection } from "@/components/racing/profile-import";
 import { fetchRaceProfileOptions } from "@/lib/member-session";
 import { cn } from "@/lib/utils";
 import type { ProfileDefaults, ProfileOptions } from "@/types/race-profile";
 import { profileFormValues } from "@/utils/race-profile-form";
-import { createRaceProfileAction } from "../actions";
+import { createRaceProfileAction, importRaceProfileAction } from "../actions";
 
 export const metadata: Metadata = {
   title: "新增賽車設定檔",
@@ -49,7 +49,7 @@ export default async function NewRaceProfilePage({ searchParams }: { searchParam
           <PageHeader
             eyebrow="RACING / PROFILES / NEW"
             title="新增設定檔"
-            description="選一個範本開始，或從空白開始。範本只會預先填好表單，按下儲存才會建立設定檔。"
+            description="選一個範本開始、從空白開始，或從伺服器的 ini 匯入。範本與匯入只會預先填好表單，按下儲存才會建立設定檔。"
           />
         </div>
         <nav aria-label="從範本開始" className="mt-8 flex flex-wrap gap-3">
@@ -77,13 +77,12 @@ export default async function NewRaceProfilePage({ searchParams }: { searchParam
         </nav>
         {template && <p className="mt-3 text-caption text-ink-secondary">{template.description}</p>}
         <div className="mt-section-tight">
-          <ProfileForm
-            key={template?.code ?? "blank"}
-            action={createRaceProfileAction}
+          <ProfileImportSection
+            formKey={template?.code ?? "blank"}
+            importAction={importRaceProfileAction}
+            createAction={createRaceProfileAction}
             options={options}
             initial={initial}
-            submitLabel="建立設定檔"
-            chooseVisibility
           />
         </div>
       </Section>

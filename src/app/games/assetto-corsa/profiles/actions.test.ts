@@ -1,3 +1,4 @@
+/** @jest-environment node */
 const cookieStore = { get: jest.fn(), set: jest.fn(), delete: jest.fn() };
 const mockRedirect = jest.fn((path: string) => {
   throw new Error(`REDIRECT ${path}`);
@@ -15,6 +16,7 @@ import {
   copyRaceProfileAction,
   createRaceProfileAction,
   deleteRaceProfileAction,
+  importRaceProfileAction,
   updateRaceProfileAction,
 } from "./actions";
 
@@ -131,5 +133,66 @@ describe("copy and delete", () => {
     );
     expect(call()[0]).toMatch(/\/api\/member\/race-profiles\/p1\?version=3$/);
     expect(call()[1].method).toBe("DELETE");
+  });
+});
+
+describe("importRaceProfileAction", () => {
+  const files = (serverCfg: string | null, entryList: string | null = null) => {
+    const data = new FormData();
+    if (serverCfg !== null) data.set("serverCfg", new File([serverCfg], "server_cfg.ini"));
+    if (entryList !== null) data.set("entryList", new File([entryList], "entry_list.ini"));
+    return data;
+  };
+  const draft = {
+    name: "Yun_GT2023",
+    trackId: "spa",
+    cars: [{ carId: "bayro", maxCount: 2, bop: { ballastKg: 225, restrictor: 0 }, skinIds: ["red"] }],
+    sessions: { practice: { minutes: 180 }, qualify: null, race: { laps: 4, minutes: null }, secondRace: null },
+    assists: { abs: "factory", tc: "off", stability: false, autoClutch: false, tyreBlankets: false },
+    damagePercent: 100,
+    tyreWearPercent: 500,
+    fuelPercent: 100,
+    grip: "fast",
+    weather: [{ graphics: "3_clear", ambientC: 15 }],
+    timeOfDay: "08:00",
+    timeMultiplier: 1,
+    raceOverTimeSeconds: 600,
+    startRule: "locked",
+    allowedTyresOut: 2,
+    penalties: { kick: false, money: false },
+    points: null,
+  };
+
+  it("sends both files' text and turns the draft into form values with the notes", async () => {
+    respond(201, { draft, bop: [], notes: ["練習 185 分鐘超過上限，改為 180 分鐘"] });
+    const state = await importRaceProfileAction({}, files("[SERVER]\nNAME=Yun_GT2023", "[CAR_0]\nMODEL=x"));
+    expect(call()[0]).toContain("/api/member/race-profiles/import");
+    expect(sentBody()).toEqual({ serverCfg: "[SERVER]\nNAME=Yun_GT2023", entryList: "[CAR_0]\nMODEL=x" });
+    expect(state.notes).toEqual(["練習 185 分鐘超過上限，改為 180 分鐘"]);
+    expect(state.values).toMatchObject({
+      name: "Yun_GT2023",
+      trackId: "spa",
+      "car.bayro.selected": "on",
+      "car.bayro.maxCount": "2",
+      "car.bayro.ballastKg": "225",
+      "car.bayro.skin.red": "on",
+      "practice.minutes": "180",
+    });
+    expect(state.importId).toBeTruthy();
+  });
+
+  it("needs server_cfg.ini, refuses files over 64 KB and sends nothing", async () => {
+    respond(201, {});
+    expect((await importRaceProfileAction({}, files(null))).fields).toEqual({ serverCfg: "請選擇 server_cfg.ini" });
+    const big = await importRaceProfileAction({}, files("x".repeat(64 * 1024 + 1)));
+    expect(big.fields?.serverCfg).toBe("server_cfg.ini 最多 64 KB");
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("shows the backend's file errors, signs in again on 401", async () => {
+    respond(400, { message: ["讀不到 [SERVER] 區段"], fields: { serverCfg: "讀不到 [SERVER] 區段" } });
+    expect((await importRaceProfileAction({}, files("nope"))).fields).toEqual({ serverCfg: "讀不到 [SERVER] 區段" });
+    respond(401);
+    await expect(importRaceProfileAction({}, files("[SERVER]"))).rejects.toThrow("REDIRECT /member/login");
   });
 });
