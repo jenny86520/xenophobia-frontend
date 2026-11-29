@@ -2100,8 +2100,14 @@
   .skin-option:has(input:checked) .skin-option-picture {
     display: block;
   }
+  /* A long skin name (folder-style, no spaces) wraps anywhere inside the card instead of running past it. */
+  .skin-option {
+    max-width: 100%;
+    min-width: 0;
+  }
   .skin-option-label {
     display: inline-flex;
+    max-width: 100%;
     min-height: 2.75rem;
     cursor: pointer;
     align-items: center;
@@ -2128,7 +2134,12 @@
     outline: 3px solid color-mix(in oklch, var(--color-ring) 50%, transparent);
     outline-offset: 2px;
   }
+  .skin-option-label > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .skin-option-thumb {
+    flex-shrink: 0;
     aspect-ratio: 16 / 9;
     width: 4rem;
     border-radius: 2px;
