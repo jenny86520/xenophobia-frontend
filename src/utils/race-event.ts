@@ -32,9 +32,12 @@ export function lapTime(ms: number | null): string {
   return `${minutes}:${String(seconds).padStart(2, "0")}.${String(millis).padStart(3, "0")}`;
 }
 
-/** Whether the page should keep refreshing itself (the server is on its way or running). */
-export function isLive(status: RaceEventStatus): boolean {
-  return status === "starting" || status === "running";
+/**
+ * Whether the event page keeps refreshing itself: until the event is over, since a host or an admin may lock the
+ * roster, start the server or end it from another page, and drivers should see that without reloading.
+ */
+export function keepsRefreshing(status: RaceEventStatus): boolean {
+  return status !== "finished" && status !== "aborted" && status !== "not_held";
 }
 
 /** An instant as a datetime-local value in Taiwan time ("2026-11-20T21:30"). */

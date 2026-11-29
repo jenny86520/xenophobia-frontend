@@ -24,7 +24,7 @@ import {
   entryChoiceOf,
   entryChoices,
   skinCell,
-  isLive,
+  keepsRefreshing,
   lapTime,
   REAPPLY_STATUSES,
   eventPhase,
@@ -419,7 +419,7 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
 
   return (
     <main id="main">
-      <MatchAutoRefresh active={isLive(event.status)} />
+      <MatchAutoRefresh active={keepsRefreshing(event.status)} />
       <Section spacing="tight" labelledBy="page-title">
         <TextLink href="/games/assetto-corsa" className="text-body text-ink-secondary hover:text-ink">
           <span aria-hidden="true">←</span> Assetto Corsa 賽事

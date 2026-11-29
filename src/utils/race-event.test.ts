@@ -3,6 +3,7 @@ import {
   entryChoiceOf,
   entryChoices,
   eventPhase,
+  keepsRefreshing,
   nextStepText,
   orderSessions,
   parseEntryChoice,
@@ -55,6 +56,15 @@ describe("ruleGroups", () => {
   it("says when nothing is scored", () => {
     const value = ruleGroups({ ...rules, params: { ...rules.params, points: null } }, "x")[3].rows[0].value;
     expect(value).toBe("不計分");
+  });
+});
+
+describe("keepsRefreshing", () => {
+  it("refreshes until the event is over, so a lock or a start from elsewhere shows up", () => {
+    for (const status of ["registering", "locked", "scheduled", "starting", "running"] as const) {
+      expect(keepsRefreshing(status)).toBe(true);
+    }
+    for (const status of ["finished", "aborted", "not_held"] as const) expect(keepsRefreshing(status)).toBe(false);
   });
 });
 
