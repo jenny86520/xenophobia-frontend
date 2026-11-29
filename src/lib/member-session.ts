@@ -9,7 +9,7 @@ import type { IceAlbumPage, IceCreamHistory, MemberIceCreams } from "@/types/ice
 import type { MemberMatches } from "@/types/match";
 import type { NewsSummary } from "@/types/news";
 import type { Quest } from "@/types/quest";
-import type { QueueView } from "@/types/queue";
+import type { QueueStatus, QueueView } from "@/types/queue";
 import type { ProfileOptions, RaceProfileDetail, RaceProfileSummary } from "@/types/race-profile";
 import type { RaceEventDetail, RaceEventOptions, RaceEventSummary } from "@/types/race-event";
 import type { MemberRaceLaps } from "@/types/race-leaderboard";
@@ -230,6 +230,23 @@ export const fetchMemberFriends = cache(async (): Promise<FriendsOverview | null
     const response = await memberFetch("/api/member/friends", {}, token);
     if (!response.ok) return null;
     return (await response.json()) as FriendsOverview;
+  } catch {
+    return null;
+  }
+});
+
+/**
+ * The member's queue state for the floating notice. The root layout reads it on every page, so it
+ * never throws: no session, a refused token, an older backend without the route (404) or any
+ * failure is null, and the notice is left out. Cached per request.
+ */
+export const fetchMemberQueueStatus = cache(async (): Promise<QueueStatus | null> => {
+  try {
+    const token = await memberToken();
+    if (!token) return null;
+    const response = await memberFetch("/api/member/queue/status", {}, token);
+    if (!response.ok) return null;
+    return (await response.json()) as QueueStatus;
   } catch {
     return null;
   }

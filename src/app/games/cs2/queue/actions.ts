@@ -12,7 +12,6 @@ import type { MatchActionState } from "@/types/match";
 
 type BackendError = { message?: string | string[]; fields?: Record<string, string> };
 
-const QUEUE_PATH = "/games/cs2/queue";
 const UNREACHABLE: MatchActionState = { ok: false, message: "目前無法連線，請稍後再試" };
 
 async function send(path: string, init: RequestInit, success: string): Promise<MatchActionState> {
@@ -33,7 +32,8 @@ async function send(path: string, init: RequestInit, success: string): Promise<M
     const message = Array.isArray(body.message) ? body.message.join("；") : body.message;
     return { ok: false, message: message || "操作失敗，請稍後再試", fields: body.fields };
   }
-  revalidatePath(QUEUE_PATH);
+  // The whole layout: the floating queue notice on every page follows the new state at once.
+  revalidatePath("/", "layout");
   return { ok: true, message: success };
 }
 

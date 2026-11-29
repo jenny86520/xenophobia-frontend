@@ -945,6 +945,50 @@ describe("/matches/[id] on the game server", () => {
     ...extra,
   });
 
+  it("shows the manager each step of the start, the final map and joining included", async () => {
+    const starting: MatchDetail = {
+      ...teamed({ ...base, status: "server_ready" }),
+      server: {
+        serverName: "CS2 #1",
+        scoreA: null,
+        scoreB: null,
+        winner: null,
+        resultSource: null,
+        liveAt: null,
+        completedAt: null,
+        joinable: true,
+      },
+    };
+    (fetchViewerMatch as jest.Mock).mockResolvedValue(viewer({ canManage: true }, starting));
+    (fetchManagedMatch as jest.Mock).mockResolvedValue(
+      managedOf(starting, {
+        serverSession: {
+          status: "loaded",
+          serverId: "srv1",
+          serverName: "CS2 #1",
+          startedBy: "阿凱",
+          createdAt: "2026-11-05T12:00:00.000Z",
+          deadlineAt: "2026-11-05T12:10:00.000Z",
+          scriptRunAt: null,
+          mapLoadSentAt: "2026-11-05T12:00:03.000Z",
+          passwordSetAt: "2026-11-05T12:00:21.000Z",
+          rconSentAt: "2026-11-05T12:00:21.000Z",
+          configFetchedAt: "2026-11-05T12:00:22.000Z",
+          joinableAt: "2026-11-05T12:00:25.000Z",
+          liveAt: null,
+          endedAt: null,
+          error: null,
+        },
+      }),
+    );
+    (fetchMatchServers as jest.Mock).mockResolvedValue([]);
+    await renderMatch();
+    const room = screen.getByRole("region", { name: "比賽室" });
+    expect(within(room).getByText("已請伺服器載入比賽地圖")).toBeInTheDocument();
+    expect(within(room).getByText("伺服器已換到比賽地圖，連線密碼已設定")).toBeInTheDocument();
+    expect(within(room).getByText("伺服器可以加入了")).toBeInTheDocument();
+  });
+
   it("offers the free scrim servers and shows why the last start failed", async () => {
     (fetchViewerMatch as jest.Mock).mockResolvedValue(viewer({ canManage: true }, decided));
     (fetchManagedMatch as jest.Mock).mockResolvedValue(

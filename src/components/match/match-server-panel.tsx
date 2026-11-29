@@ -15,6 +15,15 @@ const STATUS_TEXT: Partial<Record<MatchStatus, string>> = {
   completed: "比賽已結束。",
 };
 
+/** server_ready before the backend saw the server answer on the final map: no way in yet. */
+export const LOADING_TEXT = "伺服器正在載入比賽，馬上就能加入。";
+
+/** The status line; an older backend sends no `joinable`, taken as joinable. */
+function statusText(status: MatchStatus, server: MatchServer): string | undefined {
+  if (status === "server_ready" && server.joinable === false) return LOADING_TEXT;
+  return STATUS_TEXT[status];
+}
+
 function Score({
   server,
   completed,
@@ -125,12 +134,13 @@ export function MatchServerPanel({
   demoHref?: string | null;
 }) {
   const completed = status === "completed";
+  const text = statusText(status, server);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        {STATUS_TEXT[status] && (
+        {text && (
           <p role="status" className="text-body text-ink">
-            {STATUS_TEXT[status]}
+            {text}
           </p>
         )}
         {server.serverName && <MetaLabel>{`伺服器：${server.serverName}`}</MetaLabel>}

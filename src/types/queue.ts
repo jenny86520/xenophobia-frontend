@@ -34,3 +34,10 @@ export type QueueView = {
 };
 
 export type PublicQueue = { enabled: boolean; players: number };
+
+/** /api/member/queue/status: only what the floating notice shows (spec scrim-matchmaking 排隊狀態查詢). */
+export type QueueStatus =
+  | { state: "idle" }
+  | { state: "queued"; queuedAt: string; waitingForServer: boolean }
+  | { state: "pop"; expiresAt: string; accepted: boolean }
+  | { state: "match"; match: { id: string; title: string } };

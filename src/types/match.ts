@@ -67,6 +67,8 @@ export type MatchServer = {
   /** demo: an admin applied a demo uploaded by hand (shown as 「依 demo」). */
   /** closed: marked completed without a score (no scores, no winner; shown as 「未記錄比分」). */
   resultSource: "server" | "manual" | "demo" | "closed" | null;
+  /** The server holds the config and answers on the final map; missing from older backends (taken as true). */
+  joinable?: boolean;
   liveAt: string | null;
   completedAt: string | null;
 };
@@ -122,6 +124,10 @@ export type MatchServerSession = {
   scriptRunAt: string | null;
   rconSentAt: string | null;
   configFetchedAt: string | null;
+  /** The final map was asked for, the map step was over (password set), the server could be joined; missing from older backends. */
+  mapLoadSentAt?: string | null;
+  passwordSetAt?: string | null;
+  joinableAt?: string | null;
   liveAt: string | null;
   endedAt: string | null;
   error: string | null;

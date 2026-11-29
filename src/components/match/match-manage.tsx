@@ -166,8 +166,11 @@ function SessionSteps({ session }: { session: MatchServerSession }) {
       text: `${session.startedBy} 開打（${session.serverName ?? "伺服器"}）`,
     },
     { at: session.scriptRunAt, text: "伺服器沒有回應，已執行啟動腳本" },
+    { at: session.mapLoadSentAt ?? null, text: "已請伺服器載入比賽地圖" },
+    { at: session.passwordSetAt ?? null, text: "伺服器已換到比賽地圖，連線密碼已設定" },
     { at: session.rconSentAt, text: "已送出載入比賽的指令" },
     { at: session.configFetchedAt, text: "伺服器已拿到比賽設定" },
+    { at: session.joinableAt ?? null, text: "伺服器可以加入了" },
     { at: session.liveAt, text: "正式開打" },
   ].filter((step): step is { at: string; text: string } => step.at !== null);
   return (

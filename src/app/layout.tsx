@@ -5,7 +5,13 @@ import { BackToTop } from "@/components/layout/back-to-top";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { FriendsSidebar } from "@/components/friends/friends-sidebar";
-import { fetchMemberFriends, fetchMemberNewsSummary, fetchMemberPendingSummary } from "@/lib/member-session";
+import {
+  fetchMemberFriends,
+  fetchMemberNewsSummary,
+  fetchMemberPendingSummary,
+  fetchMemberQueueStatus,
+} from "@/lib/member-session";
+import { QueueIndicator } from "@/components/queue/queue-indicator";
 import { NewsReminder } from "@/components/news/news-reminder";
 import { fetchAboutContent, fetchLegalDocument } from "@/lib/public-content-client";
 // Read on the server only (this layout is a Server Component), so package.json never reaches the client bundle.
@@ -49,7 +55,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Header and footer must not take the whole site down with the backend; pages that
   // need this data fetch it themselves (React.cache de-duplicates) and surface errors.
-  const [about, privacy, terms, pending, news, friends] = await Promise.all([
+  const [about, privacy, terms, pending, news, friends, queue] = await Promise.all([
     fetchAboutContent().catch(() => null),
     // The footer's legal dialogs say "cannot load" on failure instead of breaking the page.
     fetchLegalDocument("privacy").catch(() => null),
@@ -60,6 +66,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     fetchMemberNewsSummary(),
     // The friends sidebar; null (no sidebar) when signed out, for Steam guests or on failure.
     fetchMemberFriends(),
+    // The floating queue notice; null (no notice) when signed out, for Steam guests or on failure.
+    fetchMemberQueueStatus(),
   ]);
   const profile = about?.teamProfile;
   const brandName = profile?.name || "XenoPhobiA";
@@ -92,6 +100,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <LegalDialog kind="privacy" document={privacy} />
         <LegalDialog kind="terms" document={terms} />
         {friends && <FriendsSidebar overview={friends} pending={pending.friends} />}
+        {queue && <QueueIndicator initial={queue} />}
         <BackToTop />
       </body>
     </html>

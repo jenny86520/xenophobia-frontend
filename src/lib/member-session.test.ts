@@ -13,6 +13,7 @@ import {
   fetchMemberLegalChanges,
   fetchMemberProfile,
   fetchMemberQueue,
+  fetchMemberQueueStatus,
   fetchMemberVideoSubmissions,
   memberCookieOptions,
   memberFetch,
@@ -104,6 +105,29 @@ describe("fetchMemberProfile", () => {
     cookieStore.get.mockReturnValue({ value: "jwt" });
     respond(500);
     await expect(fetchMemberProfile()).rejects.toThrow("HTTP 500");
+  });
+});
+
+describe("fetchMemberQueueStatus", () => {
+  it("returns the state with the member's token", async () => {
+    cookieStore.get.mockReturnValue({ value: "jwt" });
+    respond(200, { state: "idle" });
+    await expect(fetchMemberQueueStatus()).resolves.toEqual({ state: "idle" });
+    const [url] = (global.fetch as jest.Mock).mock.calls[0] as [string];
+    expect(url).toMatch(/\/api\/member\/queue\/status$/);
+  });
+
+  it("is null signed out (no call), on a refused token, an older backend (404) or a failure", async () => {
+    respond(200, { state: "idle" });
+    await expect(fetchMemberQueueStatus()).resolves.toBeNull();
+    expect(global.fetch).not.toHaveBeenCalled();
+    cookieStore.get.mockReturnValue({ value: "jwt" });
+    for (const status of [401, 404, 500]) {
+      respond(status);
+      await expect(fetchMemberQueueStatus()).resolves.toBeNull();
+    }
+    global.fetch = jest.fn().mockRejectedValue(new Error("down")) as unknown as typeof fetch;
+    await expect(fetchMemberQueueStatus()).resolves.toBeNull();
   });
 });
 
