@@ -6,7 +6,8 @@ import { GameTabs } from "@/components/games/game-tabs";
 import { GAME_PAGES } from "@/utils/game-pages";
 import { Section } from "@/components/brand/section";
 import { ProfileAccessNote } from "@/components/racing/profile-access";
-import { fetchRaceProfiles } from "@/lib/member-session";
+import { PrivateQuotaLine } from "@/components/racing/private-quota";
+import { fetchRaceProfileOptions, fetchRaceProfiles } from "@/lib/member-session";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 
 export const metadata: Metadata = {
@@ -16,9 +17,10 @@ export const metadata: Metadata = {
 
 /** The racing profiles a member with race.manage may see: shared ones and their own private ones. */
 export default async function RaceProfilesPage() {
-  const read = await fetchRaceProfiles();
+  const [read, optionsRead] = await Promise.all([fetchRaceProfiles(), fetchRaceProfileOptions()]);
   if (read.status === "signed-out" || read.status === "denied") return <ProfileAccessNote reason={read.status} />;
   const profiles = read.status === "ok" ? read.data : [];
+  const quota = optionsRead.status === "ok" ? optionsRead.data.privateQuota : undefined;
 
   return (
     <main id="main">
@@ -26,10 +28,13 @@ export default async function RaceProfilesPage() {
         <PageHeader
           eyebrow="RACING / PROFILES"
           title="賽車設定檔"
-          description="一份設定檔描述一場 Assetto Corsa 比賽怎麼跑。共用的是正式規則，有權限的人都能改；私人的只有你看得到。"
+          description="一份設定檔描述一場 Assetto Corsa 比賽怎麼跑。共用的是正式規則，由管理員開放權限的人修改，其他人可以複製成自己的；私人的只有你看得到。"
           actions={<CtaLink href="/games/assetto-corsa/profiles/new" label="新增設定檔" />}
         />
         <GameTabs game={GAME_PAGES.ac} current="/games/assetto-corsa/profiles" canManageRaceProfiles />
+        <div className="mt-6">
+          <PrivateQuotaLine quota={quota} />
+        </div>
         {profiles.length === 0 ? (
           <p className="mt-section-tight text-body text-ink-secondary">目前還沒有設定檔。</p>
         ) : (

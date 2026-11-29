@@ -99,6 +99,7 @@ const detail: RaceProfileDetail = {
   updatedBy: "阿明",
   mine: false,
   canDelete: false,
+  canEdit: true,
   createdBy: "阿明",
   params: {
     schemaVersion: 1,
@@ -131,7 +132,16 @@ const detail: RaceProfileDetail = {
     },
   ],
   missing: { track: false, carIds: [] },
+  labels: { abs: "依車種原廠", tc: "依車種原廠", grip: "Fast", startRule: "進站通過", weathers: ["晴朗"] },
 };
+
+/** What the backend offers a member with race.manage only: private profiles, here all five used. */
+const privateOnly: ProfileOptions = {
+  ...options,
+  visibilities: [{ code: "private", label: "私人" }],
+  privateQuota: { used: 5, limit: 5 },
+};
+const FULL_NOTE = "私人設定檔已達 5 份上限，請先刪除不用的；常用的設定檔可以聯絡管理員加成共用設定檔。";
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -152,9 +162,38 @@ describe("/games/assetto-corsa/profiles", () => {
     expect(screen.getByRole("link", { name: "週末短賽" })).toHaveAttribute("href", "/games/assetto-corsa/profiles/p1");
     expect(screen.getByText("共用・Spa・2 台車・排位・正賽")).toBeInTheDocument();
   });
+
+  it("shows how many private profiles the member has of the limit", async () => {
+    (fetchRaceProfiles as jest.Mock).mockResolvedValue({ status: "ok", data: [] });
+    (fetchRaceProfileOptions as jest.Mock).mockResolvedValue({
+      status: "ok",
+      data: { ...privateOnly, privateQuota: { used: 2, limit: 5 } },
+    });
+    render(await RaceProfilesPage());
+    expect(screen.getByText("私人設定檔 2 / 5")).toBeInTheDocument();
+  });
 });
 
 describe("/games/assetto-corsa/profiles/new", () => {
+  it("offers only private profiles without the shared permission, and says when they are all used", async () => {
+    (fetchRaceProfileOptions as jest.Mock).mockResolvedValue({ status: "ok", data: privateOnly });
+    const { container } = render(await NewRaceProfilePage({ searchParams: Promise.resolve({}) }));
+    expect(screen.queryByRole("combobox", { name: /範圍/ })).toBeNull();
+    expect(screen.getByText("範圍：私人")).toBeInTheDocument();
+    expect(container.querySelector('input[type="hidden"][name="visibility"]')).toHaveValue("private");
+    expect(screen.getByRole("note")).toHaveTextContent(FULL_NOTE);
+  });
+
+  it("says nothing about the limit while there is room", async () => {
+    (fetchRaceProfileOptions as jest.Mock).mockResolvedValue({
+      status: "ok",
+      data: { ...options, privateQuota: { used: 4, limit: 5 } },
+    });
+    render(await NewRaceProfilePage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole("combobox", { name: /範圍/ })).toBeInTheDocument();
+    expect(screen.queryByText(FULL_NOTE)).toBeNull();
+  });
+
   it("fills the form from a template, track and cars still empty", async () => {
     render(await NewRaceProfilePage({ searchParams: Promise.resolve({ template: "ac.short-race" }) }));
     expect(screen.getByRole("link", { name: "單場短賽" })).toHaveAttribute("aria-current", "page");
@@ -309,6 +348,25 @@ describe("/games/assetto-corsa/profiles/[id]", () => {
     });
     render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));
     expect(screen.getByRole("alert")).toHaveTextContent("有 1 台已刪除的車種不在車種清單，儲存時會從設定檔移除。");
+  });
+
+  it("shows a shared profile read only, with copying to private, when the backend says it cannot be edited", async () => {
+    (fetchRaceProfile as jest.Mock).mockResolvedValue({ status: "ok", data: { ...detail, canEdit: false } });
+    (fetchRaceProfileOptions as jest.Mock).mockResolvedValue({ status: "ok", data: privateOnly });
+    render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));
+    expect(screen.queryByRole("region", { name: "編輯" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "儲存設定檔" })).toBeNull();
+    const rules = screen.getByRole("region", { name: "規則" });
+    expect(rules).toHaveTextContent("修改共用設定檔需要管理員開放權限，可以先複製成私人設定檔。");
+    expect(within(rules).getByText("Spa")).toBeInTheDocument();
+    expect(within(rules).getByText("晴朗 24°C")).toBeInTheDocument();
+    // The real BOP stays.
+    expect(within(screen.getByRole("region", { name: "實際的 BOP" })).getByText("沒有 BOP")).toBeInTheDocument();
+    const copy = screen.getByRole("region", { name: "複製" });
+    const scope = within(copy).getByRole("combobox", { name: /範圍/ });
+    expect(within(scope).queryByRole("option", { name: "共用" })).toBeNull();
+    expect(within(scope).getByRole("option", { name: "私人" })).toBeInTheDocument();
+    expect(within(copy).getByRole("note")).toHaveTextContent(FULL_NOTE);
   });
 
   it("is a real 404 for someone else's private profile", async () => {

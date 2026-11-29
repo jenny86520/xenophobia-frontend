@@ -34,6 +34,8 @@ export type MemberProfile = {
   canCreateMatch: boolean;
   /** The role may manage racing profiles and that is not paused (spec race-profiles). */
   canManageRaceProfiles: boolean;
+  /** Also may edit shared racing profiles (race.manage.shared), not paused (spec race-profiles). */
+  canEditSharedRaceProfiles?: boolean;
   /** The role may host racing events and that is not paused (spec race-events). */
   canHostRaceEvents: boolean;
   /** The title the member has equipped; null or missing when none. */

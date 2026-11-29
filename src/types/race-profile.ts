@@ -52,8 +52,11 @@ export interface ProfileOptions {
   gripPresets: Choice[];
   weathers: Choice[];
   startRules: Choice[];
+  /** The scopes this member may create: only private without race.manage.shared (the backend's choice). */
   visibilities: Choice[];
   limits: Record<string, number | string>;
+  /** The member's private profiles of the limit (member options only; spec race-profiles「共用與私人」). */
+  privateQuota?: { used: number; limit: number };
 }
 
 export interface ProfileSkinOption {
@@ -77,6 +80,8 @@ export interface RaceProfileSummary {
   mine: boolean;
   /** The backend's answer: members delete only their private profiles, shared ones only from the admin. */
   canDelete: boolean;
+  /** The backend's answer: the viewer may save this profile (shared ones need race.manage.shared). */
+  canEdit: boolean;
 }
 
 export type BopSource = "profile" | "track" | "general" | "none";
@@ -96,6 +101,8 @@ export interface RaceProfileDetail extends RaceProfileSummary {
     skins: { id: string; folder: string; name: string }[];
   }[];
   missing: { track: boolean; carIds: string[] };
+  /** The chosen options' Chinese names, from the backend (one per weather). */
+  labels: { abs: string; tc: string; grip: string; startRule: string; weathers: string[] };
 }
 
 /** What importing ini files gives the new profile page (spec race-profiles「新增設定檔頁的匯入」). */

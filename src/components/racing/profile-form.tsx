@@ -3,7 +3,7 @@
 import { Fragment, useActionState, type ReactNode } from "react";
 import { CheckboxField, FormField, FormMessage, SelectField, SubmitButton } from "@/components/member/form-controls";
 import { cn } from "@/lib/utils";
-import type { ProfileActionState, ProfileOptions } from "@/types/race-profile";
+import type { Choice, ProfileActionState, ProfileOptions } from "@/types/race-profile";
 import type { ProfileFormValues } from "@/utils/race-profile-form";
 
 export type ProfileFormAction = (state: ProfileActionState, form: FormData) => Promise<ProfileActionState>;
@@ -51,7 +51,7 @@ export function ProfileForm({ action, options, initial, submitLabel, version, ch
           defaultValue={text("name")}
           error={errors.name}
         />
-        {chooseVisibility ? (
+        {chooseVisibility && options.visibilities.length > 1 ? (
           <SelectField
             id="profile-visibility"
             name="visibility"
@@ -62,6 +62,8 @@ export function ProfileForm({ action, options, initial, submitLabel, version, ch
             defaultValue={text("visibility")}
             error={errors.visibility}
           />
+        ) : chooseVisibility ? (
+          <OnlyScope scope={options.visibilities[0]} error={errors.visibility} />
         ) : (
           <input type="hidden" name="visibility" value={text("visibility")} />
         )}
@@ -589,6 +591,18 @@ function CellNumber({
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+/** The backend offers one scope only (private, without race.manage.shared): sent as it is and said in words. */
+function OnlyScope({ scope, error }: { scope: Choice | undefined; error?: string }) {
+  if (!scope) return null;
+  return (
+    <div className="flex flex-col gap-1" data-only-scope>
+      <input type="hidden" name="visibility" value={scope.code} />
+      <p className="text-body text-ink-secondary">範圍：{scope.label}</p>
+      {error && <p className="text-caption text-destructive">{error}</p>}
     </div>
   );
 }

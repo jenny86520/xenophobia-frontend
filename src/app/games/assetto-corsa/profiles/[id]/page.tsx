@@ -5,7 +5,9 @@ import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { ProfileAccessNote } from "@/components/racing/profile-access";
+import { PrivateQuotaFullNote } from "@/components/racing/private-quota";
 import { ProfileForm } from "@/components/racing/profile-form";
+import { RuleGroupList } from "@/components/racing/rule-tables";
 import { CopyProfileForm, DeleteProfileForm } from "@/components/racing/profile-side-forms";
 import { fetchRaceProfile, fetchRaceProfileOptions } from "@/lib/member-session";
 import type { BopSource, RaceProfileDetail } from "@/types/race-profile";
@@ -54,7 +56,7 @@ function EffectiveBop({ profile }: { profile: RaceProfileDetail }) {
   );
 }
 
-/** One racing profile: its real BOP, then the edit form, copy and delete. */
+/** One racing profile: its real BOP, then the edit form (or the rules read only, per the backend's canEdit), copy and delete. */
 export default async function RaceProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [read, optionsRead] = await Promise.all([fetchRaceProfile(id), fetchRaceProfileOptions()]);
@@ -102,27 +104,59 @@ export default async function RaceProfilePage({ params }: { params: Promise<{ id
           </div>
         </section>
 
-        <section aria-labelledby="profile-edit" className="mt-section-tight">
-          <Heading level={2} id="profile-edit">
-            編輯
-          </Heading>
-          <div className="mt-6">
-            <ProfileForm
-              key={profile.version}
-              action={updateRaceProfileAction.bind(null, profile.id)}
-              options={options}
-              initial={profileFormValues(profile.params, { name: profile.name, visibility: profile.visibility })}
-              version={profile.version}
-              submitLabel="儲存設定檔"
-            />
-          </div>
-        </section>
+        {profile.canEdit ? (
+          <section aria-labelledby="profile-edit" className="mt-section-tight">
+            <Heading level={2} id="profile-edit">
+              編輯
+            </Heading>
+            <div className="mt-6">
+              <ProfileForm
+                key={profile.version}
+                action={updateRaceProfileAction.bind(null, profile.id)}
+                options={options}
+                initial={profileFormValues(profile.params, { name: profile.name, visibility: profile.visibility })}
+                version={profile.version}
+                submitLabel="儲存設定檔"
+              />
+            </div>
+          </section>
+        ) : (
+          <section aria-labelledby="profile-rules" className="mt-section-tight">
+            <Heading level={2} id="profile-rules">
+              規則
+            </Heading>
+            <p role="note" className="mt-2 text-caption text-ink-secondary">
+              修改共用設定檔需要管理員開放權限，可以先複製成私人設定檔。
+            </p>
+            <div className="mt-6">
+              <RuleGroupList
+                rules={{
+                  params: profile.params,
+                  track: {
+                    folder: profile.track.folder ?? "",
+                    layout: profile.track.layout ?? "",
+                    name: profile.track.name ?? "賽道已不在清單",
+                  },
+                  cars: [],
+                  labels: profile.labels,
+                }}
+                profileName={profile.name}
+                headingLevel="h3"
+                idPrefix="profile-rules"
+                className="md:grid-cols-2 xl:grid-cols-4"
+              />
+            </div>
+          </section>
+        )}
 
         <section aria-labelledby="profile-copy" className="mt-section-tight max-w-xl">
           <Heading level={2} id="profile-copy">
             複製
           </Heading>
           <p className="mt-2 text-caption text-ink-secondary">複製一份同樣的規則；要換共用或私人，也是用複製。</p>
+          <div className="mt-4 empty:hidden">
+            <PrivateQuotaFullNote quota={options.privateQuota} />
+          </div>
           <div className="mt-6">
             <CopyProfileForm
               action={copyRaceProfileAction.bind(null, profile.id)}

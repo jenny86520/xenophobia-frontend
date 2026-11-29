@@ -98,6 +98,22 @@ describe("createRaceProfileAction", () => {
   });
 });
 
+describe("refusals from the permission and the private limit", () => {
+  it("shows the 409 limit message on the form and keeps what was typed", async () => {
+    const message = "私人設定檔最多 5 份，請先刪除不用的；常用的設定檔可以聯絡管理員加成共用設定檔";
+    respond(409, { message });
+    const result = await createRaceProfileAction({}, filled({ visibility: "private" }));
+    expect(result).toMatchObject({ ok: false, message, values: { name: "週末短賽", visibility: "private" } });
+  });
+
+  it("shows the 403 for a shared profile the role may not change", async () => {
+    respond(403, { message: "目前的角色不能修改共用賽車設定檔" });
+    const result = await updateRaceProfileAction("p1", {}, filled({ version: "4" }));
+    expect(result).toMatchObject({ ok: false, message: "目前的角色不能修改共用賽車設定檔" });
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});
+
 describe("updateRaceProfileAction", () => {
   it("sends the version read and shows the backend's 409 message", async () => {
     respond(409, { message: "設定檔已被其他人修改，請重新整理" });

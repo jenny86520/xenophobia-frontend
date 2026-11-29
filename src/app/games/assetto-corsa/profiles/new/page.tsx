@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { ProfileAccessNote } from "@/components/racing/profile-access";
+import { PrivateQuotaFullNote } from "@/components/racing/private-quota";
 import { ProfileImportSection } from "@/components/racing/profile-import";
 import { fetchRaceProfileOptions } from "@/lib/member-session";
 import { cn } from "@/lib/utils";
@@ -76,6 +77,9 @@ export default async function NewRaceProfilePage({ searchParams }: { searchParam
           })}
         </nav>
         {template && <p className="mt-3 text-caption text-ink-secondary">{template.description}</p>}
+        <div className="mt-8 empty:hidden">
+          <PrivateQuotaFullNote quota={options.privateQuota} />
+        </div>
         <div className="mt-section-tight">
           <ProfileImportSection
             formKey={template?.code ?? "blank"}
