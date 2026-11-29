@@ -157,6 +157,7 @@ describe("importRaceProfileAction", () => {
     timeOfDay: "08:00",
     timeMultiplier: 1,
     raceOverTimeSeconds: 600,
+    resultScreenSeconds: 60,
     startRule: "locked",
     allowedTyresOut: 2,
     penalties: { kick: false, money: false },

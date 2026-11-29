@@ -46,6 +46,7 @@ const shortRace: ProfileDefaults = {
   timeOfDay: "14:00",
   timeMultiplier: 1,
   raceOverTimeSeconds: 120,
+  resultScreenSeconds: 60,
   startRule: "drivethrough",
   allowedTyresOut: 2,
   penalties: { kick: false, money: false },
@@ -159,6 +160,7 @@ describe("/games/assetto-corsa/profiles/new", () => {
     expect(screen.getByRole("link", { name: "單場短賽" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByLabelText("排位時長（分鐘）")).toHaveValue(15);
     expect(screen.getByLabelText("正賽圈數或分鐘")).toHaveValue(12);
+    expect(screen.getByLabelText(/成績畫面時間/)).toHaveValue(60);
     expect(screen.getByLabelText("各名次積分")).toHaveValue("25,18,15,12,10,8,6,4,2,1");
     expect(screen.getByRole("combobox", { name: /賽道/ })).toHaveValue("");
     expect(screen.getByRole("checkbox", { name: /Mazda MX-5 Cup/ })).not.toBeChecked();

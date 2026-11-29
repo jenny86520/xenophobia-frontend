@@ -17,6 +17,7 @@ const defaults: ProfileDefaults = {
   timeOfDay: "14:00",
   timeMultiplier: 1,
   raceOverTimeSeconds: 120,
+  resultScreenSeconds: 60,
   startRule: "drivethrough",
   allowedTyresOut: 2,
   penalties: { kick: false, money: false },
@@ -41,7 +42,16 @@ describe("profileFormValues", () => {
       "weather.1.enabled": "",
       "points.enabled": "on",
       "points.table": "25,18,15",
+      resultScreenSeconds: "60",
     });
+  });
+
+  it("reads a profile without the results screen time as 10 seconds and sends it as a number", () => {
+    const older = { ...defaults } as Partial<typeof defaults>;
+    delete older.resultScreenSeconds;
+    const values = profileFormValues(older as typeof defaults);
+    expect(values.resultScreenSeconds).toBe("10");
+    expect(profilePayload({ ...values, resultScreenSeconds: "45" }, CARS).payload.resultScreenSeconds).toBe(45);
   });
 
   it("fills the chosen cars with their limits and BOP", () => {

@@ -26,6 +26,7 @@ const rules: RaceEventDetail["rules"] = {
     timeOfDay: "14:00",
     timeMultiplier: 1,
     raceOverTimeSeconds: 120,
+    resultScreenSeconds: 60,
     startRule: "drivethrough",
     allowedTyresOut: 2,
     penalties: { kick: true, money: false },

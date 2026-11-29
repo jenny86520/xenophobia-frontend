@@ -449,6 +449,18 @@ export function ProfileForm({ action, options, initial, submitLabel, version, ch
             defaultValue={text("raceOverTimeSeconds")}
             error={errors.raceOverTimeSeconds}
           />
+          <FormField
+            id="profile-result-screen"
+            name="resultScreenSeconds"
+            label="成績畫面時間（秒）"
+            type="number"
+            required
+            min={0}
+            max={300}
+            hint="每節結束後停在成績畫面多久"
+            defaultValue={text("resultScreenSeconds")}
+            error={errors.resultScreenSeconds}
+          />
           <SelectField
             id="profile-start-rule"
             name="startRule"

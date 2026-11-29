@@ -32,6 +32,8 @@ export interface ProfileParams {
   timeOfDay: string;
   timeMultiplier: number;
   raceOverTimeSeconds: number;
+  /** Seconds on the results screen after each session (RESULT_SCREEN_TIME). */
+  resultScreenSeconds: number;
   startRule: string;
   allowedTyresOut: number;
   penalties: { kick: boolean; money: boolean };
