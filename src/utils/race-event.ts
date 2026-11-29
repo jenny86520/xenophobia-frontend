@@ -1,4 +1,4 @@
-import type { RaceEventDetail, RaceEventStatus } from "@/types/race-event";
+import type { RaceEventDetail, RaceEventStatus, RaceRules, RuleCar } from "@/types/race-event";
 import { formatTaipeiMonthDayTime } from "@/utils/datetime";
 
 /** Words only: every rule (who may join, when it starts) is the backend's. */
@@ -84,7 +84,7 @@ export interface RuleGroup {
  * The event's rules in four groups shown side by side (spec race-events「成績頁」). Wording only: the values and
  * the options' names come from the backend's snapshot and labels.
  */
-export function ruleGroups(rules: Rules, profileName: string): RuleGroup[] {
+export function ruleGroups(rules: RaceRules, profileName: string): RuleGroup[] {
   const { params, labels } = rules;
   const weather = params.weather
     .map((item, index) => `${labels.weathers[index] ?? item.graphics} ${item.ambientC}°C`)
@@ -139,7 +139,7 @@ export function ruleGroups(rules: Rules, profileName: string): RuleGroup[] {
 }
 
 /** A car's BOP cell texts; none = written as such, never 0 kg. */
-export function bopCells(bop: Rules["cars"][number]["bop"]): { ballast: string; restrictor: string } {
+export function bopCells(bop: RuleCar["bop"]): { ballast: string; restrictor: string } {
   return bop
     ? { ballast: `${bop.ballastKg} kg`, restrictor: `${bop.restrictor}%` }
     : { ballast: "沒有 BOP", restrictor: "—" };
@@ -200,7 +200,7 @@ export function orderSessions<T extends { sessionType: string; index: number }>(
 export const OWN_SKIN = "自選";
 
 /** The rules table's skin cell: the allowed skins, or 不限 (spec race-events「賽事頁顯示車漆」). */
-export function skinCell(car: Rules["cars"][number]): string {
+export function skinCell(car: RuleCar): string {
   return car.skinsRestricted && car.skins.length > 0 ? car.skins.map((skin) => skin.name).join("、") : "不限";
 }
 
@@ -273,4 +273,16 @@ export function entryChoiceOf(entry: { carId: string; skin: string | null }): st
 export function parseEntryChoice(value: string): { carId: string; skin: string } {
   const bar = value.indexOf("|");
   return bar === -1 ? { carId: value, skin: "" } : { carId: value.slice(0, bar), skin: value.slice(bar + 1) };
+}
+
+/**
+ * 「R12 週五 GT3：11/30 20:00–20:56」 (spec race-events「開設表單列出伺服器已排的時段」); the end gets its own date
+ * on another Taiwan day. Formatting only: which events hold time, and until when, is the backend's.
+ */
+export function bookingText(booking: { code: string; title: string; startsAt: string; endsAt: string }): string {
+  const start = formatTaipeiMonthDayTime(booking.startsAt);
+  const end = formatTaipeiMonthDayTime(booking.endsAt);
+  const [startDay] = start.split(" ");
+  const [endDay, endTime] = end.split(" ");
+  return `${booking.code} ${booking.title}：${start}–${startDay === endDay ? endTime : end}`;
 }

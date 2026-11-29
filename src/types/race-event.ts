@@ -21,27 +21,33 @@ export interface RaceEventSummary {
   createdAt: string;
 }
 
+/** A car of an event's rules (or of a profile's preview). */
+export interface RuleCar {
+  carId: string;
+  name: string;
+  maxCount: number | null;
+  bop: { ballastKg: number; restrictor: number } | null;
+  /** Restricted: the allowed skins; else what may be picked beside 自選. Older events: none. */
+  skins: RaceEventSkin[];
+  skinsRestricted: boolean;
+  /** The car's picture (its own, else its first skin with a preview); null = none. */
+  pictureUrl: string | null;
+}
+
+/** An event's rules as the backend snapshots them; a profile's preview has the same shape. */
+export interface RaceRules {
+  params: ProfileParams;
+  track: { folder: string; layout: string; name: string };
+  cars: RuleCar[];
+  /** The chosen options' Chinese names, from the backend (one per weather). */
+  labels: { abs: string; tc: string; grip: string; startRule: string; weathers: string[] };
+}
+
 export interface RaceEventDetail extends RaceEventSummary {
   profileName: string;
-  rules: {
-    params: ProfileParams;
-    track: { folder: string; layout: string; name: string };
-    cars: {
-      carId: string;
-      name: string;
-      maxCount: number | null;
-      bop: { ballastKg: number; restrictor: number } | null;
-      /** Restricted: the allowed skins; else what may be picked beside 自選. Older events: none. */
-      skins: RaceEventSkin[];
-      skinsRestricted: boolean;
-      /** The car's picture (its own, else its first skin with a preview); null = none. */
-      pictureUrl: string | null;
-      /** Sign-ups on this car, and whether this viewer may no longer pick it: both the backend's. */
-      taken: number;
-      full: boolean;
-    }[];
-    /** The chosen options' Chinese names, from the backend (one per weather). */
-    labels: { abs: string; tc: string; grip: string; startRule: string; weathers: string[] };
+  rules: RaceRules & {
+    /** Sign-ups on each car, and whether this viewer may no longer pick it: both the backend's. */
+    cars: (RuleCar & { taken: number; full: boolean })[];
   };
   /** `skin` null = 自選; `skinName` is what to show either way. */
   entries: { nickname: string; carId: string; carName: string; skin: string | null; skinName: string }[];
@@ -96,8 +102,24 @@ export interface RaceEventOptions {
     visibility: "shared" | "private";
     trackName: string | null;
     timeAttack: boolean;
+    preview: ProfilePreview;
   }[];
-  servers: { id: string; name: string; maxClients: number }[];
+  servers: { id: string; name: string; maxClients: number; bookings: ServerBooking[] }[];
+}
+
+/** What a profile would open as now (spec race-events「開設賽事頁的設定檔預覽」); rules null = content missing. */
+export interface ProfilePreview {
+  rules: RaceRules | null;
+  missing: { track: boolean; carCount: number };
+}
+
+/** An event holding time on a server; a race's end is the backend's estimate. */
+export interface ServerBooking {
+  eventId: string;
+  code: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
 }
 
 export type RaceEventActionState = {

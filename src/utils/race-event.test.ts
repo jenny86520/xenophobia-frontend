@@ -1,5 +1,6 @@
 import type { RaceEventDetail, RaceEventStatus } from "@/types/race-event";
 import {
+  bookingText,
   entryChoiceOf,
   entryCards,
   entryLabel,
@@ -188,5 +189,29 @@ describe("skins at sign-up", () => {
   it("says 不限 for a car that allows any skin", () => {
     expect(skinCell({ ...cars[0], bop: null })).toBe("XPA 紅、XPA 黑");
     expect(skinCell({ ...cars[1], bop: null })).toBe("不限");
+  });
+});
+
+describe("bookingText", () => {
+  it("writes the code, title and Taiwan times", () => {
+    expect(
+      bookingText({
+        code: "R12",
+        title: "週五 GT3",
+        startsAt: "2026-11-30T12:00:00.000Z",
+        endsAt: "2026-11-30T12:56:20.000Z",
+      }),
+    ).toBe("R12 週五 GT3：11/30 20:00–20:56");
+  });
+
+  it("writes the end date on another day", () => {
+    expect(
+      bookingText({
+        code: "R3",
+        title: "夜跑",
+        startsAt: "2026-11-30T15:00:00.000Z",
+        endsAt: "2026-11-30T17:10:00.000Z",
+      }),
+    ).toBe("R3 夜跑：11/30 23:00–12/1 01:10");
   });
 });

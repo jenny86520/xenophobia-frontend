@@ -8,6 +8,7 @@ import { Heading } from "@/components/brand/typography";
 import { MatchAutoRefresh } from "@/components/match/veto-live";
 import { Countdown } from "@/components/party/countdown";
 import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
+import { RuleCarsTable, RuleGroupList } from "@/components/racing/rule-tables";
 import {
   ExtendRaceEventForm,
   JoinRaceEventForm,
@@ -20,17 +21,14 @@ import { formatTaipeiDateTime } from "@/utils/datetime";
 import { lapBoardHref } from "@/utils/lap-board";
 import { mediaUrl } from "@/utils/media";
 import {
-  bopCells,
   entryChoiceOf,
   entryCards,
-  skinCell,
   keepsRefreshing,
   lapTime,
   REAPPLY_STATUSES,
   eventPhase,
   nextStepText,
   orderSessions,
-  ruleGroups,
   SESSION_TEXT,
   toTaipeiLocal,
 } from "@/utils/race-event";
@@ -49,7 +47,6 @@ export const metadata: Metadata = { title: "Assetto Corsa 賽事" };
  * with their BOP as a table. `headingLevel` drops a level inside the folded block of a finished event.
  */
 function RulesSection({ event, folded = false }: { event: RaceEventDetail; folded?: boolean }) {
-  const Group = folded ? "h4" : "h3";
   return (
     <section aria-labelledby="event-rules" className={folded ? "mt-6" : "mt-section-tight"}>
       {folded ? (
@@ -61,62 +58,15 @@ function RulesSection({ event, folded = false }: { event: RaceEventDetail; folde
           規則
         </Heading>
       )}
-      <div className="mt-4 grid gap-x-8 gap-y-6 border-t border-line-subtle pt-4 md:grid-cols-2 xl:grid-cols-4">
-        {ruleGroups(event.rules, event.profileName).map((group) => (
-          <section key={group.title} aria-labelledby={`rules-${group.title}`} data-rule-group={group.title}>
-            <Group id={`rules-${group.title}`} className="font-mono text-meta text-ink-muted">
-              {group.title}
-            </Group>
-            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-body">
-              {group.rows.map((row) => (
-                <div key={row.label} className="contents">
-                  <dt className="text-ink-muted">{row.label}</dt>
-                  <dd className="text-ink">{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))}
-      </div>
-      <div className="relative mt-6 overflow-x-auto" role="region" aria-label="車種表" tabIndex={0}>
-        <table className="w-full min-w-[34rem] border-collapse text-left text-body">
-          <caption className="mb-2 text-left text-lead">車種</caption>
-          <thead>
-            <tr className="border-b border-line text-caption text-ink-muted">
-              <th scope="col" className="py-2 pr-4 font-normal">
-                車種
-              </th>
-              <th scope="col" className="py-2 pr-4 font-normal">
-                台數上限
-              </th>
-              <th scope="col" className="py-2 pr-4 font-normal">
-                加重
-              </th>
-              <th scope="col" className="py-2 pr-4 font-normal">
-                進氣限制
-              </th>
-              <th scope="col" className="py-2 font-normal">
-                車漆
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {event.rules.cars.map((car) => {
-              const bop = bopCells(car.bop);
-              return (
-                <tr key={car.carId} className="border-b border-line-subtle">
-                  <th scope="row" className="py-2 pr-4 font-normal">
-                    {car.name}
-                  </th>
-                  <td className="py-2 pr-4 font-mono">{car.maxCount ?? "不限"}</td>
-                  <td className="py-2 pr-4 font-mono">{bop.ballast}</td>
-                  <td className="py-2 pr-4 font-mono">{bop.restrictor}</td>
-                  <td className="py-2">{skinCell(car)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      <RuleGroupList
+        rules={event.rules}
+        profileName={event.profileName}
+        headingLevel={folded ? "h4" : "h3"}
+        idPrefix="rules"
+        className="mt-4 md:grid-cols-2 xl:grid-cols-4"
+      />
+      <div className="mt-6">
+        <RuleCarsTable cars={event.rules.cars} />
       </div>
       {event.trackId && (
         <p className="mt-4 text-body">

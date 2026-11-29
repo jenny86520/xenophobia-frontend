@@ -1,0 +1,140 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import type { RaceEventOptions, RaceRules } from "@/types/race-event";
+import { CreateRaceEventForm } from "./event-forms";
+
+const rules: RaceRules = {
+  params: {
+    sessions: { practice: null, qualify: { minutes: 15 }, race: { laps: 12, minutes: null }, secondRace: null },
+    assists: { abs: "factory", tc: "factory", stability: false, autoClutch: true, tyreBlankets: true },
+    damagePercent: 50,
+    tyreWearPercent: 100,
+    fuelPercent: 100,
+    weather: [{ graphics: "3_clear", ambientC: 22, roadC: 30 }],
+    timeOfDay: "14:00",
+    timeMultiplier: 1,
+    allowedTyresOut: 2,
+    penalties: { kick: false, money: false },
+    points: null,
+  } as unknown as RaceRules["params"],
+  track: { folder: "spa", layout: "", name: "Spa" },
+  cars: [
+    {
+      carId: "gt3",
+      name: "URD Bayro GT3",
+      maxCount: 10,
+      bop: { ballastKg: 30, restrictor: 0 },
+      skins: [{ folder: "xpa_red", name: "XPA 紅", imageUrl: null }],
+      skinsRestricted: true,
+      pictureUrl: null,
+    },
+  ],
+  labels: { abs: "依車種原廠", tc: "依車種原廠", grip: "Fast", startRule: "進站通過", weathers: ["晴朗"] },
+};
+
+const options: RaceEventOptions = {
+  profiles: [
+    {
+      id: "sprint",
+      name: "GT3 Sprint",
+      visibility: "shared",
+      trackName: "Spa",
+      timeAttack: false,
+      preview: { rules, missing: { track: false, carCount: 0 } },
+    },
+    {
+      id: "gone",
+      name: "舊規則",
+      visibility: "private",
+      trackName: null,
+      timeAttack: false,
+      preview: { rules: null, missing: { track: true, carCount: 2 } },
+    },
+  ],
+  servers: [
+    {
+      id: "ac1",
+      name: "AC #1",
+      maxClients: 24,
+      bookings: [
+        {
+          eventId: "e12",
+          code: "R12",
+          title: "週五 GT3",
+          startsAt: "2026-11-30T12:00:00.000Z",
+          endsAt: "2026-11-30T12:56:20.000Z",
+        },
+      ],
+    },
+    { id: "ac2", name: "AC #2", maxClients: 24, bookings: [] },
+  ],
+};
+
+const action = jest.fn();
+const preview = () => within(document.querySelector("[data-profile-preview]") as HTMLElement);
+
+describe("CreateRaceEventForm", () => {
+  it("previews the chosen profile's rules and cars", () => {
+    render(<CreateRaceEventForm action={action} options={options} />);
+    expect(preview().getByText("選擇設定檔後會在這裡顯示內容。")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("combobox", { name: "設定檔" }), { target: { value: "sprint" } });
+    expect(preview().getByRole("heading", { name: "賽程" })).toBeInTheDocument();
+    expect(preview().getByText("排位 15 分鐘・正賽 12 圈")).toBeInTheDocument();
+    const cars = preview().getByRole("region", { name: "設定檔的車種表" });
+    expect(within(cars).getByRole("rowheader", { name: "URD Bayro GT3" })).toBeInTheDocument();
+    expect(within(cars).getByText("30 kg")).toBeInTheDocument();
+    expect(within(cars).getByText("XPA 紅")).toBeInTheDocument();
+  });
+
+  it("says what is missing for a profile that cannot open", () => {
+    render(<CreateRaceEventForm action={action} options={options} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "設定檔" }), { target: { value: "gone" } });
+    const note = preview().getByRole("note");
+    expect(note).toHaveTextContent("這份設定檔目前不能開場");
+    expect(note).toHaveTextContent("賽道已不在清單");
+    expect(note).toHaveTextContent("有 2 台車種已不在清單");
+  });
+
+  it("lists only the chosen server's bookings", () => {
+    render(<CreateRaceEventForm action={action} options={options} />);
+    expect(screen.queryByText(/已排的賽事/)).not.toBeInTheDocument();
+
+    const server = screen.getByRole("combobox", { name: "伺服器" });
+    fireEvent.change(server, { target: { value: "ac1" } });
+    expect(screen.getByRole("heading", { name: "AC #1 已排的賽事" })).toBeInTheDocument();
+    expect(screen.getByText("R12 週五 GT3：11/30 20:00–20:56")).toBeInTheDocument();
+
+    fireEvent.change(server, { target: { value: "ac2" } });
+    expect(screen.queryByText(/R12/)).not.toBeInTheDocument();
+    expect(screen.getByText("目前沒有已排的賽事")).toBeInTheDocument();
+  });
+
+  it("without JavaScript, lists every server's bookings and says the preview needs it", () => {
+    const html = renderToString(<CreateRaceEventForm action={action} options={options} />);
+    expect(html).toContain("啟用 JavaScript 才能預覽設定檔。");
+    expect(html).toContain("AC #1 已排的賽事");
+    expect(html).toContain("AC #2 已排的賽事");
+  });
+
+  it("shows a clash beside the start time", async () => {
+    action.mockResolvedValue({
+      ok: false,
+      message: "AC #1 在這段時間已有 R12（11/30 20:00–20:56）",
+      fields: { startsAt: "AC #1 在這段時間已有 R12（11/30 20:00–20:56）" },
+      values: { title: "撞期", profileId: "sprint", serverId: "ac1", startsAt: "2026-11-30T20:30" },
+    });
+    render(<CreateRaceEventForm action={action} options={options} />);
+    fireEvent.change(screen.getByRole("textbox", { name: /標題/ }), { target: { value: "撞期" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "設定檔" }), { target: { value: "sprint" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "伺服器" }), { target: { value: "ac1" } });
+    fireEvent.click(screen.getByRole("button", { name: "開設賽事" }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(/開始時間/)).toHaveAccessibleDescription(/AC #1 在這段時間已有 R12/),
+    );
+    // The values sent back keep the preview and the bookings on what was chosen.
+    expect(preview().getByRole("heading", { name: "賽程" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "AC #1 已排的賽事" })).toBeInTheDocument();
+  });
+});

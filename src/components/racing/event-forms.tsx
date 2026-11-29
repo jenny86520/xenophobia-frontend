@@ -1,13 +1,16 @@
 "use client";
 
 import { Car } from "lucide-react";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { ctaPrimaryClasses } from "@/components/brand/cta-link";
 import { PopoverDialog } from "@/components/brand/popover-dialog";
 import { CheckboxField, FormField, FormMessage, SelectField, SubmitButton } from "@/components/member/form-controls";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { cn } from "@/lib/utils";
 import type { RaceEventActionState, RaceEventOptions } from "@/types/race-event";
 import { entryLabel, type EntryCard } from "@/utils/race-event";
+import { ProfilePreview } from "./profile-preview";
+import { ServerBookings } from "./server-bookings";
 
 /**
  * Racing event forms: <form action> with useActionState, so they work without JavaScript. Actions arrive bound
@@ -20,71 +23,118 @@ const secondaryButton = cn(
   "hover:border-signal focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60",
 );
 
+/** Every left-hand item sits in column 1 on wide screens; the preview spans their rows in column 2. */
+const leftColumn = "lg:col-start-1";
+
+/**
+ * Opening an event (spec race-events「開場與快照」「開設賽事頁的設定檔預覽」「開設表單列出伺服器已排的時段」):
+ * the chosen profile's preview beside the form (right after the profile select on narrow screens) and the chosen
+ * server's bookings under its select. The previews and bookings are the backend's; the form only follows the
+ * selects. A refusal (a clash comes back keyed `startsAt`) shows beside its field.
+ */
 export function CreateRaceEventForm({ action, options }: { action: EventFormAction; options: RaceEventOptions }) {
   const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
   const values = state.values ?? {};
+  const hydrated = useHydrated();
+  // What the selects show: the visitor's pick since the last answer, else the values sent back with it (the form
+  // is reset to those after every submit).
+  const [picked, setPicked] = useState<{ for: RaceEventActionState; profileId?: string; serverId?: string }>({
+    for: state,
+  });
+  const current = picked.for === state ? picked : { for: state };
+  const profileId = current.profileId ?? values.profileId ?? "";
+  const serverId = current.serverId ?? values.serverId ?? "";
+  const pick = (change: { profileId?: string; serverId?: string }) =>
+    setPicked({ ...current, profileId, serverId, ...change });
+  const profile = options.profiles.find((item) => item.id === profileId) ?? null;
+
   return (
-    <form action={formAction} className="flex max-w-xl flex-col gap-6">
-      <FormField
-        id="event-title"
-        name="title"
-        label="標題"
-        required
-        maxLength={60}
-        defaultValue={values.title}
-        error={state.fields?.title}
-      />
-      <SelectField
-        id="event-profile"
-        name="profileId"
-        label="設定檔"
-        required
-        placeholder="請選擇設定檔"
-        options={options.profiles.map((profile) => ({
-          value: profile.id,
-          label: `${profile.name}（${profile.visibility === "private" ? "私人" : "共用"}・${profile.trackName ?? "賽道已不在清單"}${
-            profile.timeAttack ? "・計時賽" : ""
-          }）`,
-        }))}
-        defaultValue={values.profileId}
-        error={state.fields?.profileId}
-      />
-      <SelectField
-        id="event-server"
-        name="serverId"
-        label="伺服器"
-        required
-        placeholder="請選擇伺服器"
-        options={options.servers.map((server) => ({
-          value: server.id,
-          label: `${server.name}（最多 ${server.maxClients} 格）`,
-        }))}
-        defaultValue={values.serverId}
-        error={state.fields?.serverId}
-      />
-      <p className="text-caption text-ink-muted">
-        計時賽（只有練習節的設定檔）要填開始與結束時間；正賽的開始時間選填，只用來顯示。
+    <form
+      action={formAction}
+      className="grid gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:grid-rows-[repeat(9,auto)_1fr] lg:gap-x-12"
+    >
+      <div className={leftColumn}>
+        <FormField
+          id="event-title"
+          name="title"
+          label="標題"
+          required
+          maxLength={60}
+          defaultValue={values.title}
+          error={state.fields?.title}
+        />
+      </div>
+      <div className={leftColumn}>
+        <SelectField
+          id="event-profile"
+          name="profileId"
+          label="設定檔"
+          required
+          placeholder="請選擇設定檔"
+          options={options.profiles.map((item) => ({
+            value: item.id,
+            label: `${item.name}（${item.visibility === "private" ? "私人" : "共用"}・${item.trackName ?? "賽道已不在清單"}${
+              item.timeAttack ? "・計時賽" : ""
+            }）`,
+          }))}
+          defaultValue={values.profileId}
+          onChange={(event) => pick({ profileId: event.target.value })}
+          error={state.fields?.profileId}
+        />
+      </div>
+      <div className="lg:col-start-2 lg:row-span-10 lg:row-start-1">
+        <div className="lg:sticky lg:top-24">
+          <ProfilePreview profile={profile} hydrated={hydrated} />
+        </div>
+      </div>
+      <div className={leftColumn}>
+        <SelectField
+          id="event-server"
+          name="serverId"
+          label="伺服器"
+          required
+          placeholder="請選擇伺服器"
+          options={options.servers.map((server) => ({
+            value: server.id,
+            label: `${server.name}（最多 ${server.maxClients} 格）`,
+          }))}
+          defaultValue={values.serverId}
+          onChange={(event) => pick({ serverId: event.target.value })}
+          error={state.fields?.serverId}
+        />
+      </div>
+      <div className={leftColumn}>
+        <ServerBookings servers={options.servers} selectedId={serverId} hydrated={hydrated} />
+      </div>
+      <p className={cn(leftColumn, "text-caption text-ink-muted")}>
+        計時賽（只有練習節的設定檔）要填開始與結束時間；正賽的開始時間選填，填了才會檢查伺服器時段。
       </p>
-      <FormField
-        id="event-starts"
-        name="startsAt"
-        label="開始時間"
-        type="datetime-local"
-        defaultValue={values.startsAt}
-        error={state.fields?.startsAt}
-      />
-      <FormField
-        id="event-ends"
-        name="endsAt"
-        label="結束時間（計時賽）"
-        type="datetime-local"
-        defaultValue={values.endsAt}
-        error={state.fields?.endsAt}
-      />
-      <SubmitButton pending={pending} className="self-start">
-        開設賽事
-      </SubmitButton>
-      <FormMessage state={state} />
+      <div className={leftColumn}>
+        <FormField
+          id="event-starts"
+          name="startsAt"
+          label="開始時間"
+          type="datetime-local"
+          defaultValue={values.startsAt}
+          error={state.fields?.startsAt}
+        />
+      </div>
+      <div className={leftColumn}>
+        <FormField
+          id="event-ends"
+          name="endsAt"
+          label="結束時間（計時賽）"
+          type="datetime-local"
+          defaultValue={values.endsAt}
+          error={state.fields?.endsAt}
+        />
+      </div>
+      <div className={leftColumn}>
+        <SubmitButton pending={pending}>開設賽事</SubmitButton>
+      </div>
+      <div className={leftColumn}>
+        <FormMessage state={state} />
+      </div>
     </form>
   );
 }
