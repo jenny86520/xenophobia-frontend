@@ -34,6 +34,11 @@ export interface RaceEventDetail extends RaceEventSummary {
       /** Restricted: the allowed skins; else what may be picked beside 自選. Older events: none. */
       skins: RaceEventSkin[];
       skinsRestricted: boolean;
+      /** The car's picture (its own, else its first skin with a preview); null = none. */
+      pictureUrl: string | null;
+      /** Sign-ups on this car, and whether this viewer may no longer pick it: both the backend's. */
+      taken: number;
+      full: boolean;
     }[];
     /** The chosen options' Chinese names, from the backend (one per weather). */
     labels: { abs: string; tc: string; grip: string; startRule: string; weathers: string[] };

@@ -2065,6 +2065,85 @@
     radial-gradient(circle at right center, transparent 10px, black 10.5px) right / 51% 100% no-repeat;
 }
 
+/*
+ * Racing sign-up cards (spec race-events「賽事頁顯示車漆」): the card's picture area is its first child at the top;
+ * every skin's big preview is positioned over that area (absolute to the card) and shown only while its radio is
+ * checked, so picking a skin swaps the picture with CSS alone. 自選 and skins without a preview have none, so the
+ * car's picture shows. display: none keeps lazy previews from loading until picked.
+ */
+@layer components {
+  .car-pick {
+    position: relative;
+    overflow: clip;
+    border: 1px solid var(--color-line-subtle);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+  }
+  .car-pick-picture,
+  .skin-option-picture {
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    background-color: var(--color-surface-elevated);
+  }
+  .car-pick-picture {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .skin-option-picture {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    display: none;
+    object-fit: cover;
+  }
+  .skin-option:has(input:checked) .skin-option-picture {
+    display: block;
+  }
+  .skin-option-label {
+    display: inline-flex;
+    min-height: 2.75rem;
+    cursor: pointer;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sm);
+    padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+    color: var(--color-ink-secondary);
+  }
+  .skin-option-label:not(:has(img)) {
+    padding-inline-start: 0.75rem;
+  }
+  .skin-option-label:hover {
+    border-color: var(--color-line-strong);
+    color: var(--color-ink);
+  }
+  /* Picked: the signal border plus the text in ink, never colour alone (the radio itself is announced). */
+  .skin-option-label:has(input:checked) {
+    border-color: var(--color-signal);
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+  .skin-option-label:has(input:focus-visible) {
+    outline: 3px solid color-mix(in oklch, var(--color-ring) 50%, transparent);
+    outline-offset: 2px;
+  }
+  .skin-option-thumb {
+    aspect-ratio: 16 / 9;
+    width: 4rem;
+    border-radius: 2px;
+    object-fit: cover;
+    background-color: var(--color-surface-elevated);
+  }
+  .car-pick[data-full] .car-pick-picture,
+  .car-pick[data-full] .skin-option-label {
+    opacity: 0.55;
+  }
+  .car-pick[data-full] .skin-option-label {
+    cursor: not-allowed;
+  }
+}
+
 /* Visitors who prefer reduced motion get (near-)instant transitions and animations. */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -1,7 +1,8 @@
 import type { RaceEventDetail, RaceEventStatus } from "@/types/race-event";
 import {
   entryChoiceOf,
-  entryChoices,
+  entryCards,
+  entryLabel,
   eventPhase,
   keepsRefreshing,
   nextStepText,
@@ -123,22 +124,58 @@ describe("orderSessions", () => {
 });
 
 describe("skins at sign-up", () => {
-  const red = { folder: "xpa_red", name: "XPA 紅", imageUrl: null };
+  const red = { folder: "xpa_red", name: "XPA 紅", imageUrl: "/media/images/red.jpg" };
   const black = { folder: "xpa_black", name: "XPA 黑", imageUrl: null };
+  const base = { pictureUrl: null, taken: 0, full: false };
   const cars = [
-    { carId: "gt3", name: "GT3", maxCount: 4, taken: 1, skins: [red, black], skinsRestricted: true },
-    { carId: "mx5", name: "MX-5", maxCount: null, taken: 0, skins: [red], skinsRestricted: false },
-    { carId: "bmw", name: "BMW", maxCount: null, taken: 0, skins: [], skinsRestricted: false },
+    {
+      ...base,
+      carId: "gt3",
+      name: "GT3",
+      maxCount: 4,
+      taken: 4,
+      full: true,
+      skins: [red, black],
+      skinsRestricted: true,
+    },
+    { ...base, carId: "mx5", name: "MX-5", maxCount: null, taken: 1, skins: [red], skinsRestricted: false },
+    {
+      ...base,
+      carId: "bmw",
+      name: "BMW",
+      maxCount: null,
+      skins: [],
+      skinsRestricted: false,
+      pictureUrl: "/media/images/bmw.jpg",
+    },
   ];
+  const url = (path: string) => `https://api.example${path}`;
 
   it("offers only the allowed skins of a restricted car, 自選 first otherwise", () => {
-    expect(entryChoices(cars)).toEqual([
-      { value: "gt3|xpa_red", label: "GT3・XPA 紅（1 / 4）" },
-      { value: "gt3|xpa_black", label: "GT3・XPA 黑（1 / 4）" },
-      { value: "mx5|", label: "MX-5・自選" },
-      { value: "mx5|xpa_red", label: "MX-5・XPA 紅" },
-      { value: "bmw|", label: "BMW" },
+    const cards = entryCards(cars, url);
+    expect(cards.map((card) => card.options.map((option) => option.value))).toEqual([
+      ["gt3|xpa_red", "gt3|xpa_black"],
+      ["mx5|", "mx5|xpa_red"],
+      ["bmw|"],
     ]);
+    expect(cards[1].options.map((option) => option.label)).toEqual(["自選", "XPA 紅"]);
+  });
+
+  it("carries the backend's counts and full flag, and full picture addresses", () => {
+    const [gt3, mx5, bmw] = entryCards(cars, url);
+    expect(gt3).toMatchObject({ count: "4 / 4", full: true, pictureUrl: null });
+    expect(gt3.options[0].imageUrl).toBe("https://api.example/media/images/red.jpg");
+    expect(gt3.options[1].imageUrl).toBeNull();
+    expect(mx5).toMatchObject({ count: "1 人", full: false });
+    expect(mx5.options[0].imageUrl).toBeNull();
+    expect(bmw.pictureUrl).toBe("https://api.example/media/images/bmw.jpg");
+  });
+
+  it("names a sign-up as 車名・車漆", () => {
+    const cards = entryCards(cars, url);
+    expect(entryLabel(cards, "gt3|xpa_black")).toBe("GT3・XPA 黑");
+    expect(entryLabel(cards, "mx5|")).toBe("MX-5・自選");
+    expect(entryLabel(cards, "gone|x")).toBeNull();
   });
 
   it("turns choices into the backend's fields and back", () => {

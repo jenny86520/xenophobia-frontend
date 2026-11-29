@@ -1,9 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { Car } from "lucide-react";
+import { useActionState, useEffect } from "react";
+import { ctaPrimaryClasses } from "@/components/brand/cta-link";
+import { PopoverDialog } from "@/components/brand/popover-dialog";
 import { CheckboxField, FormField, FormMessage, SelectField, SubmitButton } from "@/components/member/form-controls";
 import { cn } from "@/lib/utils";
 import type { RaceEventActionState, RaceEventOptions } from "@/types/race-event";
+import { entryLabel, type EntryCard } from "@/utils/race-event";
 
 /**
  * Racing event forms: <form action> with useActionState, so they work without JavaScript. Actions arrive bound
@@ -85,58 +89,139 @@ export function CreateRaceEventForm({ action, options }: { action: EventFormActi
   );
 }
 
+/** The dialog's id; one sign-up form per page. */
+export const ENTRY_PICKER_ID = "entry-picker";
+
 /**
- * Sign up or change car and skin: one select of 「車種・車漆」 choices (spec race-events「正賽報名與挑車」), so it
- * works without JavaScript; the skins with a preview are shown under it.
+ * Sign-up (spec race-events「賽事頁顯示車漆」): the current choice and a button outside, the cars in a native
+ * popover dialog inside the same form, so it opens, picks and sends without JavaScript. Each card's big picture
+ * is the checked skin's preview, laid over the car's picture by CSS alone (`.skin-option:has(input:checked)` in
+ * globals.css); 自選 and skins without one leave the car's picture showing. The submit button sits in the dialog:
+ * a required radio in a closed popover would block a submit from outside without saying why.
  */
 export function JoinRaceEventForm({
   action,
-  choices,
+  cards,
   current,
-  previews = [],
 }: {
   action: EventFormAction;
-  /** From entryChoices(). */
-  choices: { value: string; label: string }[];
+  /** From entryCards(). */
+  cards: EntryCard[];
   /** The viewer's choice when signed up, from entryChoiceOf(). */
   current: string | null;
-  previews?: { carName: string; name: string; imageUrl: string }[];
 }) {
   const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  useEffect(() => {
+    if (state.ok) document.getElementById(ENTRY_PICKER_ID)?.hidePopover?.();
+  }, [state]);
+  const checked = state.values?.entry ?? current;
+  const chosen = current ? entryLabel(cards, current) : null;
+  const error = state.fields?.carId ?? state.fields?.skin;
   return (
     <form action={formAction} className="flex flex-col items-start gap-4">
-      <SelectField
-        id="entry-car"
-        name="entry"
-        label="車種與車漆"
-        required
-        placeholder="請選擇車種與車漆"
-        options={choices}
-        defaultValue={state.values?.entry ?? current ?? undefined}
-        error={state.fields?.carId ?? state.fields?.skin}
-      />
-      {previews.length > 0 && (
-        <ul aria-label="車漆預覽" className="flex flex-wrap gap-4">
-          {previews.map((preview) => (
-            <li key={`${preview.carName}-${preview.name}`}>
-              <figure className="flex w-36 flex-col gap-1">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={preview.imageUrl}
-                  alt={`${preview.carName}・${preview.name}`}
-                  className="aspect-video w-full rounded-sm bg-surface-elevated object-cover"
-                />
-                <figcaption className="text-caption text-ink-secondary">
-                  {preview.carName}・{preview.name}
-                </figcaption>
-              </figure>
-            </li>
+      <p className="text-body text-ink-secondary">
+        目前的選擇：<span className="text-ink">{chosen ?? "尚未報名"}</span>
+      </p>
+      <button type="button" popoverTarget={ENTRY_PICKER_ID} popoverTargetAction="show" className={ctaPrimaryClasses()}>
+        <Car aria-hidden="true" className="size-5" />
+        {current ? "更改車種與車漆" : "選擇車種與車漆報名"}
+      </button>
+      {state.ok ? (
+        <FormMessage state={state} />
+      ) : (
+        // Repeated outside for a page rendered after a no-JavaScript submit, where the dialog starts closed.
+        state.message && <p className="text-body text-destructive">{error ?? state.message}</p>
+      )}
+      <PopoverDialog id={ENTRY_PICKER_ID} title="選擇車種與車漆" size="wide">
+        <ul className="grid gap-4 md:grid-cols-2" aria-label="車種">
+          {cards.map((card) => (
+            <EntryCardItem
+              key={card.carId}
+              card={card}
+              checked={checked}
+              describedBy={error ? "entry-error" : undefined}
+            />
           ))}
         </ul>
-      )}
-      <SubmitButton pending={pending}>{current ? "更改" : "報名"}</SubmitButton>
-      <FormMessage state={state} />
+        {error && (
+          <p id="entry-error" className="text-caption text-destructive">
+            {error}
+          </p>
+        )}
+        {/* Pinned to the bottom of the scrolling body, so 報名 stays in reach however many cars there are. */}
+        <div className="sticky -bottom-5 -mx-6 -mb-5 flex flex-wrap items-center gap-4 border-t border-line-subtle bg-surface-elevated px-6 py-4">
+          <SubmitButton pending={pending}>{current ? "更改" : "報名"}</SubmitButton>
+          {!state.ok && <FormMessage state={state} />}
+        </div>
+      </PopoverDialog>
     </form>
+  );
+}
+
+function EntryCardItem({
+  card,
+  checked,
+  describedBy,
+}: {
+  card: EntryCard;
+  checked: string | null;
+  describedBy: string | undefined;
+}) {
+  const headingId = `entry-${card.carId}-name`;
+  return (
+    <li className="car-pick" data-full={card.full ? "" : undefined}>
+      <div className="car-pick-picture">
+        {card.pictureUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={card.pictureUrl} alt={card.name} loading="lazy" className="size-full object-cover" />
+        ) : (
+          <span className="px-4 text-center text-lead text-ink-secondary">{card.name}</span>
+        )}
+      </div>
+      <div className="flex flex-col gap-3 p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 id={headingId} className="text-lead text-ink">
+            {card.name}
+          </h3>
+          <span className="font-mono text-caption text-ink-secondary">
+            {card.count}
+            {card.full && <span className="ml-2 font-sans text-destructive">已額滿</span>}
+          </span>
+        </div>
+        <fieldset aria-labelledby={headingId} disabled={card.full} className="flex flex-wrap gap-2">
+          {card.options.map((option) => (
+            // The big preview sits beside the label, not in it, so its alt text never joins the radio's name.
+            <span key={option.value} className="skin-option">
+              <label className="skin-option-label">
+                <input
+                  type="radio"
+                  name="entry"
+                  value={option.value}
+                  required
+                  defaultChecked={checked === option.value}
+                  aria-describedby={describedBy}
+                  className="sr-only"
+                />
+                {option.imageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={option.imageUrl} alt="" loading="lazy" className="skin-option-thumb" />
+                )}
+                <span>{option.label}</span>
+              </label>
+              {option.imageUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={option.imageUrl}
+                  alt={`${card.name}・${option.label}`}
+                  loading="lazy"
+                  className="skin-option-picture"
+                />
+              )}
+            </span>
+          ))}
+        </fieldset>
+      </div>
+    </li>
   );
 }
 

@@ -88,8 +88,21 @@ const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
           { folder: "xpa_black", name: "XPA 黑", imageUrl: null },
         ],
         skinsRestricted: true,
+        pictureUrl: "/media/images/mx5.png",
+        taken: 2,
+        full: false,
       },
-      { carId: "m235", name: "BMW M235i", maxCount: null, bop: null, skins: [], skinsRestricted: false },
+      {
+        carId: "m235",
+        name: "BMW M235i",
+        maxCount: null,
+        bop: null,
+        skins: [],
+        skinsRestricted: false,
+        pictureUrl: null,
+        taken: 0,
+        full: false,
+      },
     ],
     labels: {
       abs: "依車種原廠",
@@ -188,11 +201,23 @@ describe("/games/assetto-corsa/events/[id]", () => {
     const cars = within(screen.getByRole("region", { name: "車種表" })).getAllByRole("row");
     expect(cars[1]).toHaveTextContent("Mazda MX-5 Cup215 kg0%XPA 紅、XPA 黑");
     expect(cars[2]).toHaveTextContent("BMW M235i不限沒有 BOP—不限");
-    expect(screen.getByRole("option", { name: "Mazda MX-5 Cup・XPA 紅（2 / 2）" })).toBeInTheDocument();
-    // A restricted car offers no 自選; a car without skins is just the car.
-    expect(screen.queryByRole("option", { name: /Mazda MX-5 Cup・自選/ })).toBeNull();
-    expect(screen.getByRole("option", { name: "BMW M235i" })).toHaveValue("m235|");
-    expect(screen.getByRole("img", { name: "Mazda MX-5 Cup・XPA 紅" })).toBeInTheDocument();
+    // The cars are in the dialog, one card each; a restricted car offers no 自選, a car without skins only 自選.
+    const picker = within(screen.getByRole("dialog", { hidden: true }));
+    const mx5 = within(picker.getByRole("group", { name: "Mazda MX-5 Cup", hidden: true }));
+    expect(mx5.getAllByRole("radio", { hidden: true }).map((radio) => (radio as HTMLInputElement).value)).toEqual([
+      "mx5|xpa_red",
+      "mx5|xpa_black",
+    ]);
+    expect(picker.getByText("2 / 2")).toBeInTheDocument();
+    const bmw = picker.getByRole("radio", { name: "自選", hidden: true });
+    expect(bmw).toHaveAttribute("value", "m235|");
+    expect(picker.getByRole("img", { name: "Mazda MX-5 Cup・XPA 紅", hidden: true })).toBeInTheDocument();
+    expect(picker.getByRole("img", { name: "Mazda MX-5 Cup", hidden: true })).toHaveAttribute(
+      "src",
+      expect.stringContaining("/media/images/mx5.png"),
+    );
+    expect(picker.getByText("BMW M235i", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "選擇車種與車漆報名" })).toBeInTheDocument();
     expect(screen.getByText("阿明").parentElement).toHaveTextContent("Mazda MX-5 Cup・XPA 紅");
     expect(screen.getByRole("button", { name: "報名" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "加入伺服器" })).not.toBeInTheDocument();

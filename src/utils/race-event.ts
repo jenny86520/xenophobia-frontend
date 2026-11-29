@@ -204,28 +204,64 @@ export function skinCell(car: Rules["cars"][number]): string {
   return car.skinsRestricted && car.skins.length > 0 ? car.skins.map((skin) => skin.name).join("、") : "不限";
 }
 
+/** One choice on a sign-up card: `<carId>|<folder>`, `<carId>|` = 自選. */
+export interface EntryOption {
+  value: string;
+  /** The skin's name, or 自選. */
+  label: string;
+  /** The skin's preview as a full URL; null for 自選 and skins without one. */
+  imageUrl: string | null;
+}
+
+/** One car in the sign-up dialog (spec race-events「賽事頁顯示車漆」). */
+export interface EntryCard {
+  carId: string;
+  name: string;
+  /** 「1 / 4」 with a limit, else 「1 人」. */
+  count: string;
+  full: boolean;
+  /** The car's picture as a full URL, or null (the card shows the name instead). */
+  pictureUrl: string | null;
+  options: EntryOption[];
+}
+
 /**
- * The sign-up choices: one per car and skin, as `<carId>|<folder>` (`<carId>|` = 自選), so one select works
- * without JavaScript. A restricted car offers only its skins; any other car 自選 first, then its skins.
+ * The sign-up cards: one per car, its choices as `<carId>|<folder>` (`<carId>|` = 自選), so radios work without
+ * JavaScript. A restricted car offers only its skins; any other car 自選 first, then its skins. `toUrl` turns
+ * the backend's media paths into addresses. Only reshapes: counts and `full` are the backend's.
  */
-export function entryChoices(
-  cars: (Pick<Rules["cars"][number], "carId" | "name" | "maxCount" | "skins" | "skinsRestricted"> & {
-    taken: number;
-  })[],
-): { value: string; label: string }[] {
-  return cars.flatMap((car) => {
-    const count = car.maxCount === null ? "" : `（${car.taken} / ${car.maxCount}）`;
+export function entryCards(
+  cars: Pick<
+    Rules["cars"][number],
+    "carId" | "name" | "maxCount" | "skins" | "skinsRestricted" | "pictureUrl" | "taken" | "full"
+  >[],
+  toUrl: (path: string) => string,
+): EntryCard[] {
+  return cars.map((car) => {
     const skins = car.skins.map((skin) => ({
       value: `${car.carId}|${skin.folder}`,
-      label: `${car.name}・${skin.name}${count}`,
+      label: skin.name,
+      imageUrl: skin.imageUrl ? toUrl(skin.imageUrl) : null,
     }));
-    if (car.skinsRestricted && skins.length > 0) return skins;
-    const own = {
-      value: `${car.carId}|`,
-      label: skins.length > 0 ? `${car.name}・${OWN_SKIN}${count}` : `${car.name}${count}`,
+    const own = { value: `${car.carId}|`, label: OWN_SKIN, imageUrl: null };
+    return {
+      carId: car.carId,
+      name: car.name,
+      count: car.maxCount === null ? `${car.taken} 人` : `${car.taken} / ${car.maxCount}`,
+      full: car.full,
+      pictureUrl: car.pictureUrl ? toUrl(car.pictureUrl) : null,
+      options: car.skinsRestricted && skins.length > 0 ? skins : [own, ...skins],
     };
-    return [own, ...skins];
   });
+}
+
+/** 「車名・車漆」 of a sign-up, for the summary beside the dialog's button. */
+export function entryLabel(cards: EntryCard[], value: string): string | null {
+  for (const card of cards) {
+    const option = card.options.find((item) => item.value === value);
+    if (option) return `${card.name}・${option.label}`;
+  }
+  return null;
 }
 
 /** The choice value of a sign-up, to preselect it. */

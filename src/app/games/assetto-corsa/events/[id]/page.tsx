@@ -22,7 +22,7 @@ import { mediaUrl } from "@/utils/media";
 import {
   bopCells,
   entryChoiceOf,
-  entryChoices,
+  entryCards,
   skinCell,
   keepsRefreshing,
   lapTime,
@@ -263,7 +263,6 @@ function EntrySection({
   folded?: boolean;
 }) {
   if (event.kind !== "race") return null;
-  const taken = (carId: string) => event.entries.filter((entry) => entry.carId === carId).length;
   return (
     <section aria-labelledby="event-entries" className={folded ? "mt-6" : "mt-section-tight"}>
       {folded ? (
@@ -281,13 +280,8 @@ function EntrySection({
           <div className="mt-6 flex flex-col gap-6">
             <JoinRaceEventForm
               action={joinRaceEventAction.bind(null, event.id)}
-              choices={entryChoices(event.rules.cars.map((car) => ({ ...car, taken: taken(car.carId) })))}
+              cards={entryCards(event.rules.cars, mediaUrl)}
               current={event.viewer.entry ? entryChoiceOf(event.viewer.entry) : null}
-              previews={event.rules.cars.flatMap((car) =>
-                car.skins.flatMap((skin) =>
-                  skin.imageUrl ? [{ carName: car.name, name: skin.name, imageUrl: mediaUrl(skin.imageUrl) }] : [],
-                ),
-              )}
             />
             {event.viewer.entry && (
               <RaceEventStepForm id="event-leave" action={leaveRaceEventAction.bind(null, event.id)} label="取消報名" />
