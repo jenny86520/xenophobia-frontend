@@ -29,6 +29,7 @@ describe("pointEntryLabel", () => {
   it("adds what a purchase bought", () => {
     expect(pointEntryLabel({ kind: "cosmetic_purchase", detail: "聖誕杯" })).toBe("購買外觀・聖誕杯");
     expect(pointEntryLabel({ kind: "point_campaign", detail: "耶誕禮物" })).toBe("限時領點・耶誕禮物");
+    expect(pointEntryLabel({ kind: "admin_grant", detail: "比賽補償" })).toBe("管理員發放・比賽補償");
   });
 
   it("is just the kind without a detail", () => {
