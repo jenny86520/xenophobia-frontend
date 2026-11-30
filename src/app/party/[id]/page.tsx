@@ -9,11 +9,12 @@ import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
 import { MatchRow } from "@/components/match/match-row";
+import { RaceEventRow } from "@/components/racing/race-event-row";
 import { LocationValue } from "@/components/party/location-value";
 import { PartyRegistration } from "@/components/party/party-registration";
 import { PartyStatusBadges } from "@/components/party/party-status-badges";
 import { SubPartyList } from "@/components/party/sub-party-list";
-import { fetchMemberRegistration } from "@/lib/member-session";
+import { fetchMemberRegistration, fetchRaceEvents } from "@/lib/member-session";
 import { fetchMatches, fetchPartyDetail } from "@/lib/public-content-client";
 import { cn } from "@/lib/utils";
 import { mediaUrl } from "@/utils/media";
@@ -60,16 +61,17 @@ function MembersOnlyNotice() {
   );
 }
 
-/** Party detail: cover, oversized date, registration, metadata table, the sub-parties, then scrim matches. */
+/** Party detail: cover, oversized date, registration, metadata table, the sub-parties, scrim matches, then race events. */
 export default async function PartyDetailPage({ params }: PageProps<"/party/[id]">) {
   const { id } = await params;
   const party = await fetchPartyDetail(id);
   if (!party) notFound();
   if ("membersOnly" in party) return <MembersOnlyNotice />;
   // Signed-in members also get the participant list; visitors only the public count.
-  const [memberRegistration, matches] = await Promise.all([
+  const [memberRegistration, matches, raceEvents] = await Promise.all([
     party.registration ? fetchMemberRegistration(party.id) : null,
     fetchMatches(party.id),
+    fetchRaceEvents(party.id),
   ]);
 
   const lifecycle = resolvePartyLifecycleStatus(party.status);
@@ -211,6 +213,24 @@ export default async function PartyDetailPage({ params }: PageProps<"/party/[id]
             <ul className="col-span-4 border-b border-line md:col-span-8 lg:col-span-8 lg:col-start-5">
               {matches.items.map((match) => (
                 <MatchRow key={match.id} match={match} />
+              ))}
+            </ul>
+          </EditorialGrid>
+        </Section>
+      )}
+
+      {raceEvents.length > 0 && (
+        <Section labelledBy="race-events-title" ruled>
+          <EditorialGrid className="gap-y-8">
+            <div className="col-span-4 flex flex-col gap-4 md:col-span-8 lg:col-span-4">
+              <Eyebrow>{`Races / ${formatCount(raceEvents.length)}`}</Eyebrow>
+              <Heading level={2} id="race-events-title">
+                賽車賽事
+              </Heading>
+            </div>
+            <ul className="col-span-4 border-b border-line md:col-span-8 lg:col-span-8 lg:col-start-5">
+              {raceEvents.map((event) => (
+                <RaceEventRow key={event.id} event={event} />
               ))}
             </ul>
           </EditorialGrid>

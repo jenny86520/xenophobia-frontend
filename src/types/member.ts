@@ -131,6 +131,8 @@ export type MemberRegistrationView = RegistrationSummary & {
   participants: Participant[];
   /** Each sub-party; they follow the party's registration settings. */
   subParties: SubPartyRegistrationView[];
+  /** Race sign-ups under this party that leaving it cancels (the backend counts them). */
+  raceEntriesToCancel: number;
 };
 
 export type VideoSubmissionStatus = "pending" | "accepted" | "rejected";

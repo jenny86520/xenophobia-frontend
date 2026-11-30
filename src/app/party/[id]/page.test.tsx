@@ -3,7 +3,7 @@ import PartyDetailPage from "./page";
 import PartyNotFound from "./not-found";
 import PartyDetailError from "./error";
 import { fetchMatches, fetchPartyDetail } from "@/lib/public-content-client";
-import { fetchMemberRegistration } from "@/lib/member-session";
+import { fetchMemberRegistration, fetchRaceEvents } from "@/lib/member-session";
 import type { MemberRegistrationView } from "@/types/member";
 
 const NOT_FOUND = new Error("NEXT_NOT_FOUND");
@@ -18,7 +18,10 @@ jest.mock("@/lib/public-content-client", () => ({
   fetchMatches: jest.fn(() => Promise.resolve({ items: [], total: 0, page: 1, pageSize: 50 })),
 }));
 
-jest.mock("@/lib/member-session", () => ({ fetchMemberRegistration: jest.fn() }));
+jest.mock("@/lib/member-session", () => ({
+  fetchMemberRegistration: jest.fn(),
+  fetchRaceEvents: jest.fn(() => Promise.resolve([])),
+}));
 // The 參加 button posts to a Server Action; the page only needs it to exist.
 jest.mock("@/app/member/actions", () => ({ registrationAction: jest.fn() }));
 
@@ -249,6 +252,7 @@ describe("party registration block", () => {
       { nickname: "朋友A", discordId: "", registeredAt: "2026-09-03T00:00:00Z", guest: true },
     ],
     subParties: [],
+    raceEntriesToCancel: 0,
     ...overrides,
   });
   const block = () => screen.getByRole("region", { name: "報名" });
@@ -307,6 +311,13 @@ describe("party registration block", () => {
 
     expect(within(block()).getByText("已報名")).toBeInTheDocument();
     expect(within(block()).getByRole("button", { name: "取消參加" })).toBeEnabled();
+    expect(within(block()).queryByText(/場賽車報名/)).toBeNull();
+  });
+
+  it("says how many race sign-ups leaving also cancels", async () => {
+    mockedFetchMemberRegistration.mockResolvedValue(view({ registered: true, raceEntriesToCancel: 2 }));
+    await renderPage();
+    expect(within(block()).getByText("也會取消 2 場賽車報名")).toBeInTheDocument();
   });
 
   it("disables the button and says why when closed or the role does not fit", async () => {
@@ -372,6 +383,7 @@ describe("sub-party registration", () => {
         participants: [{ nickname: "小華", discordId: "hua#1", registeredAt: "2026-09-02T00:00:00Z", guest: false }],
       },
     ],
+    raceEntriesToCancel: 0,
     ...overrides,
   });
   const subRow = () => screen.getByRole("heading", { level: 3, name: "After party" }).closest("li") as HTMLElement;
@@ -584,5 +596,76 @@ describe("party matches block", () => {
 
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings.indexOf("子派對")).toBeLessThan(headings.indexOf("內戰場次"));
+  });
+});
+
+describe("party race events block", () => {
+  const raceEvent = (id: string, code: string, title: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    code,
+    title,
+    kind: "race",
+    status: "registering",
+    trackName: "Vallelunga Club",
+    serverName: "AC #1",
+    hostName: "阿明",
+    entryCount: 3,
+    startsAt: null,
+    endsAt: null,
+    finishedAt: null,
+    createdAt: "2026-11-01T00:00:00.000Z",
+    party: { id: "1", title: party.title },
+    championship: null,
+    ...extra,
+  });
+
+  it("is left out when the party has no race events", async () => {
+    mockedFetchPartyDetail.mockResolvedValue(party);
+    (fetchMemberRegistration as jest.Mock).mockResolvedValue(null);
+    await renderPage();
+    expect(fetchRaceEvents).toHaveBeenLastCalledWith("1");
+    expect(screen.queryByRole("heading", { name: "賽車賽事" })).not.toBeInTheDocument();
+  });
+
+  it("lists each race after the scrim matches, with its status and championship round", async () => {
+    mockedFetchPartyDetail.mockResolvedValue(party);
+    (fetchMemberRegistration as jest.Mock).mockResolvedValue(null);
+    (fetchMatches as jest.Mock).mockResolvedValueOnce({
+      items: [
+        {
+          id: "m1",
+          title: "第一場",
+          status: "lobby",
+          game: { id: "cs2", name: "CS2" },
+          party: { id: "1", title: party.title },
+          playerCount: 7,
+          capacity: 10,
+          createdAt: "2026-10-25T00:00:00.000Z",
+          createdBy: "管理員",
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 50,
+    });
+    (fetchRaceEvents as jest.Mock).mockResolvedValueOnce([
+      raceEvent("e12", "R12", "週五 GT3", { championship: { id: "winter", title: "冬季盃", round: 1 } }),
+      raceEvent("e13", "R13", "夜衝", { status: "finished" }),
+    ]);
+    await renderPage();
+
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings.indexOf("內戰場次")).toBeLessThan(headings.indexOf("賽車賽事"));
+    expect(screen.getByRole("link", { name: "R12 週五 GT3" })).toHaveAttribute(
+      "href",
+      "/games/assetto-corsa/events/e12",
+    );
+    expect(screen.getByRole("link", { name: "冬季盃・第 1 站" })).toHaveAttribute(
+      "href",
+      "/games/assetto-corsa/championships/winter",
+    );
+    const races = within(screen.getByRole("region", { name: "賽車賽事" }));
+    expect(races.getByText("報名中")).toBeInTheDocument();
+    expect(races.getByText("已完賽")).toBeInTheDocument();
   });
 });

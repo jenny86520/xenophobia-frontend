@@ -59,6 +59,17 @@ export default async function AssettoCorsaPage() {
                       <p className="text-caption text-ink-secondary">
                         {event.kind === "timed" ? "計時賽" : "正賽"}・{event.trackName}
                         {event.kind === "race" ? `・${event.entryCount} 人報名` : ""}
+                        {event.party && (
+                          <>
+                            ・
+                            <Link
+                              href={`/party/${event.party.id}`}
+                              className="underline underline-offset-4 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                            >
+                              {event.party.title}
+                            </Link>
+                          </>
+                        )}
                       </p>
                     </div>
                     <p className="text-caption text-ink-muted">

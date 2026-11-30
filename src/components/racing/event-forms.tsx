@@ -106,6 +106,18 @@ export function CreateRaceEventForm({ action, options }: { action: EventFormActi
       <div className={leftColumn}>
         <ServerBookings servers={options.servers} selectedId={serverId} hydrated={hydrated} />
       </div>
+      <div className={leftColumn}>
+        <SelectField
+          id="event-party"
+          name="partyId"
+          label="所屬派對"
+          placeholder="不屬於派對"
+          options={partyOptions(options.parties)}
+          defaultValue={values.partyId}
+          error={state.fields?.partyId}
+        />
+        <p className="mt-2 text-caption text-ink-muted">屬於派對的賽事只有報名派對的會員能報名，包含開場者自己。</p>
+      </div>
       <p className={cn(leftColumn, "text-caption text-ink-muted")}>
         計時賽（只有練習節的設定檔）要填開始與結束時間；正賽的開始時間選填，填了才會檢查伺服器時段。
       </p>
@@ -360,6 +372,45 @@ export function ReapplyProfileForm({
       </CheckboxField>
       <button type="submit" disabled={pending} className={secondaryButton}>
         {pending ? "處理中…" : "重新套用"}
+      </button>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+/** A games party as a select option: its title and start date (the backend's list, newest first). */
+export function partyOptions(parties: RaceEventOptions["parties"]): { value: string; label: string }[] {
+  return parties.map((party) => ({ value: party.id, label: `${party.title}（${party.startDate || "日期待定"}）` }));
+}
+
+/**
+ * Moving an event to another party, or to none, before the server starts (spec race-events「改所屬派對」). Drivers
+ * not on the new party are signed up there; the message says how many.
+ */
+export function RaceEventPartyForm({
+  action,
+  parties,
+  currentPartyId,
+}: {
+  action: EventFormAction;
+  parties: RaceEventOptions["parties"];
+  currentPartyId: string | null;
+}) {
+  const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  return (
+    <form action={formAction} className="flex max-w-xl flex-col items-start gap-4">
+      <SelectField
+        id="event-party-change"
+        name="partyId"
+        label="所屬派對"
+        placeholder="不屬於派對"
+        options={partyOptions(parties)}
+        defaultValue={state.values?.partyId ?? currentPartyId ?? ""}
+        error={state.fields?.partyId}
+      />
+      <p className="text-caption text-ink-muted">換到另一個派對時，名單上還沒報名那個派對的車手會由系統幫他們報名。</p>
+      <button type="submit" disabled={pending} className={secondaryButton}>
+        {pending ? "處理中…" : "更改所屬派對"}
       </button>
       <FormMessage state={state} />
     </form>

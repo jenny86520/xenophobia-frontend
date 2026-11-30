@@ -12,11 +12,12 @@ import { RuleCarsTable, RuleGroupList } from "@/components/racing/rule-tables";
 import {
   ExtendRaceEventForm,
   JoinRaceEventForm,
+  RaceEventPartyForm,
   RaceEventStepForm,
   ReapplyProfileForm,
 } from "@/components/racing/event-forms";
 import { fetchMemberProfile, fetchRaceEvent, fetchRaceEventOptions } from "@/lib/member-session";
-import type { RaceEventDetail } from "@/types/race-event";
+import type { RaceEventDetail, RaceEventOptions } from "@/types/race-event";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 import { lapBoardHref } from "@/utils/lap-board";
 import { mediaUrl } from "@/utils/media";
@@ -38,6 +39,7 @@ import {
   leaveRaceEventAction,
   manageRaceEventAction,
   reapplyRaceEventProfileAction,
+  setRaceEventPartyAction,
 } from "../../actions";
 
 export const metadata: Metadata = { title: "Assetto Corsa 賽事" };
@@ -190,16 +192,32 @@ function ResultsSection({ event }: { event: RaceEventDetail }) {
  * the same kind; the backend still checks everything). Null hides the form: not a manager, too late, or the
  * options were refused.
  */
-async function profilesToReapply(event: RaceEventDetail): Promise<{ id: string; label: string }[] | null> {
+/** Before the server starts, what a manager may change: the profiles to reapply and the parties to move to. */
+type ManageChoices = { profiles: { id: string; label: string }[]; parties: RaceEventOptions["parties"] };
+
+async function manageChoices(event: RaceEventDetail): Promise<ManageChoices | null> {
   if (!event.viewer.canManage || !REAPPLY_STATUSES.includes(event.status)) return null;
   const options = await fetchRaceEventOptions();
   if (options.status !== "ok") return null;
-  return options.data.profiles
-    .filter((profile) => profile.timeAttack === (event.kind === "timed"))
-    .map((profile) => ({
-      id: profile.id,
-      label: `${profile.name}（${profile.visibility === "private" ? "私人" : "共用"}・${profile.trackName ?? "賽道已不在清單"}）`,
-    }));
+  return {
+    profiles: options.data.profiles
+      .filter((profile) => profile.timeAttack === (event.kind === "timed"))
+      .map((profile) => ({
+        id: profile.id,
+        label: `${profile.name}（${profile.visibility === "private" ? "私人" : "共用"}・${profile.trackName ?? "賽道已不在清單"}）`,
+      })),
+    parties: options.data.parties,
+  };
+}
+
+/** A signed-in member not on the event's party: sign up there first (spec race-events「派對賽事限派對參加者報名」). */
+function PartyRequiredNote({ party, goal }: { party: RaceEventDetail["party"]; goal: string }) {
+  if (!party) return null;
+  return (
+    <p role="note" className="mt-6 text-body text-ink-secondary" data-party-required>
+      這場賽事屬於「{party.title}」，請先<TextLink href={`/party/${party.id}`}>報名派對</TextLink>，才能{goal}。
+    </p>
+  );
 }
 
 /** The sign-up list, with the form while registering (race events only). */
@@ -226,7 +244,9 @@ function EntrySection({
       )}
       <MetaLabel className="mt-2">{event.entries.length} 人</MetaLabel>
       {event.status === "registering" &&
-        (signedIn ? (
+        (signedIn && event.viewer.partyRequired && !event.viewer.entry ? (
+          <PartyRequiredNote party={event.party} goal="報名這場賽事" />
+        ) : signedIn ? (
           <div className="mt-6 flex flex-col gap-6">
             <JoinRaceEventForm
               action={joinRaceEventAction.bind(null, event.id)}
@@ -280,13 +300,7 @@ function TimedScheduleSection({ event }: { event: RaceEventDetail }) {
   );
 }
 
-function ManageSection({
-  event,
-  reapplyProfiles,
-}: {
-  event: RaceEventDetail;
-  reapplyProfiles: { id: string; label: string }[] | null;
-}) {
+function ManageSection({ event, choices }: { event: RaceEventDetail; choices: ManageChoices | null }) {
   if (!event.viewer.canManage) return null;
   return (
     <section aria-labelledby="event-manage" className="mt-section-tight flex flex-col gap-6">
@@ -314,11 +328,18 @@ function ManageSection({
           />
         </>
       )}
-      {reapplyProfiles && (
+      {choices && (
         <ReapplyProfileForm
           action={reapplyRaceEventProfileAction.bind(null, event.id)}
-          profiles={reapplyProfiles}
+          profiles={choices.profiles}
           currentProfileId={event.viewer.profileId}
+        />
+      )}
+      {choices && (
+        <RaceEventPartyForm
+          action={setRaceEventPartyAction.bind(null, event.id)}
+          parties={choices.parties}
+          currentPartyId={event.party?.id ?? null}
         />
       )}
       {(event.status === "starting" || event.status === "running") && (
@@ -356,7 +377,7 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const [event, member] = await Promise.all([fetchRaceEvent(id), fetchMemberProfile()]);
   if (!event) notFound();
-  const reapplyProfiles = await profilesToReapply(event);
+  const choices = await manageChoices(event);
   const phase = eventPhase(event.status);
   const nextStep = nextStepText(event);
   const signedIn = !!member;
@@ -381,6 +402,11 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
           <RaceEventStatusBadge status={event.status} className="text-body" />
           {nextStep && <p className="text-body text-ink-secondary">{nextStep}</p>}
         </div>
+        {event.party && (
+          <p className="mt-4 text-body">
+            所屬派對：<TextLink href={`/party/${event.party.id}`}>{event.party.title}</TextLink>
+          </p>
+        )}
         {event.championship && (
           <p className="mt-4 text-body">
             <TextLink href={`/games/assetto-corsa/championships/${event.championship.id}`}>
@@ -400,6 +426,10 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
         {phase === "live" && (
           <>
             {event.viewer.join && <Join join={event.viewer.join} kind={event.kind} />}
+            {!event.viewer.join &&
+              event.kind === "timed" &&
+              event.status === "running" &&
+              event.viewer.partyRequired && <PartyRequiredNote party={event.party} goal="看到加入伺服器的方式" />}
             <ResultsSection event={event} />
             <RulesSection event={event} />
             <EntrySection event={event} signedIn={signedIn} />
@@ -419,7 +449,7 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
           </>
         )}
 
-        <ManageSection event={event} reapplyProfiles={reapplyProfiles} />
+        <ManageSection event={event} choices={choices} />
       </Section>
     </main>
   );

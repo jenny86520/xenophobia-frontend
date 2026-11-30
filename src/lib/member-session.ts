@@ -336,8 +336,10 @@ async function readEvents<T>(path: string): Promise<T | null> {
   return (await response.json()) as T;
 }
 
-export async function fetchRaceEvents(): Promise<RaceEventSummary[]> {
-  return (await readEvents<RaceEventSummary[]>("/api/race-events")) ?? [];
+/** The game page's list, or every event of one party (its page). */
+export async function fetchRaceEvents(partyId?: string): Promise<RaceEventSummary[]> {
+  const query = partyId ? `?partyId=${encodeURIComponent(partyId)}` : "";
+  return (await readEvents<RaceEventSummary[]>(`/api/race-events${query}`)) ?? [];
 }
 
 export function fetchRaceEvent(id: string): Promise<RaceEventDetail | null> {

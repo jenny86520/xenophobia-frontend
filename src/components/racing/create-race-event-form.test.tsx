@@ -33,6 +33,7 @@ const rules: RaceRules = {
 };
 
 const options: RaceEventOptions = {
+  parties: [{ id: "night", title: "11/8 賽車夜", startDate: "2026-11-08" }],
   profiles: [
     {
       id: "sprint",

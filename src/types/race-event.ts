@@ -19,6 +19,10 @@ export interface RaceEventSummary {
   endsAt: string | null;
   finishedAt: string | null;
   createdAt: string;
+  /** The games party it belongs to; a members-only one reads 會員限定派對 for visitors (the backend's). */
+  party: { id: string; title: string } | null;
+  /** The championship this event is a round of. */
+  championship: { id: string; title: string; round: number } | null;
 }
 
 /** A car of an event's rules (or of a profile's preview). */
@@ -76,8 +80,6 @@ export interface RaceEventDetail extends RaceEventSummary {
     }[];
   }[];
   didNotStart: string[];
-  /** The championship this event is a round of. */
-  championship: { id: string; title: string; round: number } | null;
   /** The track in the content list, for 「本賽道計時排行」; null when it left the list. */
   trackId: string | null;
   viewer: {
@@ -86,6 +88,8 @@ export interface RaceEventDetail extends RaceEventSummary {
     /** The profile the rules came from; managers only, else null. */
     profileId: string | null;
     join: { address: string; httpPort: number; password: string; link: string } | null;
+    /** A signed-in member not on the event's party: sign up there first (the backend decides). */
+    partyRequired: boolean;
   };
 }
 
@@ -105,6 +109,8 @@ export interface RaceEventOptions {
     preview: ProfilePreview;
   }[];
   servers: { id: string; name: string; maxClients: number; bookings: ServerBooking[] }[];
+  /** Every games party an event may be put under, newest first. */
+  parties: { id: string; title: string; startDate: string }[];
 }
 
 /** What a profile would open as now (spec race-events「開設賽事頁的設定檔預覽」); rules null = content missing. */

@@ -57,6 +57,7 @@ export async function createRaceEventAction(_: RaceEventActionState, form: FormD
     title: text("title"),
     ...(text("startsAt") ? { startsAt: text("startsAt") } : {}),
     ...(text("endsAt") ? { endsAt: text("endsAt") } : {}),
+    ...(text("partyId") ? { partyId: text("partyId") } : {}),
   };
   const response = await send(BASE, { method: "POST", body: JSON.stringify(body) });
   if (!response) return { ...UNREACHABLE, values: valuesOf(form) };
@@ -140,4 +141,22 @@ export async function reapplyRaceEventProfileAction(
   if (!response.ok) return refused(response, form);
   refresh(id);
   return { ok: true, message: "已重新套用設定檔" };
+}
+
+/** Moves the event to another party, or to none; drivers not on the new party are signed up there. */
+export async function setRaceEventPartyAction(
+  id: string,
+  _: RaceEventActionState,
+  form: FormData,
+): Promise<RaceEventActionState> {
+  const partyId = String(form.get("partyId") ?? "").trim();
+  const response = await send(`${BASE}/${encodeURIComponent(id)}/manage/party`, {
+    method: "PUT",
+    body: JSON.stringify({ partyId: partyId || null }),
+  });
+  if (!response) return { ...UNREACHABLE, values: valuesOf(form) };
+  if (!response.ok) return refused(response, form);
+  const { registered } = (await response.json()) as { registered: number };
+  refresh(id);
+  return { ok: true, message: registered > 0 ? `已更改所屬派對，並幫 ${registered} 位車手報名派對` : "已更改所屬派對" };
 }

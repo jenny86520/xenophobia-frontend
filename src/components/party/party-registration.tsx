@@ -186,6 +186,9 @@ export function PartyRegistration({ partyId, summary, member }: Props) {
           </div>
         )}
       </div>
+      {member?.registered && member.raceEntriesToCancel > 0 && !member.blockedBy && (
+        <p className="text-caption text-ink-secondary">也會取消 {member.raceEntriesToCancel} 場賽車報名</p>
+      )}
       <ParticipantCount count={state.count} participants={member?.participants ?? null} id="participants-title" />
       {!member && canVisitorsRegister(state) && <SignInToRegister />}
     </section>
