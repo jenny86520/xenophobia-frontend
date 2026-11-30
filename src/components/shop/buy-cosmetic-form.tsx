@@ -29,6 +29,7 @@ export function BuyCosmeticForm({
   name,
   price,
   kind,
+  upgradeFromName,
 }: {
   buy: (state: MemberActionState) => Promise<MemberActionState>;
   owned: boolean;
@@ -38,6 +39,8 @@ export function BuyCosmeticForm({
   name: string;
   price: number;
   kind: CosmeticKind;
+  /** The level below, for an upgrade: the button says 升級 and the dialog names both levels. */
+  upgradeFromName?: string;
 }) {
   const [state, action, pending] = useActionState<MemberActionState>(buy, {});
   const dialogId = idPrefix ? `buy-cosmetic-${idPrefix}-${itemId}` : `buy-cosmetic-${itemId}`;
@@ -64,26 +67,37 @@ export function BuyCosmeticForm({
         popoverTarget={dialogId}
         className={ctaPrimaryClasses("default", "w-full cursor-pointer justify-center")}
       >
-        購買
+        {upgradeFromName ? "升級" : "購買"}
       </button>
       <ConfirmDialog
         id={dialogId}
-        title="確認購買"
+        title={upgradeFromName ? "確認升級" : "確認購買"}
         confirm={
           <form action={action}>
             <SubmitButton pending={pending} className="px-4 py-2">
-              確認購買
+              {upgradeFromName ? "確認升級" : "確認購買"}
             </SubmitButton>
           </form>
         }
       >
-        <p className="text-ink">
-          要用 {price} 點購買「{name}」嗎？
-        </p>
-        <p>
-          購買後不能退點。
-          {kind === "cup" ? "每個冰炫風杯只能換到一支冰炫風上。" : "買到的外觀永久保留。"}
-        </p>
+        {upgradeFromName ? (
+          <>
+            <p className="text-ink">
+              要用 {price} 點把「{upgradeFromName}」升級成「{name}」嗎？
+            </p>
+            <p>購買後不能退點。升級後兩個外觀都保留，可以隨時換回原本的。</p>
+          </>
+        ) : (
+          <>
+            <p className="text-ink">
+              要用 {price} 點購買「{name}」嗎？
+            </p>
+            <p>
+              購買後不能退點。
+              {kind === "cup" ? "每個冰炫風杯只能換到一支冰炫風上。" : "買到的外觀永久保留。"}
+            </p>
+          </>
+        )}
       </ConfirmDialog>
       <FormMessage state={state} />
     </div>

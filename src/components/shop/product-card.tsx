@@ -6,7 +6,7 @@ import { Heading } from "@/components/brand/typography";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-type ProductCardProps = {
+export type ProductCardProps = {
   /** Id of the product name, which names the card. */
   id: string;
   name: string;
@@ -55,7 +55,20 @@ function StockMeter({ remaining, limit }: { remaining: number; limit: number }) 
  * The square is a preferred size: when a narrow card cannot fit its text it grows taller instead of
  * cutting anything off.
  */
-export function ProductCard({
+export function ProductCard(props: ProductCardProps) {
+  return (
+    <li aria-labelledby={props.id} data-sold-out={props.soldOut || undefined} className={PRODUCT_CARD_CLASSES}>
+      <ProductCardBody {...props} />
+    </li>
+  );
+}
+
+/** The card frame, shared by ProductCard and the upgrade card. */
+export const PRODUCT_CARD_CLASSES =
+  "flex aspect-square flex-col overflow-hidden rounded-sm border border-line bg-surface transition-colors hover:border-line-strong";
+
+/** A card's picture, name, price, terms and action (one level of an upgrade card, or a whole card). */
+export function ProductCardBody({
   id,
   name,
   price,
@@ -67,11 +80,7 @@ export function ProductCard({
   soldOut = false,
 }: ProductCardProps) {
   return (
-    <li
-      aria-labelledby={id}
-      data-sold-out={soldOut || undefined}
-      className="flex aspect-square flex-col overflow-hidden rounded-sm border border-line bg-surface transition-colors hover:border-line-strong"
-    >
+    <>
       <div
         className={cn(
           "relative flex min-h-32 flex-1 items-center justify-center border-b border-line-subtle bg-surface-elevated px-4 py-8 text-ink-secondary",
@@ -109,7 +118,7 @@ export function ProductCard({
         </div>
         <div className="border-t border-line-subtle pt-3">{action}</div>
       </div>
-    </li>
+    </>
   );
 }
 

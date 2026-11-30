@@ -2155,6 +2155,21 @@
   }
 }
 
+/*
+ * An upgrade chain's shop card (spec point-shop 外觀升級款的卡片): sr-only radios as the level tabs, and only the
+ * checked level's panel shown, so switching works without JavaScript. At most three levels, hence three rules.
+ */
+@layer components {
+  .upgrade-card [data-level-panel] {
+    display: none;
+  }
+  .upgrade-card:has(input[data-level-input="0"]:checked) [data-level-panel="0"],
+  .upgrade-card:has(input[data-level-input="1"]:checked) [data-level-panel="1"],
+  .upgrade-card:has(input[data-level-input="2"]:checked) [data-level-panel="2"] {
+    display: flex;
+  }
+}
+
 /* Visitors who prefer reduced motion get (near-)instant transitions and animations. */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -555,10 +555,11 @@ export async function buyCosmeticAction(itemId: string, price: number): Promise<
   });
   if ("state" in sent) return sent.state;
   if (!sent.response.ok) return errorState(sent.response, "購買失敗，請稍後再試");
-  const result = (await sent.response.json()) as { item: { name: string } };
+  const result = (await sent.response.json()) as { item: { name: string; upgradeFromId?: string | null } };
   revalidatePath("/shop");
   revalidatePath("/member");
-  return { ok: true, message: `已購買「${result.item.name}」` };
+  const verb = result.item.upgradeFromId ? "已升級為" : "已購買";
+  return { ok: true, message: `${verb}「${result.item.name}」` };
 }
 
 /** Equips a collectible of `kind`, or takes that kind off with `itemId` null (both bound). */

@@ -567,6 +567,97 @@ describe("/shop", () => {
         expect(cosmeticCards()).toHaveLength(5);
       });
     });
+
+    describe("upgrade cards", () => {
+      const flameLook = {
+        template: "frame.line",
+        params: { mainColor: "#e63946", accentColor: "#2a9d8f" },
+        imageUrl: null,
+      };
+      const chain = (baseOwned: boolean | null, blazeOwned: boolean | null): NonNullable<Shop["cosmetics"]> => [
+        {
+          id: "f1",
+          kind: "frame",
+          name: "火焰框",
+          price: 10,
+          look: flameLook,
+          owned: baseOwned,
+          stock: null,
+          categoryIds: ["collab"],
+          upgradeFromId: null,
+          requires: null,
+        },
+        {
+          id: "f2",
+          kind: "frame",
+          name: "火焰框・烈焰",
+          price: 20,
+          look: flameLook,
+          owned: blazeOwned,
+          stock: null,
+          categoryIds: ["collab"],
+          upgradeFromId: "f1",
+          requires: baseOwned === false ? { id: "f1", name: "火焰框" } : null,
+        },
+      ];
+      const zones = [{ id: "collab", name: "聯名" }];
+      const tabNames = () =>
+        within(screen.getByRole("navigation", { name: "外觀分類" }))
+          .getAllByRole("link")
+          .map((link) => link.textContent);
+
+      it("shows a chain as one card, counted once, opening on the level to buy", async () => {
+        await renderPage(shop({ cosmetics: chain(true, false), cosmeticCategories: zones }), true);
+        expect(tabNames()).toEqual(expect.arrayContaining(["全部 1", "聯名 1", "比賽室框 1"]));
+        const [card] = cosmeticCards();
+        expect(cosmeticCards()).toHaveLength(1);
+        expect(card).toHaveAccessibleName("火焰框");
+        expect(within(card).getByRole("radio", { name: "CLASSIFIED" })).toBeChecked();
+        const panels = card.querySelectorAll("[data-level-panel]");
+        expect(panels[0]).toHaveTextContent("已擁有");
+        expect(panels[1]).toHaveTextContent("20 點");
+        const upgrade = within(panels[1] as HTMLElement).getByRole("button", { name: "升級" });
+        const dialog = document.getElementById(upgrade.getAttribute("popovertarget") ?? "");
+        expect(dialog).toHaveTextContent("要用 20 點把「火焰框」升級成「火焰框・烈焰」嗎？");
+        expect(dialog).toHaveTextContent("升級後兩個外觀都保留");
+        expect(within(dialog!).getByRole("button", { name: "確認升級" })).toHaveAttribute("type", "submit");
+        const ids = Array.from(document.querySelectorAll("[id]")).map((el) => el.id);
+        expect(new Set(ids).size).toBe(ids.length);
+      });
+
+      it("asks for the base first, and gives visitors a sign-in on the base", async () => {
+        await renderPage(shop({ cosmetics: chain(false, false) }), true);
+        const [card] = cosmeticCards();
+        expect(within(card).getByRole("radio", { name: "RESTRICTED" })).toBeChecked();
+        const blaze = card.querySelectorAll("[data-level-panel]")[1] as HTMLElement;
+        expect(blaze).toHaveTextContent("需先擁有「火焰框」");
+        expect(within(blaze).queryByRole("button")).not.toBeInTheDocument();
+      });
+
+      it("opens a visitor's card on the base with sign-in links", async () => {
+        await renderPage(shop({ cosmetics: chain(null, null) }), false);
+        const [card] = cosmeticCards();
+        expect(within(card).getByRole("radio", { name: "RESTRICTED" })).toBeChecked();
+        const blaze = card.querySelectorAll("[data-level-panel]")[1] as HTMLElement;
+        expect(within(blaze).getByRole("link", { name: /登入/ })).toBeInTheDocument();
+      });
+
+      it("hides the card under 隱藏已擁有 only once every level is owned", async () => {
+        await renderPage(shop({ cosmetics: chain(true, false) }), true, { owned: "hide" });
+        expect(cosmeticCards()).toHaveLength(1);
+      });
+
+      it("opens a fully owned chain on its last level", async () => {
+        await renderPage(shop({ cosmetics: chain(true, true) }), true);
+        expect(within(cosmeticCards()[0]).getByRole("radio", { name: "CLASSIFIED" })).toBeChecked();
+      });
+
+      it("drops a fully owned chain under 隱藏已擁有", async () => {
+        await renderPage(shop({ cosmetics: chain(true, true) }), true, { owned: "hide" });
+        expect(cosmeticCards()).toHaveLength(0);
+        expect(screen.getByText(/這類外觀你都擁有了/)).toBeInTheDocument();
+      });
+    });
   });
 
   it("links to each shelf from the page header", async () => {

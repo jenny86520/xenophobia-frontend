@@ -676,6 +676,11 @@ describe("cosmetic actions", () => {
     expect(mockRevalidate).toHaveBeenCalledWith("/member");
   });
 
+  it("says an upgrade was an upgrade", async () => {
+    respond(201, { item: { name: "火焰框・烈焰", upgradeFromId: "f1" }, balance: 10 });
+    await expect(buyCosmeticAction("f2", 20)).resolves.toEqual({ ok: true, message: "已升級為「火焰框・烈焰」" });
+  });
+
   it("shows the backend's refusal as it is", async () => {
     respond(409, { message: "價格已更新，請重新確認" });
     await expect(buyCosmeticAction("t1", 25)).resolves.toMatchObject({ ok: false, message: "價格已更新，請重新確認" });

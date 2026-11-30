@@ -1,5 +1,7 @@
 import {
+  cosmeticCards,
   cosmeticTabs,
+  defaultLevel,
   kindSections,
   parseHideOwned,
   parseShopCategory,
@@ -158,5 +160,55 @@ describe("shopCosmeticsHref", () => {
     expect(shopCosmeticsHref("cup", false)).toBe("/shop?category=cup#shelf-cosmetics");
     expect(shopCosmeticsHref("limited", true)).toBe("/shop?category=limited&owned=hide#shelf-cosmetics");
     expect(shopCosmeticsHref("all", true)).toBe("/shop?owned=hide#shelf-cosmetics");
+  });
+});
+
+describe("cosmeticCards", () => {
+  const level = (id: string, upgradeFromId: string | null, owned: boolean | null, categoryIds: string[] = []) => ({
+    id,
+    kind: "frame",
+    categoryIds,
+    owned,
+    upgradeFromId,
+  });
+
+  it("groups a chain into one card in the order of its base, taking the base's zones", () => {
+    const cards = cosmeticCards([
+      level("f1", null, true, ["collab"]),
+      level("x", null, false),
+      level("f3", "f2", false),
+      level("f2", "f1", false, ["collab"]),
+    ]);
+    expect(cards.map((card) => [card.key, card.levels.map((l) => l.id)])).toEqual([
+      ["f1", ["f1", "f2", "f3"]],
+      ["x", ["x"]],
+    ]);
+    expect(cards[0]).toMatchObject({ kind: "frame", categoryIds: ["collab"], owned: false });
+  });
+
+  it("counts a chain once in the tabs and hides it only once every level is owned", () => {
+    const partly = cosmeticCards([level("f1", null, true, ["collab"]), level("f2", "f1", false)]);
+    const tabs = cosmeticTabs([{ id: "collab", name: "聯名" }], partly);
+    expect(tabs.map((tab) => [tab.key, tab.items.length])).toEqual([
+      ["collab", 1],
+      ["frame", 1],
+    ]);
+    expect(shownGroups(kindSections(partly), true)).toHaveLength(1);
+    const all = cosmeticCards([level("f1", null, true), level("f2", "f1", true)]);
+    expect(shownGroups(kindSections(all), true)).toEqual([]);
+    const visitor = cosmeticCards([level("f1", null, null), level("f2", "f1", null)]);
+    expect(visitor[0].owned).toBeNull();
+  });
+
+  it("treats an upgrade whose level below is missing as a card of its own", () => {
+    expect(cosmeticCards([level("f2", "gone", false)]).map((card) => card.key)).toEqual(["f2"]);
+  });
+});
+
+describe("defaultLevel", () => {
+  it("opens on the lowest level not owned, the last when all are, the base for visitors", () => {
+    expect(defaultLevel([{ owned: true }, { owned: false }, { owned: false }])).toBe(1);
+    expect(defaultLevel([{ owned: true }, { owned: true }])).toBe(1);
+    expect(defaultLevel([{ owned: null }, { owned: null }])).toBe(0);
   });
 });

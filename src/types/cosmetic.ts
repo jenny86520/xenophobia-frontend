@@ -32,6 +32,10 @@ export type ShopCosmetic = {
   upcoming?: boolean;
   /** The admins' shop zones, in their order; [] (or missing from older backends) = none. */
   categoryIds?: string[];
+  /** The level below it in its upgrade chain; null (or missing from older backends) = a base. */
+  upgradeFromId?: string | null;
+  /** The level below it that this member still lacks; null = nothing missing (always for visitors). */
+  requires?: { id: string; name: string } | null;
 };
 
 /** One of the admins' shop zones (a tab before the kinds), in display order. */

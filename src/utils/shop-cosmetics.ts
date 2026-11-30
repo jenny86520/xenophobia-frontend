@@ -125,6 +125,55 @@ export function shownGroups<T extends Ownable>(
     .filter((group) => group.items.length > 0);
 }
 
+/** The level tabs of an upgrade card, by position in the chain (the backend allows three levels). */
+export const UPGRADE_LEVEL_LABELS = ["RESTRICTED", "CLASSIFIED", "COVERT"] as const;
+
+type Chainable = Groupable & Ownable & { id: string; upgradeFromId?: string | null };
+
+/**
+ * One shelf card: an item alone, or an upgrade chain's listed levels, base first (spec point-shop
+ * 外觀升級款的卡片). The card takes its kind and zones from the base, and counts as owned only when
+ * every level is (cups, whose `owned` is null, never are), so tabs, sections and 隱藏已擁有 work on
+ * cards as they did on items.
+ */
+export type CosmeticCard<T> = {
+  key: string;
+  kind: string;
+  categoryIds?: string[];
+  owned: boolean | null;
+  levels: T[];
+};
+
+/** Groups the backend's items into cards by `upgradeFromId`, in the order of each card's base. */
+export function cosmeticCards<T extends Chainable>(items: readonly T[]): CosmeticCard<T>[] {
+  const ids = new Set(items.map((item) => item.id));
+  const upgradeOf = new Map<string, T>();
+  for (const item of items) {
+    if (item.upgradeFromId && ids.has(item.upgradeFromId)) upgradeOf.set(item.upgradeFromId, item);
+  }
+  return items
+    .filter((item) => !item.upgradeFromId || !ids.has(item.upgradeFromId))
+    .map((base) => {
+      const levels = [base];
+      for (let next = upgradeOf.get(base.id); next && levels.length < UPGRADE_LEVEL_LABELS.length;) {
+        levels.push(next);
+        next = upgradeOf.get(next.id);
+      }
+      const owned = levels.every((level) => level.owned === true)
+        ? true
+        : levels.some((level) => level.owned === null)
+          ? null
+          : false;
+      return { key: base.id, kind: base.kind, categoryIds: base.categoryIds, owned, levels };
+    });
+}
+
+/** The level a card opens on: the lowest one not owned, else the last (a visitor's is the base). */
+export function defaultLevel(levels: ReadonlyArray<Ownable>): number {
+  const index = levels.findIndex((level) => level.owned !== true);
+  return index === -1 ? levels.length - 1 : index;
+}
+
 /** The URL of a tab with the owned toggle, always landing on the cosmetics shelf. */
 export function shopCosmeticsHref(category: ShopCategoryTab, hideOwned: boolean): string {
   const query = new URLSearchParams();

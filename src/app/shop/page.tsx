@@ -14,7 +14,14 @@ import { CosmeticPreview } from "@/components/cosmetics/cosmetic-preview";
 import { FriendActionButton } from "@/components/member/friend-forms";
 import { Heading } from "@/components/brand/typography";
 import { BuyCosmeticForm } from "@/components/shop/buy-cosmetic-form";
-import { ProductCard, ProductGrid, ProductShelf, ShelfStatus } from "@/components/shop/product-card";
+import {
+  ProductCard,
+  type ProductCardProps,
+  ProductGrid,
+  ProductShelf,
+  ShelfStatus,
+} from "@/components/shop/product-card";
+import { UpgradeProductCard } from "@/components/shop/upgrade-product-card";
 import { ShopBalance } from "@/components/shop/shop-balance";
 import { ShopCosmeticTabs } from "@/components/shop/shop-cosmetic-tabs";
 import { ShopJumpNav } from "@/components/shop/shop-jump-nav";
@@ -28,7 +35,10 @@ import { questIcon } from "@/utils/quests";
 import { QuestGoalLink } from "@/components/member/quest-goal-link";
 import {
   COSMETICS_SHELF_ID,
+  type CosmeticCard,
+  cosmeticCards,
   cosmeticTabs,
+  defaultLevel,
   parseHideOwned,
   parseShopCategory,
   sectionsFor,
@@ -57,15 +67,25 @@ function questAction(quest: ShopQuest, signIn: (label: string) => ReactNode) {
 
 /**
  * A cosmetic card's action: its start of sale while it is a teaser (for members and visitors
- * alike, no button), buy, 已擁有 (collectibles), 已售完, or a sign-in for visitors.
+ * alike, no button), buy, 已擁有 (collectibles), 已售完, or a sign-in for visitors. An upgrade level
+ * (`below` = the level under it) says 需先擁有「X」 while the backend says the member lacks it, else
+ * its button is 升級.
  */
-function cosmeticAction(item: ShopCosmetic, signIn: (label: string) => ReactNode, scope?: string) {
+function cosmeticAction(
+  item: ShopCosmetic,
+  signIn: (label: string) => ReactNode,
+  scope?: string,
+  below?: ShopCosmetic,
+) {
   if (item.upcoming && item.saleStartsAt) {
     return <ShelfStatus kind="upcoming">{formatTaipeiMonthDayTime(item.saleStartsAt)} 開賣</ShelfStatus>;
   }
   const owned = item.owned === true;
   if (!owned && item.soldOut) return <ShelfStatus kind="soldOut">已售完</ShelfStatus>;
   if (item.owned === null && item.stock === null) return signIn("登入會員後即可購買");
+  if (!owned && item.requires) {
+    return <p className="text-body text-ink-secondary">需先擁有「{item.requires.name}」</p>;
+  }
   return (
     <BuyCosmeticForm
       buy={buyCosmeticAction.bind(null, item.id, item.price)}
@@ -75,6 +95,7 @@ function cosmeticAction(item: ShopCosmetic, signIn: (label: string) => ReactNode
       name={item.name}
       price={item.price}
       kind={item.kind}
+      upgradeFromName={item.upgradeFromId ? below?.name : undefined}
     />
   );
 }
@@ -100,28 +121,51 @@ function stockOf(item: ShopCosmetic): { remaining: number; limit: number } | und
   return { remaining: item.remaining ?? 0, limit: item.stockLimit };
 }
 
-/**
- * One cosmetic's card (the same under 全部 and under its category's tab); a frame previews `nickname`.
- * `scope` (the section's key) keeps ids unique when an item in two zones shows twice on a kind tab.
- */
-function cosmeticCard(
+/** One cosmetic's card contents (a whole card, or one level of an upgrade card). */
+function cosmeticCardProps(
   item: ShopCosmetic,
   signIn: (label: string) => ReactNode,
   nickname: string | null,
   scope?: string,
+  below?: ShopCosmetic,
+): ProductCardProps {
+  return {
+    id: scope ? `product-cosmetic-${scope}-${item.id}` : `product-cosmetic-${item.id}`,
+    picture: <CosmeticPreview kind={item.kind} look={item.look} sampleName={nickname} />,
+    name: item.name,
+    price: `${item.price} 點`,
+    terms: cosmeticTermsOf(item),
+    tag: item.stockLimit ? `限量 ${item.stockLimit} 份` : undefined,
+    stock: stockOf(item),
+    soldOut: item.soldOut === true,
+    action: cosmeticAction(item, signIn, scope, below),
+  };
+}
+
+/**
+ * One card on the shelf (the same under 全部 and under its category's tab); a frame previews
+ * `nickname`. A chain of levels is an UpgradeProductCard, a single item a ProductCard. `scope` (the
+ * section's key) keeps ids unique when a card in two zones shows twice on a kind tab.
+ */
+function cosmeticCard(
+  card: CosmeticCard<ShopCosmetic>,
+  signIn: (label: string) => ReactNode,
+  nickname: string | null,
+  scope?: string,
 ) {
+  if (card.levels.length === 1) {
+    return <ProductCard key={card.key} {...cosmeticCardProps(card.levels[0], signIn, nickname, scope)} />;
+  }
   return (
-    <ProductCard
-      key={item.id}
-      id={scope ? `product-cosmetic-${scope}-${item.id}` : `product-cosmetic-${item.id}`}
-      picture={<CosmeticPreview kind={item.kind} look={item.look} sampleName={nickname} />}
-      name={item.name}
-      price={`${item.price} 點`}
-      terms={cosmeticTermsOf(item)}
-      tag={item.stockLimit ? `限量 ${item.stockLimit} 份` : undefined}
-      stock={stockOf(item)}
-      soldOut={item.soldOut === true}
-      action={cosmeticAction(item, signIn, scope)}
+    <UpgradeProductCard
+      key={card.key}
+      idPrefix={scope ? `${scope}-${card.key}` : card.key}
+      baseName={card.levels[0].name}
+      defaultIndex={defaultLevel(card.levels)}
+      levels={card.levels.map((item, index) => ({
+        key: item.id,
+        ...cosmeticCardProps(item, signIn, nickname, scope, card.levels[index - 1]),
+      }))}
     />
   );
 }
@@ -146,7 +190,7 @@ function CosmeticsShelf({
   signIn: (label: string) => ReactNode;
 }) {
   const signedIn = nickname !== null;
-  const items = shop.cosmetics ?? [];
+  const items = cosmeticCards(shop.cosmetics ?? []);
   const groups = cosmeticTabs(shop.cosmeticCategories ?? [], items);
   const current = parseShopCategory(query.category, groups);
   const hideOwned = parseHideOwned(query.owned, signedIn);
@@ -169,7 +213,7 @@ function CosmeticsShelf({
   } else if (shown.length === 1) {
     body = (
       <ProductGrid labelledBy={COSMETICS_SHELF_ID}>
-        {shown[0].items.map((item) => cosmeticCard(item, signIn, nickname))}
+        {shown[0].items.map((card) => cosmeticCard(card, signIn, nickname))}
       </ProductGrid>
     );
   } else {
@@ -192,7 +236,7 @@ function CosmeticsShelf({
               />
             </summary>
             <ProductGrid labelledBy={headingId}>
-              {group.items.map((item) => cosmeticCard(item, signIn, nickname, group.key))}
+              {group.items.map((card) => cosmeticCard(card, signIn, nickname, group.key))}
             </ProductGrid>
           </details>
         </section>
