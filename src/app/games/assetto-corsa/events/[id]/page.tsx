@@ -7,6 +7,7 @@ import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
 import { MatchAutoRefresh } from "@/components/match/veto-live";
 import { Countdown } from "@/components/party/countdown";
+import { PrepareList } from "@/components/racing/prepare-list";
 import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
 import { RuleCarsTable, RuleGroupList } from "@/components/racing/rule-tables";
 import {
@@ -370,8 +371,8 @@ function ManageSection({ event, choices }: { event: RaceEventDetail; choices: Ma
 
 /**
  * One racing event (spec race-events「賽事頁依階段排版」「成績頁」「加入伺服器」「正賽報名與挑車」): what leads
- * depends on the phase. Getting ready: the sign-ups (a race) or the opening times (timed). Live: how to join,
- * then results so far. Over: the results, with the rules and sign-ups folded away. Managing always comes last.
+ * depends on the phase. Getting ready: the sign-ups (a race) or the opening times (timed), then 準備清單. Live:
+ * how to join, 準備清單, then results so far. Over: the results, with the rules and sign-ups folded away. Managing always comes last.
  */
 export default async function RaceEventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -419,6 +420,7 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
           <>
             <EntrySection event={event} signedIn={signedIn} />
             <TimedScheduleSection event={event} />
+            <PrepareList downloads={event.downloads} />
             <RulesSection event={event} />
           </>
         )}
@@ -430,6 +432,7 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
               event.kind === "timed" &&
               event.status === "running" &&
               event.viewer.partyRequired && <PartyRequiredNote party={event.party} goal="看到加入伺服器的方式" />}
+            <PrepareList downloads={event.downloads} />
             <ResultsSection event={event} />
             <RulesSection event={event} />
             <EntrySection event={event} signedIn={signedIn} />

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { MEDALS } from "@/components/legends/medals";
+import { DownloadAction } from "@/components/racing/prepare-list";
 import { fetchRaceTrack } from "@/lib/public-content-client";
 import { cn } from "@/lib/utils";
 import type { LapBoard } from "@/types/race-leaderboard";
@@ -77,6 +78,12 @@ export default async function LapBoardPage({
             description="每位會員每種車的最佳一圈；名次是全榜的名次，篩選不會改變。"
           />
         </div>
+        {board.track.download && (
+          <p className="mt-4 text-body" data-track-download>
+            <span className="text-ink-muted">賽道下載：</span>
+            <DownloadAction download={board.track.download} label={board.track.name} />
+          </p>
+        )}
         <CarFilter board={board} car={car} driver={driver} />
         {driver && (
           <p className="mt-4 text-body text-ink-secondary">

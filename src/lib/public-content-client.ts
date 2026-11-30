@@ -141,13 +141,18 @@ export const fetchRaceTracks = cache((): Promise<TrackSummary[]> =>
   getRequiredJson<TrackSummary[]>("/api/race-tracks"),
 );
 
-/** One track's lap board, filtered by car and driver; `null` when the track does not exist (404). */
+/**
+ * One track's lap board, filtered by car and driver; `null` when the track does not exist (404). Sent with the
+ * member token, since only an active member gets the track's download link.
+ */
 export const fetchRaceTrack = cache((id: string, car?: string, driver?: string): Promise<LapBoard | null> => {
   const params = new URLSearchParams();
   if (car) params.set("car", car);
   if (driver) params.set("driver", driver);
   const query = params.toString();
-  return getJson<LapBoard>(`/api/race-tracks/${encodeURIComponent(id)}${query ? `?${query}` : ""}`);
+  return getJson<LapBoard>(`/api/race-tracks/${encodeURIComponent(id)}${query ? `?${query}` : ""}`, {
+    asMember: true,
+  });
 });
 
 /** Every racing championship with its leader (public). */

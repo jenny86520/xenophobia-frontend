@@ -15,7 +15,8 @@ jest.mock("@/lib/member-session", () => ({ fetchMemberProfile: jest.fn() }));
 jest.mock("@/lib/public-content-client", () => ({ fetchRaceTracks: jest.fn(), fetchRaceTrack: jest.fn() }));
 
 const board: LapBoard = {
-  track: { id: "spa", name: "Spa" },
+  track: { id: "spa", name: "Spa", download: null },
+  downloadLocked: false,
   cars: [
     { folder: "ks_mazda_mx5_cup", name: "Mazda MX-5 Cup" },
     { folder: "urd_bayro_gt3_v2", name: "URD Bayro GT3" },
@@ -113,5 +114,33 @@ describe("/games/assetto-corsa/tracks/[id]", () => {
     expect(screen.getByText("這條賽道還沒有圈速。")).toBeInTheDocument();
     (fetchRaceTrack as jest.Mock).mockResolvedValue(null);
     await expect(page()).rejects.toBe(NOT_FOUND);
+  });
+});
+
+describe("/games/assetto-corsa/tracks/[id] download", () => {
+  it("gives a member the track's link", async () => {
+    (fetchRaceTrack as jest.Mock).mockResolvedValue({
+      ...board,
+      track: { ...board.track, download: { url: "https://example.com/spa.zip" } },
+    });
+    render(await page());
+    expect(screen.getByRole("link", { name: /下載Spa/ })).toHaveAttribute("href", "https://example.com/spa.zip");
+  });
+
+  it("sends visitors to sign in", async () => {
+    (fetchRaceTrack as jest.Mock).mockResolvedValue({
+      ...board,
+      track: { ...board.track, download: { url: null } },
+      downloadLocked: true,
+    });
+    render(await page());
+    expect(screen.getByRole("link", { name: "登入會員後即可下載" })).toHaveAttribute("href", "/member/login");
+  });
+
+  it("says nothing about downloads for a stock track", async () => {
+    (fetchRaceTrack as jest.Mock).mockResolvedValue(board);
+    render(await page());
+    expect(document.querySelector("[data-track-download]")).toBeNull();
+    expect(screen.queryByText("原廠內容")).toBeNull();
   });
 });

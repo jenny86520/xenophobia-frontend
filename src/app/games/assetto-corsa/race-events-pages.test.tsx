@@ -123,6 +123,12 @@ const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
   didNotStart: [],
   championship: null,
   trackId: null,
+  downloads: {
+    locked: false,
+    install: { url: "https://drive.example.com/xpa-ac" },
+    track: { name: "Vallelunga Club", download: null },
+    cars: [{ carId: "mx5", name: "Mazda MX-5 Cup", download: { url: "https://example.com/mx5.zip" } }],
+  },
   viewer: { entry: null, canManage: false, profileId: null, join: null, partyRequired: false },
   ...extra,
 });
@@ -511,7 +517,8 @@ describe("/games/assetto-corsa/events/[id]", () => {
       render(await page());
       expect(document.querySelector("[data-event-status] [data-status]")).toHaveTextContent("報名中");
       expect(screen.getByText("報名中，主辦鎖定名單後開服")).toBeInTheDocument();
-      expect(before(sectionNamed("報名名單"), sectionNamed("規則"))).toBe(true);
+      expect(before(sectionNamed("報名名單"), sectionNamed("準備清單"))).toBe(true);
+      expect(before(sectionNamed("準備清單"), sectionNamed("規則"))).toBe(true);
     });
 
     it("leads with joining while running, then the results so far", async () => {
@@ -531,7 +538,8 @@ describe("/games/assetto-corsa/events/[id]", () => {
       render(await page());
       expect(document.querySelector("[data-live-dot]")).not.toBeNull();
       const join = sectionNamed("加入伺服器");
-      expect(before(join, sectionNamed("成績"))).toBe(true);
+      expect(before(join, sectionNamed("準備清單"))).toBe(true);
+      expect(before(sectionNamed("準備清單"), sectionNamed("成績"))).toBe(true);
       expect(before(sectionNamed("成績"), sectionNamed("規則"))).toBe(true);
       expect(before(sectionNamed("規則"), sectionNamed("管理"))).toBe(true);
     });
@@ -542,10 +550,12 @@ describe("/games/assetto-corsa/events/[id]", () => {
           status: "finished",
           finishedAt: "2026-11-20T14:00:00.000Z",
           results: [sessionRows("PRACTICE"), sessionRows("QUALIFY"), sessionRows("RACE")],
+          downloads: null,
         }),
       );
       render(await page());
       expect(screen.getByText("11/20 完賽")).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "準備清單" })).toBeNull();
       const captions = screen.getAllByRole("table").map((table) => table.querySelector("caption")?.textContent);
       expect(captions.slice(0, 3)).toEqual(["正賽", "排位", "練習"]);
       const folded = document.querySelector("details[data-folded-details]")!;

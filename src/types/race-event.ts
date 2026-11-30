@@ -82,6 +82,8 @@ export interface RaceEventDetail extends RaceEventSummary {
   didNotStart: string[];
   /** The track in the content list, for 「本賽道計時排行」; null when it left the list. */
   trackId: string | null;
+  /** 準備清單; null once the event is over. */
+  downloads: EventDownloads | null;
   viewer: {
     entry: { carId: string; skin: string | null } | null;
     canManage: boolean;
@@ -134,3 +136,19 @@ export type RaceEventActionState = {
   fields?: Record<string, string>;
   values?: Record<string, string>;
 };
+
+/**
+ * A download as the backend sends it: present = something to download, `url` only for an active member;
+ * null = nothing to download (stock content, or no installer link).
+ */
+export interface DownloadView {
+  url: string | null;
+}
+
+/** What to install for an event (準備清單); `locked` = the viewer is not an active member, so no `url`. */
+export interface EventDownloads {
+  locked: boolean;
+  install: DownloadView | null;
+  track: { name: string; download: DownloadView | null };
+  cars: { carId: string; name: string; download: DownloadView | null }[];
+}

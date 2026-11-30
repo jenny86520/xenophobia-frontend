@@ -1,3 +1,5 @@
+import type { DownloadView } from "./race-event";
+
 /** The backend's lap leaderboards (spec race-leaderboards); places come computed, never SteamIDs. */
 export interface LapBoardEntry {
   place: number;
@@ -11,7 +13,10 @@ export interface LapBoardEntry {
 }
 
 export interface LapBoard {
-  track: { id: string; name: string };
+  /** `download`: the track's download (url only for active members); null = stock, nothing to download. */
+  track: { id: string; name: string; download: DownloadView | null };
+  /** The viewer is not an active member, so `track.download.url` is null. */
+  downloadLocked: boolean;
   cars: { folder: string; name: string }[];
   entries: LapBoardEntry[];
   filtered: boolean;
