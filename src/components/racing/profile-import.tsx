@@ -70,7 +70,8 @@ function IniFileField({
 /**
  * 從 ini 匯入 on the new profile page (spec race-profiles「新增設定檔頁的匯入」): the two files go to a Server
  * Action, the backend's draft fills the profile form below and its notes are listed above it. Nothing is saved until
- * the form is. Works without JavaScript: useActionState renders the answer on the server.
+ * the form is. Works without JavaScript: useActionState renders the answer on the server. The import is the
+ * form's first `before` block, so it heads the profile page's contents.
  */
 export function ProfileImportSection({
   importAction,
@@ -82,59 +83,60 @@ export function ProfileImportSection({
   const [state, formAction, pending] = useActionState<ProfileImportState, FormData>(importAction, {});
   const imported = state.values !== undefined;
 
-  return (
-    <div className="flex flex-col gap-section-tight">
-      <section aria-labelledby="profile-import-title" className="flex flex-col gap-4 border-t border-line-subtle pt-6">
-        <h2 id="profile-import-title" className="text-h3 text-ink">
-          從 ini 匯入
-        </h2>
-        <p className="text-caption text-ink-secondary">
-          選伺服器的 server_cfg.ini 與
-          entry_list.ini，表單會依檔案預先填好；車種、賽道與車漆要先在清單裡。加重與進氣限制會成為這份設定檔每台車的
-          BOP。按下儲存才會建立設定檔，檔案裡的密碼與車手資料不會被讀取。
-        </p>
-        <form action={formAction} className="flex flex-col gap-4">
-          <IniFileField
-            name="serverCfg"
-            label="server_cfg.ini"
-            required
-            hint="伺服器的 cfg 資料夾裡，64 KB 以內"
-            error={state.fields?.serverCfg}
-          />
-          <IniFileField
-            name="entryList"
-            label="entry_list.ini"
-            required={false}
-            hint="有它才會帶入台數上限、BOP 與車漆"
-            error={state.fields?.entryList}
-          />
-          <div className="flex flex-wrap items-center gap-4">
-            <SubmitButton pending={pending}>匯入</SubmitButton>
-            {!imported && <FormMessage state={{ ok: false, message: state.message }} />}
-          </div>
-        </form>
-        {imported && (
-          <div role="status" className="flex flex-col gap-2">
-            <p className="text-body text-ink">已依檔案填好下方的表單，確認後再儲存。</p>
-            {state.notes && state.notes.length > 0 && (
-              <ul aria-label="匯入說明" className="list-disc pl-6 text-caption text-ink-secondary">
-                {state.notes.map((note) => (
-                  <li key={note}>{note}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-      </section>
+  const importSection = (
+    <section aria-labelledby="profile-import-title" className="flex flex-col gap-4 border-t border-line-subtle pt-6">
+      <h2 id="profile-import-title" className="text-h3 text-ink">
+        從 ini 匯入
+      </h2>
+      <p className="text-caption text-ink-secondary">
+        選伺服器的 server_cfg.ini 與
+        entry_list.ini，表單會依檔案預先填好；車種、賽道與車漆要先在清單裡。加重與進氣限制會成為這份設定檔每台車的
+        BOP。按下儲存才會建立設定檔，檔案裡的密碼與車手資料不會被讀取。
+      </p>
+      <form action={formAction} className="flex flex-col gap-4">
+        <IniFileField
+          name="serverCfg"
+          label="server_cfg.ini"
+          required
+          hint="伺服器的 cfg 資料夾裡，64 KB 以內"
+          error={state.fields?.serverCfg}
+        />
+        <IniFileField
+          name="entryList"
+          label="entry_list.ini"
+          required={false}
+          hint="有它才會帶入台數上限、BOP 與車漆"
+          error={state.fields?.entryList}
+        />
+        <div className="flex flex-wrap items-center gap-4">
+          <SubmitButton pending={pending}>匯入</SubmitButton>
+          {!imported && <FormMessage state={{ ok: false, message: state.message }} />}
+        </div>
+      </form>
+      {imported && (
+        <div role="status" className="flex flex-col gap-2">
+          <p className="text-body text-ink">已依檔案填好下方的表單，確認後再儲存。</p>
+          {state.notes && state.notes.length > 0 && (
+            <ul aria-label="匯入說明" className="list-disc pl-6 text-caption text-ink-secondary">
+              {state.notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
+  );
 
-      <ProfileForm
-        key={state.importId ?? formKey}
-        action={createAction}
-        options={options}
-        initial={state.values ?? initial}
-        submitLabel="建立設定檔"
-        chooseVisibility
-      />
-    </div>
+  return (
+    <ProfileForm
+      key={state.importId ?? formKey}
+      action={createAction}
+      options={options}
+      initial={state.values ?? initial}
+      submitLabel="建立設定檔"
+      chooseVisibility
+      before={[{ id: "profile-import", label: "從 ini 匯入", content: importSection }]}
+    />
   );
 }

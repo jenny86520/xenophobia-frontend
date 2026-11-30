@@ -202,14 +202,18 @@ export function SubmitButton({
   pending,
   children,
   className,
+  form,
 }: {
   pending: boolean;
   children: ReactNode;
   className?: string;
+  /** The id of the form it submits, when it sits outside that form. */
+  form?: string;
 }) {
   return (
     <button
       type="submit"
+      form={form}
       disabled={pending}
       className={cn(
         "cta-primary inline-flex items-center justify-center gap-3 rounded-sm bg-cta px-5 py-3 text-body font-medium text-cta-ink",

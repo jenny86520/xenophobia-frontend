@@ -7,6 +7,7 @@ import { TextLink } from "@/components/brand/text-link";
 import { ProfileAccessNote } from "@/components/racing/profile-access";
 import { PrivateQuotaFullNote } from "@/components/racing/private-quota";
 import { ProfileForm } from "@/components/racing/profile-form";
+import { ProfilePageLayout, SECTION_SCROLL_MARGIN, type ProfileSection } from "@/components/racing/profile-layout";
 import { RuleGroupList } from "@/components/racing/rule-tables";
 import { CopyProfileForm, DeleteProfileForm } from "@/components/racing/profile-side-forms";
 import { fetchRaceProfile, fetchRaceProfileOptions } from "@/lib/member-session";
@@ -67,6 +68,103 @@ export default async function RaceProfilePage({ params }: { params: Promise<{ id
   const options = optionsRead.data;
   const missingCars = profile.cars.filter((car) => profile.missing.carIds.includes(car.carId));
 
+  // The page's blocks after the form (or the read-only rules), in the contents too (spec race-profiles「前台的設定檔頁」).
+  const after: ProfileSection[] = [
+    {
+      id: "profile-bop",
+      label: "實際的 BOP",
+      content: (
+        <section aria-labelledby="profile-bop-title">
+          <Heading level={2} id="profile-bop-title">
+            實際的 BOP
+          </Heading>
+          <p className="mt-2 text-caption text-ink-secondary">
+            {profile.track.name ?? "賽道已不在清單"}・現在開場時每台車會用的數字；沒有覆寫的車依 BOP 表帶入。
+          </p>
+          <div className="mt-4">
+            <EffectiveBop profile={profile} />
+          </div>
+        </section>
+      ),
+    },
+    {
+      id: "profile-copy",
+      label: "複製",
+      content: (
+        <section aria-labelledby="profile-copy-title" className="max-w-xl">
+          <Heading level={2} id="profile-copy-title">
+            複製
+          </Heading>
+          <p className="mt-2 text-caption text-ink-secondary">複製一份同樣的規則；要換共用或私人，也是用複製。</p>
+          <div className="mt-4 empty:hidden">
+            <PrivateQuotaFullNote quota={options.privateQuota} />
+          </div>
+          <div className="mt-6">
+            <CopyProfileForm
+              action={copyRaceProfileAction.bind(null, profile.id)}
+              visibilities={options.visibilities}
+              defaultName={`${profile.name} 的複本`.slice(0, 40)}
+            />
+          </div>
+        </section>
+      ),
+    },
+    {
+      id: "profile-delete",
+      label: "刪除",
+      content: (
+        <section aria-labelledby="profile-delete-title" className="max-w-xl">
+          <Heading level={2} id="profile-delete-title">
+            刪除
+          </Heading>
+          {profile.canDelete ? (
+            <div className="mt-6">
+              <DeleteProfileForm
+                action={deleteRaceProfileAction.bind(null, profile.id, profile.version)}
+                name={profile.name}
+              />
+            </div>
+          ) : (
+            <p className="mt-2 text-caption text-ink-secondary">共用設定檔只能由管理員刪除，需要時請聯絡管理員。</p>
+          )}
+        </section>
+      ),
+    },
+  ];
+
+  const rulesSection: ProfileSection = {
+    id: "profile-rules",
+    label: "規則",
+    content: (
+      <section aria-labelledby="profile-rules-title">
+        <Heading level={2} id="profile-rules-title">
+          規則
+        </Heading>
+        <p role="note" className="mt-2 text-caption text-ink-secondary">
+          修改共用設定檔需要管理員開放權限，可以先複製成私人設定檔。
+        </p>
+        <div className="mt-6">
+          <RuleGroupList
+            rules={{
+              params: profile.params,
+              track: {
+                folder: profile.track.folder ?? "",
+                layout: profile.track.layout ?? "",
+                name: profile.track.name ?? "賽道已不在清單",
+              },
+              cars: [],
+              labels: profile.labels,
+            }}
+            profileName={profile.name}
+            headingLevel="h3"
+            idPrefix="profile-rules"
+            className="md:grid-cols-2"
+          />
+        </div>
+      </section>
+    ),
+  };
+
   return (
     <main id="main">
       <Section spacing="tight" labelledBy="page-title">
@@ -92,95 +190,27 @@ export default async function RaceProfilePage({ params }: { params: Promise<{ id
           </div>
         )}
 
-        <section aria-labelledby="profile-bop" className="mt-section-tight">
-          <Heading level={2} id="profile-bop">
-            實際的 BOP
-          </Heading>
-          <p className="mt-2 text-caption text-ink-secondary">
-            {profile.track.name ?? "賽道已不在清單"}・現在開場時每台車會用的數字；沒有覆寫的車依 BOP 表帶入。
-          </p>
-          <div className="mt-4">
-            <EffectiveBop profile={profile} />
-          </div>
-        </section>
-
-        {profile.canEdit ? (
-          <section aria-labelledby="profile-edit" className="mt-section-tight">
-            <Heading level={2} id="profile-edit">
-              編輯
-            </Heading>
-            <div className="mt-6">
-              <ProfileForm
-                key={profile.version}
-                action={updateRaceProfileAction.bind(null, profile.id)}
-                options={options}
-                initial={profileFormValues(profile.params, { name: profile.name, visibility: profile.visibility })}
-                version={profile.version}
-                submitLabel="儲存設定檔"
-              />
-            </div>
-          </section>
-        ) : (
-          <section aria-labelledby="profile-rules" className="mt-section-tight">
-            <Heading level={2} id="profile-rules">
-              規則
-            </Heading>
-            <p role="note" className="mt-2 text-caption text-ink-secondary">
-              修改共用設定檔需要管理員開放權限，可以先複製成私人設定檔。
-            </p>
-            <div className="mt-6">
-              <RuleGroupList
-                rules={{
-                  params: profile.params,
-                  track: {
-                    folder: profile.track.folder ?? "",
-                    layout: profile.track.layout ?? "",
-                    name: profile.track.name ?? "賽道已不在清單",
-                  },
-                  cars: [],
-                  labels: profile.labels,
-                }}
-                profileName={profile.name}
-                headingLevel="h3"
-                idPrefix="profile-rules"
-                className="md:grid-cols-2 xl:grid-cols-4"
-              />
-            </div>
-          </section>
-        )}
-
-        <section aria-labelledby="profile-copy" className="mt-section-tight max-w-xl">
-          <Heading level={2} id="profile-copy">
-            複製
-          </Heading>
-          <p className="mt-2 text-caption text-ink-secondary">複製一份同樣的規則；要換共用或私人，也是用複製。</p>
-          <div className="mt-4 empty:hidden">
-            <PrivateQuotaFullNote quota={options.privateQuota} />
-          </div>
-          <div className="mt-6">
-            <CopyProfileForm
-              action={copyRaceProfileAction.bind(null, profile.id)}
-              visibilities={options.visibilities}
-              defaultName={`${profile.name} 的複本`.slice(0, 40)}
+        <div className="mt-section-tight">
+          {profile.canEdit ? (
+            <ProfileForm
+              key={profile.version}
+              action={updateRaceProfileAction.bind(null, profile.id)}
+              options={options}
+              initial={profileFormValues(profile.params, { name: profile.name, visibility: profile.visibility })}
+              version={profile.version}
+              submitLabel="儲存設定檔"
+              after={after}
             />
-          </div>
-        </section>
-
-        <section aria-labelledby="profile-delete" className="mt-section-tight max-w-xl">
-          <Heading level={2} id="profile-delete">
-            刪除
-          </Heading>
-          {profile.canDelete ? (
-            <div className="mt-6">
-              <DeleteProfileForm
-                action={deleteRaceProfileAction.bind(null, profile.id, profile.version)}
-                name={profile.name}
-              />
-            </div>
           ) : (
-            <p className="mt-2 text-caption text-ink-secondary">共用設定檔只能由管理員刪除，需要時請聯絡管理員。</p>
+            <ProfilePageLayout toc={[rulesSection, ...after].map(({ id, label }) => ({ id, label }))}>
+              {[rulesSection, ...after].map((section) => (
+                <div key={section.id} id={section.id} className={SECTION_SCROLL_MARGIN}>
+                  {section.content}
+                </div>
+              ))}
+            </ProfilePageLayout>
           )}
-        </section>
+        </div>
       </Section>
     </main>
   );

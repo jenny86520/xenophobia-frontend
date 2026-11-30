@@ -2156,13 +2156,32 @@
 }
 
 /*
- * The racing profile form (spec race-profiles「前台的設定檔頁」): a car's skin tiles show only while the car is
- * ticked, without JavaScript. Without :has() every car's skins stay shown, and unticked cars are never sent.
+ * The racing profile form (spec race-profiles「前台的設定檔頁」): a car card's skin fold shows only while the car is
+ * ticked, and an open fold makes the card span the whole row, its picture then beside the name and numbers rather
+ * than a row-wide 16:9 image; all without JavaScript. Without :has() every fold stays shown inside its card, and
+ * unticked cars are never sent.
  */
 @layer components {
   @supports selector(:has(*)) {
-    [data-profile-car]:not(:has([data-car-select]:checked)) [data-car-skins] {
+    [data-profile-car]:not(:has([data-car-select]:checked)) [data-car-skins-fold] {
       display: none;
+    }
+    [data-profile-car]:has([data-car-select]:checked):has(> [data-car-skins-fold][open]) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+/*
+ * Outside the layers on purpose: the card head's own `flex flex-col` utilities would beat a components-layer rule,
+ * and this one must replace them while the card spans the row.
+ */
+@supports selector(:has(*)) {
+  @media (min-width: 48rem) {
+    [data-profile-car]:has([data-car-select]:checked):has(> [data-car-skins-fold][open]) > [data-car-head] {
+      display: grid;
+      grid-template-columns: 16rem minmax(0, 1fr);
+      align-items: start;
     }
   }
 }

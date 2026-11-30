@@ -298,7 +298,7 @@ describe("ProfileForm", () => {
       />,
     );
     await act(async () => {
-      fireEvent.submit(screen.getByRole("button", { name: "建立設定檔" }).closest("form") as HTMLFormElement);
+      fireEvent.submit(document.getElementById("profile-form") as HTMLFormElement);
     });
     const ambient = screen.getByLabelText("第二組天氣的氣溫（°C）");
     expect(ambient).toHaveValue(45);
@@ -324,7 +324,8 @@ describe("/games/assetto-corsa/profiles/[id]", () => {
     // A car without skins has no skin group.
     expect(screen.queryByRole("group", { name: /Mazda MX-5 Cup 允許的車漆/ })).toBeNull();
     // Scope only changes by copying: no scope field in the edit form.
-    expect(within(screen.getByRole("region", { name: "編輯" })).queryByRole("combobox", { name: /範圍/ })).toBeNull();
+    const form = document.getElementById("profile-form") as HTMLFormElement;
+    expect(within(form).queryByRole("combobox", { name: /範圍/ })).toBeNull();
   });
 
   it("offers deleting only when the backend allows it", async () => {
@@ -428,5 +429,157 @@ describe("ProfileForm car blocks", () => {
     // Two ticked: the car's own picture again.
     fireEvent.click(screen.getByRole("checkbox", { name: /XPA 紅/ }));
     expect(thumbSrc("URD Bayro GT3")).toMatch(/bayro\.jpg$/);
+  });
+});
+
+describe("profile page layout", () => {
+  const tocLinks = () =>
+    within(screen.getByRole("navigation", { name: "設定檔目錄" }))
+      .getAllByRole("link")
+      .map((link) => [link.textContent, link.getAttribute("href")]);
+  const FORM_GROUPS = [
+    ["基本資料", "#profile-basic"],
+    ["車種", "#profile-cars"],
+    ["節次", "#profile-sessions"],
+    ["輔助與損壞", "#profile-assists"],
+    ["賽道與天氣", "#profile-conditions"],
+    ["規則與判罰", "#profile-race-rules"],
+    ["積分", "#profile-points"],
+  ];
+  const AFTER = [
+    ["實際的 BOP", "#profile-bop"],
+    ["複製", "#profile-copy"],
+    ["刪除", "#profile-delete"],
+  ];
+
+  it("lists the import and the form's groups in the new page's contents, each with its anchor", async () => {
+    (fetchRaceProfileOptions as jest.Mock).mockResolvedValue({ status: "ok", data: options });
+    render(await NewRaceProfilePage({ searchParams: Promise.resolve({}) }));
+    expect(tocLinks()).toEqual([["從 ini 匯入", "#profile-import"], ...FORM_GROUPS]);
+    for (const [, href] of tocLinks()) expect(document.getElementById(href!.slice(1))).not.toBeNull();
+    // The save button beside the contents submits the form from outside it.
+    const saves = screen.getAllByRole("button", { name: "建立設定檔" });
+    expect(saves).toHaveLength(2);
+    expect(saves.filter((button) => button.getAttribute("form") === "profile-form")).toHaveLength(1);
+  });
+
+  it("puts the form first on a profile, then the real BOP, copy and delete", async () => {
+    (fetchRaceProfile as jest.Mock).mockResolvedValue({ status: "ok", data: detail });
+    (fetchRaceProfileOptions as jest.Mock).mockResolvedValue({ status: "ok", data: options });
+    render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));
+    expect(tocLinks()).toEqual([...FORM_GROUPS, ...AFTER]);
+    const form = document.getElementById("profile-form") as HTMLElement;
+    const bop = screen.getByRole("region", { name: "實際的 BOP" });
+    expect(form.compareDocumentPosition(bop) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The other blocks sit outside the form.
+    expect(form.contains(screen.getByRole("region", { name: "複製" }))).toBe(false);
+  });
+
+  it("lists the rules, then the real BOP, copy and delete when the profile is read only", async () => {
+    (fetchRaceProfile as jest.Mock).mockResolvedValue({ status: "ok", data: { ...detail, canEdit: false } });
+    (fetchRaceProfileOptions as jest.Mock).mockResolvedValue({ status: "ok", data: options });
+    render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));
+    expect(tocLinks()).toEqual([["規則", "#profile-rules"], ...AFTER]);
+    expect(document.getElementById("profile-form")).toBeNull();
+  });
+
+  it("refuses a second submit while the first is still being sent", async () => {
+    let finish: (value: object) => void = () => {};
+    const action = jest.fn(() => new Promise<object>((resolve) => (finish = resolve)));
+    render(
+      <ProfileForm action={action} options={options} initial={profileFormValues(shortRace)} submitLabel="建立設定檔" />,
+    );
+    const form = document.getElementById("profile-form") as HTMLFormElement;
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    await act(async () => finish({}));
+    // useActionState would have queued the second one and run it now.
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ProfileForm car cards", () => {
+  const skinOptions = (skins: ProfileOptions["cars"][number]["skins"]): ProfileOptions => ({
+    ...options,
+    cars: options.cars.map((car) => (car.id === "bayro" ? { ...car, skins } : car)),
+  });
+  const LONG = [
+    { id: "a", folder: "FF_IMSA_2023_Vasser_Sullivan_14", name: "FF_IMSA_2023_Vasser_Sullivan_14", imageUrl: null },
+    {
+      id: "b",
+      folder: "SuperGT_2023_ANEST_IWATA_Racing_50",
+      name: "superGT_2023_anest_iwata_racing_50 ",
+      imageUrl: null,
+    },
+    { id: "c", folder: "xpa_red", name: "XPA 紅", imageUrl: null },
+  ];
+  const fold = () => screen.getByText(/^車漆 \d+ 款・/).closest("details") as HTMLDetailsElement;
+
+  it("folds the skins under a summary that counts them and the ticked ones", () => {
+    render(
+      <ProfileForm
+        action={jest.fn()}
+        options={options}
+        initial={{ ...profileFormValues(shortRace), "car.bayro.selected": "on" }}
+        submitLabel="建立設定檔"
+      />,
+    );
+    expect(screen.getByText("車漆 2 款・不限")).toBeInTheDocument();
+    expect(fold().open).toBe(false);
+    fireEvent.click(screen.getByRole("checkbox", { name: /XPA 紅/ }));
+    expect(screen.getByText("車漆 2 款・已選 1 款")).toBeInTheDocument();
+  });
+
+  it("opens the fold when the backend refused the skins, keeping the ticks", async () => {
+    const action = jest.fn().mockResolvedValue({
+      ok: false,
+      message: "請檢查車漆",
+      fields: { "car.bayro.skinIds": "車漆不在清單" },
+      values: { ...profileFormValues(shortRace), "car.bayro.selected": "on", "car.bayro.skin.black": "on" },
+    });
+    render(
+      <ProfileForm action={action} options={options} initial={profileFormValues(shortRace)} submitLabel="建立設定檔" />,
+    );
+    await act(async () => {
+      fireEvent.submit(document.getElementById("profile-form") as HTMLFormElement);
+    });
+    expect(fold().open).toBe(true);
+    expect(screen.getByText("車漆 2 款・已選 1 款")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /URD Bayro GT3 允許的車漆/ })).toHaveAccessibleDescription("車漆不在清單");
+  });
+
+  it("names the numbers by car and column while the card shows short labels", () => {
+    render(
+      <ProfileForm
+        action={jest.fn()}
+        options={options}
+        initial={profileFormValues(shortRace)}
+        submitLabel="建立設定檔"
+      />,
+    );
+    expect(screen.getByLabelText("URD Bayro GT3 加重（kg）")).toHaveAttribute("name", "car.bayro.ballastKg");
+    expect(screen.getByLabelText("URD Bayro GT3 進氣限制（%）")).toHaveAttribute("name", "car.bayro.restrictor");
+  });
+
+  it("wraps long skin names inside their tile and shows a name equal to its folder once", () => {
+    render(
+      <ProfileForm
+        action={jest.fn()}
+        options={skinOptions(LONG)}
+        initial={{ ...profileFormValues(shortRace), "car.bayro.selected": "on" }}
+        submitLabel="建立設定檔"
+      />,
+    );
+    const tile = (id: string) => document.querySelector(`[data-skin-tile="${id}"]`) as HTMLElement;
+    expect(within(tile("a")).getAllByText("FF_IMSA_2023_Vasser_Sullivan_14")).toHaveLength(1);
+    // Same ignoring case and spaces: the folder is not repeated either.
+    expect(within(tile("b")).queryByText("SuperGT_2023_ANEST_IWATA_Racing_50")).toBeNull();
+    // A real name keeps its folder line.
+    expect(within(tile("c")).getByText("xpa_red")).toBeInTheDocument();
+    expect(tile("a").querySelector("[data-skin-name]")?.className).toContain("[overflow-wrap:anywhere]");
   });
 });

@@ -2,12 +2,13 @@ import { Car } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { mediaUrl } from "@/utils/media";
 
-const WIDTHS = { lg: "w-24", md: "w-16", sm: "w-12" } as const;
+const WIDTHS = { fill: "w-full", lg: "w-24", md: "w-16", sm: "w-12" } as const;
 
 /**
  * A car's (or a skin's) picture at 16:9 (spec race-profiles「前台的設定檔頁」, race-events「賽事頁顯示車漆」):
  * the backend's media path as a lazy `<img>`, or a car icon named after the car when there is none.
- * Sizes: `lg` 96px (the profile form), `md` 64px (rule tables), `sm` 48px (skins in rule tables).
+ * Sizes: `fill` the container width (the profile form's car cards), `lg` 96px, `md` 64px (rule tables),
+ * `sm` 48px (skins in rule tables).
  */
 export function CarThumb({
   url,
