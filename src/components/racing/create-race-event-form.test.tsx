@@ -83,7 +83,9 @@ describe("CreateRaceEventForm", () => {
     expect(preview().getByRole("heading", { name: "賽程" })).toBeInTheDocument();
     expect(preview().getByText("排位 15 分鐘・正賽 12 圈")).toBeInTheDocument();
     const cars = preview().getByRole("region", { name: "設定檔的車種表" });
-    expect(within(cars).getByRole("rowheader", { name: "URD Bayro GT3" })).toBeInTheDocument();
+    const bayro = within(cars).getByRole("rowheader", { name: /URD Bayro GT3/ });
+    // Each car leads with its thumbnail (an icon named after it when there is no picture).
+    expect(within(bayro).getByRole("img", { name: "URD Bayro GT3" })).toBeInTheDocument();
     expect(within(cars).getByText("30 kg")).toBeInTheDocument();
     expect(within(cars).getByText("XPA 紅")).toBeInTheDocument();
   });

@@ -1,6 +1,7 @@
+import { CarThumb } from "@/components/racing/car-thumb";
 import { cn } from "@/lib/utils";
 import type { RaceRules, RuleCar } from "@/types/race-event";
-import { bopCells, ruleGroups, skinCell } from "@/utils/race-event";
+import { bopCells, ruleGroups } from "@/utils/race-event";
 
 /**
  * An event's rules (or a profile's preview, which has the same shape): the four groups as description lists and
@@ -43,11 +44,14 @@ export function RuleGroupList({
   );
 }
 
-/** Each car's limit, BOP and skins; scrolls sideways in its own region when narrow. */
+/**
+ * Each car with its picture, limit, BOP and skins (a restricted car's skins as small pictures with names, else
+ * 不限); scrolls sideways in its own region when narrow (spec race-events「賽事頁顯示車漆」).
+ */
 export function RuleCarsTable({ cars, label = "車種表" }: { cars: RuleCar[]; label?: string }) {
   return (
     <div className="relative overflow-x-auto" role="region" aria-label={label} tabIndex={0}>
-      <table className="w-full min-w-[34rem] border-collapse text-left text-body">
+      <table className="w-full min-w-[40rem] border-collapse text-left text-body">
         <caption className="mb-2 text-left text-lead">車種</caption>
         <thead>
           <tr className="border-b border-line text-caption text-ink-muted">
@@ -74,17 +78,37 @@ export function RuleCarsTable({ cars, label = "車種表" }: { cars: RuleCar[]; 
             return (
               <tr key={car.carId} className="border-b border-line-subtle">
                 <th scope="row" className="py-2 pr-4 font-normal">
-                  {car.name}
+                  <span className="flex items-center gap-3">
+                    <CarThumb url={car.pictureUrl} alt={car.name} size="md" />
+                    {car.name}
+                  </span>
                 </th>
                 <td className="py-2 pr-4 font-mono">{car.maxCount ?? "不限"}</td>
                 <td className="py-2 pr-4 font-mono">{bop.ballast}</td>
                 <td className="py-2 pr-4 font-mono">{bop.restrictor}</td>
-                <td className="py-2">{skinCell(car)}</td>
+                <td className="py-2">
+                  <RuleSkins car={car} />
+                </td>
               </tr>
             );
           })}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** A restricted car's allowed skins, each a small picture (when it has one) beside its name; otherwise 不限. */
+function RuleSkins({ car }: { car: RuleCar }) {
+  if (!car.skinsRestricted || car.skins.length === 0) return <>不限</>;
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {car.skins.map((skin) => (
+        <li key={skin.folder} className="flex items-center gap-2">
+          {skin.imageUrl && <CarThumb url={skin.imageUrl} alt={`${car.name}・${skin.name}`} size="sm" />}
+          {skin.name}
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -213,7 +213,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
     expect(ruleValue("積分")).toBe("不計分");
     expect(ruleValue("設定檔")).toBe("單場短賽");
     const cars = within(screen.getByRole("region", { name: "車種表" })).getAllByRole("row");
-    expect(cars[1]).toHaveTextContent("Mazda MX-5 Cup215 kg0%XPA 紅、XPA 黑");
+    expect(cars[1]).toHaveTextContent("Mazda MX-5 Cup215 kg0%XPA 紅XPA 黑");
     expect(cars[2]).toHaveTextContent("BMW M235i不限沒有 BOP—不限");
     // The cars are in the dialog, one card each; a restricted car offers no 自選, a car without skins only 自選.
     const picker = within(screen.getByRole("dialog", { hidden: true }));

@@ -57,11 +57,12 @@ const options: ProfileOptions = {
   templates: [{ code: "ac.short-race", label: "單場短賽", description: "排位與一場正賽", defaults: shortRace }],
   pointTables: [{ code: "fia", label: "FIA 標準", table: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], poleBonus: 0 }],
   cars: [
-    { id: "mx5", name: "Mazda MX-5 Cup", folder: "ks_mazda_mx5_cup", skins: [] },
+    { id: "mx5", name: "Mazda MX-5 Cup", folder: "ks_mazda_mx5_cup", pictureUrl: null, skins: [] },
     {
       id: "bayro",
       name: "URD Bayro GT3",
       folder: "urd_bayro_gt3_v2",
+      pictureUrl: "/media/images/bayro.jpg",
       skins: [
         { id: "red", folder: "xpa_red", name: "XPA 紅", imageUrl: null },
         { id: "black", folder: "xpa_black", name: "XPA 黑", imageUrl: null },
@@ -372,5 +373,60 @@ describe("/games/assetto-corsa/profiles/[id]", () => {
   it("is a real 404 for someone else's private profile", async () => {
     (fetchRaceProfile as jest.Mock).mockResolvedValue({ status: "not-found" });
     await expect(RaceProfilePage({ params: Promise.resolve({ id: "x" }) })).rejects.toBe(NOT_FOUND);
+  });
+});
+
+describe("ProfileForm car blocks", () => {
+  const pictured: ProfileOptions = {
+    ...options,
+    cars: options.cars.map((car) =>
+      car.id === "bayro"
+        ? {
+            ...car,
+            skins: [
+              { id: "red", folder: "xpa_red", name: "XPA 紅", imageUrl: "/media/images/red.jpg" },
+              { id: "black", folder: "xpa_black", name: "XPA 黑", imageUrl: "/media/images/black.jpg" },
+              { id: "plain", folder: "plain", name: "素色", imageUrl: null },
+            ],
+          }
+        : car,
+    ),
+  };
+  const formWith = (values: Record<string, string>) => (
+    <ProfileForm
+      action={jest.fn()}
+      options={pictured}
+      initial={{ ...profileFormValues(shortRace), ...values }}
+      submitLabel="建立設定檔"
+    />
+  );
+  const thumbSrc = (name: string) => screen.getByRole("img", { name }).getAttribute("src");
+
+  it("shows each car's thumbnail, or an icon named after the car without a picture", () => {
+    render(formWith({}));
+    expect(thumbSrc("URD Bayro GT3")).toMatch(/\/media\/images\/bayro\.jpg$/);
+    expect(screen.getByRole("img", { name: "Mazda MX-5 Cup" }).tagName).toBe("SPAN");
+  });
+
+  it("lists skins as tiles with their ticks, and says when one has no preview", () => {
+    render(formWith({ "car.bayro.selected": "on", "car.bayro.skin.black": "on" }));
+    const group = screen.getByRole("group", { name: /URD Bayro GT3 允許的車漆/ });
+    expect(within(group).getByRole("checkbox", { name: /XPA 紅/ })).not.toBeChecked();
+    expect(within(group).getByRole("checkbox", { name: /XPA 黑/ })).toBeChecked();
+    expect(within(group).getByRole("checkbox", { name: /素色/ })).toHaveAttribute("name", "car.bayro.skin.plain");
+    expect(within(group).getByText("沒有預覽圖")).toBeInTheDocument();
+  });
+
+  it("follows the only ticked skin, then the skin pointed at, and goes back", () => {
+    render(formWith({ "car.bayro.selected": "on", "car.bayro.skin.black": "on" }));
+    expect(thumbSrc("URD Bayro GT3・XPA 黑")).toMatch(/black\.jpg$/);
+    const red = screen.getByRole("checkbox", { name: /XPA 紅/ }).closest("label") as HTMLElement;
+    fireEvent.mouseEnter(red);
+    expect(thumbSrc("URD Bayro GT3・XPA 紅")).toMatch(/red\.jpg$/);
+    fireEvent.mouseLeave(screen.getByRole("group", { name: /URD Bayro GT3 允許的車漆/ }));
+    expect(thumbSrc("URD Bayro GT3・XPA 黑")).toMatch(/black\.jpg$/);
+    // Two ticked: the car's own picture again.
+    fireEvent.click(screen.getByRole("checkbox", { name: /XPA 紅/ }));
+    expect(thumbSrc("URD Bayro GT3")).toMatch(/bayro\.jpg$/);
   });
 });

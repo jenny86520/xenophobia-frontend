@@ -194,3 +194,19 @@ export function formFieldErrors(fields: Record<string, string> | undefined, sent
   }
   return errors;
 }
+
+/**
+ * Which picture a car's thumbnail shows on the form (spec race-profiles「前台的設定檔頁」, like the admin's):
+ * the skin being pointed at or focused if it has a preview, else the only ticked skin if it has one, else the
+ * car's picture (`skinId` null). Presentation only; urls stay the backend's media paths.
+ */
+export function rowPicture(
+  carPictureUrl: string | null,
+  skins: { id: string; imageUrl: string | null }[],
+  picked: ReadonlySet<string>,
+  pointed: string | null,
+): { url: string | null; skinId: string | null } {
+  const withPicture = (id: string | null | undefined) => skins.find((skin) => skin.id === id && skin.imageUrl);
+  const shown = withPicture(pointed) ?? (picked.size === 1 ? withPicture([...picked][0]) : undefined);
+  return shown ? { url: shown.imageUrl, skinId: shown.id } : { url: carPictureUrl, skinId: null };
+}

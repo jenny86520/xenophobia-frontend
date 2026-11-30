@@ -93,7 +93,7 @@ export function ProfileImportSection({
           entry_list.ini，表單會依檔案預先填好；車種、賽道與車漆要先在清單裡。加重與進氣限制會成為這份設定檔每台車的
           BOP。按下儲存才會建立設定檔，檔案裡的密碼與車手資料不會被讀取。
         </p>
-        <form action={formAction} encType="multipart/form-data" className="flex flex-col gap-4">
+        <form action={formAction} className="flex flex-col gap-4">
           <IniFileField
             name="serverCfg"
             label="server_cfg.ini"

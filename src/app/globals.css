@@ -2156,6 +2156,18 @@
 }
 
 /*
+ * The racing profile form (spec race-profiles「前台的設定檔頁」): a car's skin tiles show only while the car is
+ * ticked, without JavaScript. Without :has() every car's skins stay shown, and unticked cars are never sent.
+ */
+@layer components {
+  @supports selector(:has(*)) {
+    [data-profile-car]:not(:has([data-car-select]:checked)) [data-car-skins] {
+      display: none;
+    }
+  }
+}
+
+/*
  * An upgrade chain's shop card (spec point-shop 外觀升級款的卡片): sr-only radios as the level tabs, and only the
  * checked level's panel shown, so switching works without JavaScript. At most three levels, hence three rules.
  */

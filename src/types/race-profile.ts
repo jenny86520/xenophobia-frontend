@@ -46,7 +46,8 @@ export type ProfileDefaults = Omit<ProfileParams, "schemaVersion" | "trackId" | 
 export interface ProfileOptions {
   templates: { code: string; label: string; description: string; defaults: ProfileDefaults }[];
   pointTables: { code: string; label: string; table: number[]; poleBonus: number }[];
-  cars: { id: string; name: string; folder: string; skins: ProfileSkinOption[] }[];
+  /** `pictureUrl`: the car's own image, else its first skin with a preview (the backend's choice); a media path. */
+  cars: { id: string; name: string; folder: string; pictureUrl: string | null; skins: ProfileSkinOption[] }[];
   tracks: { id: string; name: string; folder: string; layout: string }[];
   assistLevels: Choice[];
   gripPresets: Choice[];

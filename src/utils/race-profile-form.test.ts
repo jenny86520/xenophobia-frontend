@@ -1,5 +1,5 @@
 import type { ProfileDefaults } from "@/types/race-profile";
-import { formFieldErrors, formValues, profileFormValues, profilePayload } from "./race-profile-form";
+import { formFieldErrors, formValues, profileFormValues, profilePayload, rowPicture } from "./race-profile-form";
 
 const defaults: ProfileDefaults = {
   sessions: {
@@ -178,5 +178,41 @@ describe("formValues", () => {
     form.set("name", "測試");
     form.set("$ACTION_ID_abc", "");
     expect(formValues(form)).toEqual({ name: "測試" });
+  });
+});
+
+describe("rowPicture", () => {
+  const skins = [
+    { id: "red", imageUrl: "/media/images/red.jpg" },
+    { id: "black", imageUrl: "/media/images/black.jpg" },
+    { id: "plain", imageUrl: null },
+  ];
+  const car = "/media/images/car.jpg";
+
+  it("shows the car's picture when nothing is ticked or pointed at", () => {
+    expect(rowPicture(car, skins, new Set(), null)).toEqual({ url: car, skinId: null });
+  });
+
+  it("shows the skin being pointed at", () => {
+    expect(rowPicture(car, skins, new Set(["red"]), "black")).toEqual({
+      url: "/media/images/black.jpg",
+      skinId: "black",
+    });
+  });
+
+  it("shows the only ticked skin, even when the car's picture is the same file", () => {
+    expect(rowPicture("/media/images/red.jpg", skins, new Set(["red"]), null)).toEqual({
+      url: "/media/images/red.jpg",
+      skinId: "red",
+    });
+  });
+
+  it("keeps the car's picture with two skins ticked", () => {
+    expect(rowPicture(car, skins, new Set(["red", "black"]), null)).toEqual({ url: car, skinId: null });
+  });
+
+  it("ignores a pointed skin without a preview", () => {
+    expect(rowPicture(car, skins, new Set(["red"]), "plain")).toEqual({ url: "/media/images/red.jpg", skinId: "red" });
+    expect(rowPicture(null, skins, new Set(["plain"]), "plain")).toEqual({ url: null, skinId: null });
   });
 });

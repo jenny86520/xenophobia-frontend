@@ -1,10 +1,13 @@
 "use client";
 
-import { Fragment, useActionState, type ReactNode } from "react";
+import { Check } from "lucide-react";
+import { useActionState, useState, type ReactNode } from "react";
 import { CheckboxField, FormField, FormMessage, SelectField, SubmitButton } from "@/components/member/form-controls";
+import { CarThumb } from "@/components/racing/car-thumb";
 import { cn } from "@/lib/utils";
 import type { Choice, ProfileActionState, ProfileOptions } from "@/types/race-profile";
-import type { ProfileFormValues } from "@/utils/race-profile-form";
+import { mediaUrl } from "@/utils/media";
+import { rowPicture, type ProfileFormValues } from "@/utils/race-profile-form";
 
 export type ProfileFormAction = (state: ProfileActionState, form: FormData) => Promise<ProfileActionState>;
 
@@ -92,93 +95,22 @@ export function ProfileForm({ action, options, initial, submitLabel, version, ch
         {options.cars.length === 0 ? (
           <p className="text-body text-ink-secondary">車種清單還是空的，請管理員先在後台新增車種。</p>
         ) : (
-          <div className="relative overflow-x-auto">
-            <table className="w-full min-w-[36rem] border-collapse text-left text-body">
-              <thead>
-                <tr className="border-b border-line text-caption text-ink-muted">
-                  <th scope="col" className="py-2 pr-4 font-normal">
-                    車種
-                  </th>
-                  <th scope="col" className="py-2 pr-4 font-normal">
-                    台數上限
-                  </th>
-                  <th scope="col" className="py-2 pr-4 font-normal">
-                    加重（kg）
-                  </th>
-                  <th scope="col" className="py-2 font-normal">
-                    進氣限制（%）
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {options.cars.map((car) => {
-                  const base = `car.${car.id}`;
-                  const skins = car.skins ?? [];
-                  const skinError = errors[`${base}.skinIds`];
-                  return (
-                    <Fragment key={car.id}>
-                      <tr className={cn("align-top", skins.length === 0 && "border-b border-line-subtle")}>
-                        <td className="py-3 pr-4">
-                          <CheckboxField
-                            id={`profile-car-${car.id}`}
-                            name={`${base}.selected`}
-                            defaultChecked={checked(`${base}.selected`)}
-                            error={errors[`${base}.selected`]}
-                          >
-                            {car.name}
-                            <span className="block font-mono text-caption text-ink-muted">{car.folder}</span>
-                          </CheckboxField>
-                        </td>
-                        {(
-                          [
-                            ["maxCount", "台數上限"],
-                            ["ballastKg", "加重"],
-                            ["restrictor", "進氣限制"],
-                          ] as const
-                        ).map(([field, label]) => (
-                          <td key={field} className="py-3 pr-4">
-                            <CellNumber
-                              id={`profile-car-${car.id}-${field}`}
-                              name={`${base}.${field}`}
-                              label={`${car.name} ${label}`}
-                              defaultValue={text(`${base}.${field}`)}
-                              error={errors[`${base}.${field}`]}
-                            />
-                          </td>
-                        ))}
-                      </tr>
-                      {skins.length > 0 && (
-                        <tr className="border-b border-line-subtle">
-                          <td colSpan={4} className="pb-3 pl-7">
-                            <fieldset aria-describedby={skinError ? `profile-car-${car.id}-skins-error` : undefined}>
-                              <legend className="text-caption text-ink-muted">
-                                {car.name} 允許的車漆（都不勾＝不限；只勾一款＝固定顏色）
-                              </legend>
-                              <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
-                                {skins.map((skin) => (
-                                  <CheckboxField
-                                    key={skin.id}
-                                    id={`profile-car-${car.id}-skin-${skin.id}`}
-                                    name={`${base}.skin.${skin.id}`}
-                                    defaultChecked={checked(`${base}.skin.${skin.id}`)}
-                                  >
-                                    {skin.name}
-                                    <span className="ml-2 font-mono text-caption text-ink-muted">{skin.folder}</span>
-                                  </CheckboxField>
-                                ))}
-                              </div>
-                              {skinError && (
-                                <FieldError id={`profile-car-${car.id}-skins-error`}>{skinError}</FieldError>
-                              )}
-                            </fieldset>
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="border-t border-line-subtle">
+            {options.cars.map((car) => {
+              const base = `car.${car.id}`;
+              const picked = (car.skins ?? []).filter((skin) => checked(`${base}.skin.${skin.id}`)).map((s) => s.id);
+              return (
+                <ProfileCarRow
+                  // Remount when the form comes back with other values, so the thumbnail follows them.
+                  key={`${car.id}:${picked.join(",")}`}
+                  car={car}
+                  selected={checked(`${base}.selected`)}
+                  picked={picked}
+                  text={text}
+                  errors={errors}
+                />
+              );
+            })}
           </div>
         )}
       </Group>
@@ -554,29 +486,182 @@ function FieldError({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
-/** A small number input in the car table, named for assistive tech by car and column. */
+const CAR_NUMBERS = [
+  ["maxCount", "台數上限"],
+  ["ballastKg", "加重（kg）"],
+  ["restrictor", "進氣限制（%）"],
+] as const;
+
+type ProfileCar = ProfileOptions["cars"][number];
+
+/**
+ * One car on the form (spec race-profiles「前台的設定檔頁」): tick, thumbnail, name and folder, the three numbers,
+ * then its skins as picture tiles, shown only while the car is ticked (CSS `:has()` in globals.css, so without
+ * JavaScript too). The inputs stay uncontrolled; the state only picks the thumbnail (`rowPicture()`).
+ */
+function ProfileCarRow({
+  car,
+  selected,
+  picked: initialPicked,
+  text,
+  errors,
+}: {
+  car: ProfileCar;
+  selected: boolean;
+  picked: string[];
+  text: (name: string) => string;
+  errors: Record<string, string>;
+}) {
+  const [picked, setPicked] = useState(() => new Set(initialPicked));
+  const [pointed, setPointed] = useState<string | null>(null);
+  const base = `car.${car.id}`;
+  const id = `profile-car-${car.id}`;
+  const skins = car.skins ?? [];
+  const selectError = errors[`${base}.selected`];
+  const skinError = errors[`${base}.skinIds`];
+  const picture = rowPicture(car.pictureUrl, skins, picked, pointed);
+  const shownSkin = skins.find((skin) => skin.id === picture.skinId);
+
+  const toggle = (skinId: string, on: boolean) =>
+    setPicked((current) => {
+      const next = new Set(current);
+      if (on) next.add(skinId);
+      else next.delete(skinId);
+      return next;
+    });
+
+  return (
+    <div data-profile-car={car.id} className="flex flex-col gap-4 border-b border-line-subtle py-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex items-start gap-3">
+            <input
+              id={id}
+              name={`${base}.selected`}
+              type="checkbox"
+              data-car-select
+              defaultChecked={selected}
+              aria-invalid={selectError ? true : undefined}
+              aria-describedby={selectError ? `${id}-error` : undefined}
+              className="mt-1 size-4 shrink-0 accent-signal focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            />
+            <CarThumb url={picture.url} alt={shownSkin ? `${car.name}・${shownSkin.name}` : car.name} size="lg" />
+            <label htmlFor={id} className="min-w-0 text-body text-ink">
+              {car.name}
+              <span className="block font-mono text-caption break-all text-ink-muted">{car.folder}</span>
+            </label>
+          </div>
+          {selectError && (
+            <p id={`${id}-error`} className="text-caption text-destructive">
+              {selectError}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-4 pl-7 sm:shrink-0 sm:pl-0">
+          {CAR_NUMBERS.map(([field, label]) => (
+            <CellNumber
+              key={field}
+              id={`${id}-${field}`}
+              name={`${base}.${field}`}
+              carName={car.name}
+              label={label}
+              defaultValue={text(`${base}.${field}`)}
+              error={errors[`${base}.${field}`]}
+            />
+          ))}
+        </div>
+      </div>
+      {skins.length > 0 && (
+        <fieldset
+          data-car-skins
+          className="pl-7"
+          aria-describedby={skinError ? `${id}-skins-error` : undefined}
+          onMouseLeave={() => setPointed(null)}
+        >
+          <legend className="text-caption text-ink-muted">
+            {car.name} 允許的車漆（都不勾＝不限；只勾一款＝固定顏色）
+          </legend>
+          <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
+            {skins.map((skin) => (
+              <label
+                key={skin.id}
+                data-skin-tile={skin.id}
+                className={cn(
+                  "group relative flex cursor-pointer flex-col gap-1.5 rounded-sm border border-line p-2",
+                  "hover:border-line-strong has-checked:border-signal",
+                  "has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                )}
+                onMouseEnter={() => setPointed(skin.id)}
+              >
+                <input
+                  type="checkbox"
+                  name={`${base}.skin.${skin.id}`}
+                  defaultChecked={initialPicked.includes(skin.id)}
+                  onChange={(event) => toggle(skin.id, event.currentTarget.checked)}
+                  onFocus={() => setPointed(skin.id)}
+                  onBlur={() => setPointed(null)}
+                  className="sr-only"
+                />
+                {skin.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- uploaded media from the backend
+                  <img
+                    src={mediaUrl(skin.imageUrl)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-video w-full rounded-sm bg-surface-elevated object-cover"
+                  />
+                ) : (
+                  <span className="flex aspect-video w-full items-center justify-center rounded-sm bg-surface-elevated text-caption text-ink-muted">
+                    沒有預覽圖
+                  </span>
+                )}
+                <span className="text-body text-ink">{skin.name}</span>
+                <span className="font-mono text-caption break-all text-ink-muted">{skin.folder}</span>
+                <span
+                  aria-hidden
+                  className="absolute top-3 right-3 hidden size-6 items-center justify-center rounded-full bg-signal text-cta-ink group-has-checked:flex"
+                >
+                  <Check className="size-4" />
+                </span>
+              </label>
+            ))}
+          </div>
+          {skinError && <FieldError id={`${id}-skins-error`}>{skinError}</FieldError>}
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
+/** A small number input of a car, labelled on screen by its column and for assistive tech by car and column. */
 function CellNumber({
   id,
   name,
+  carName,
   label,
   defaultValue,
   error,
 }: {
   id: string;
   name: string;
+  carName: string;
   label: string;
   defaultValue: string;
   error?: string;
 }) {
   const errorId = error ? `${id}-error` : undefined;
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex w-24 flex-col gap-1">
+      <label htmlFor={id} className="text-caption text-ink-muted">
+        <span className="sr-only">{carName} </span>
+        {label}
+      </label>
       <input
         id={id}
         name={name}
         type="number"
         min={0}
-        aria-label={label}
         aria-invalid={error ? true : undefined}
         aria-describedby={errorId}
         defaultValue={defaultValue}
