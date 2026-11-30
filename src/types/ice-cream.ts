@@ -42,6 +42,11 @@ export type IceCream = {
   isNew: boolean;
   /** Points the viewing member gets back if they delete it now (0 when they cannot). */
   deleteRefund?: number;
+  /**
+   * An admin arranged to hand it over in person (spec ice-creams 持有人看到已安排的實體兌換): only on
+   * the viewing holder's own redeeming token, with the note meant for them. Null or missing = none.
+   */
+  physicalArrangement?: { publicNote: string | null } | null;
 };
 
 /** GET /api/member/ice-creams. */
@@ -96,7 +101,7 @@ export type IceAlbumPage = { items: IceCreamHistory[]; total: number; page: numb
 
 /** GET /api/ice-creams/:id. */
 export type IceCreamHistory = {
-  iceCream: Omit<IceCream, "actions" | "isNew" | "canChangeCup" | "deleteRefund">;
+  iceCream: Omit<IceCream, "actions" | "isNew" | "canChangeCup" | "deleteRefund" | "physicalArrangement">;
   events: IceEvent[];
 };
 

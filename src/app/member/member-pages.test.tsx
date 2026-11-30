@@ -1,3 +1,5 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { PhysicalArrangementNote } from "@/components/member/member-ice-creams-panel";
 import { render, screen, within } from "@testing-library/react";
 import {
   fetchMemberCosmetics,
@@ -741,6 +743,45 @@ describe("/member", () => {
       toConfirm: [],
       friends: [{ memberId: "hua", nickname: "小華" }],
       ...overrides,
+    });
+
+    it("shows the admins' physical arrangement on the holder's redeeming card and in its dialog", async () => {
+      (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
+      const redeeming = (serial: number, physicalArrangement: unknown) =>
+        token(serial, {
+          issuer: { nickname: "管理員" },
+          status: "redeeming",
+          actions: ["cancelRedeem"],
+          physicalArrangement,
+        });
+      (fetchMemberIceCreams as jest.Mock).mockResolvedValue(
+        iceCreams({
+          held: [
+            redeeming(3, { publicNote: "12/6 派對當面給" }),
+            redeeming(4, { publicNote: null }),
+            redeeming(5, null),
+          ],
+        }),
+      );
+      render(await MemberPage(memberProps("ice-creams")));
+      // A server component: plain markup, so it shows without JavaScript.
+      expect(
+        renderToStaticMarkup(<PhysicalArrangementNote ice={{ physicalArrangement: { publicNote: "12/6" } }} />),
+      ).toContain("管理員已安排實體兌換：12/6");
+
+      const cards = Array.from(screen.getByRole("list", { name: "我的冰庫裡的冰炫風" }).children) as HTMLElement[];
+      const notes = (card: HTMLElement) =>
+        Array.from(card.querySelectorAll("[data-physical-arrangement]")).map((note) => note.textContent);
+      // On the card and again in its detail dialog.
+      expect(notes(cards[0])).toEqual([
+        "管理員已安排實體兌換：12/6 派對當面給",
+        "管理員已安排實體兌換：12/6 派對當面給",
+      ]);
+      expect(cards[0].querySelector("[data-physical-arrangement] svg")).toHaveAttribute("aria-hidden", "true");
+      expect(notes(cards[1])).toEqual(["管理員已安排實體兌換", "管理員已安排實體兌換"]);
+      expect(notes(cards[2])).toEqual([]);
+      // The holder can still withdraw.
+      expect(within(cards[0]).getByRole("button", { name: "撤回兌換申請" })).toBeInTheDocument();
     });
 
     it("shows issuing, held tokens with their actions, gifts to accept and redemptions to complete", async () => {

@@ -1,4 +1,4 @@
-import { TriangleAlert } from "lucide-react";
+import { CalendarCheck, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   changeCupAction,
@@ -66,12 +66,31 @@ function CardSection({
 const detailId = (ice: MemberIceCream) => `ice-detail-${ice.id}`;
 
 /**
+ * 「管理員已安排實體兌換：<備註>」 on the holder's own redeeming token (spec ice-creams 持有人看到已安排的
+ * 實體兌換): the backend sends `physicalArrangement` only there, and never the admins' own note.
+ */
+export function PhysicalArrangementNote({ ice }: { ice: Pick<IceCream, "physicalArrangement"> }) {
+  const plan = ice.physicalArrangement;
+  if (!plan) return null;
+  return (
+    <p className="flex items-start justify-center gap-1.5 text-caption text-ink" data-physical-arrangement>
+      <CalendarCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <span>
+        管理員已安排實體兌換
+        {plan.publicNote ? `：${plan.publicNote}` : ""}
+      </span>
+    </p>
+  );
+}
+
+/**
  * The token's life in a dialog, opened by clicking its card. A token the member holds in hand also
  * offers 換杯子 from their cup stock.
  */
 function DetailDialog({ ice, cupStock }: { ice: MemberIceCream; cupStock?: CupStock[] }) {
   return (
     <IceCreamDetailDialog id={detailId(ice)} history={{ iceCream: ice, events: ice.events }}>
+      <PhysicalArrangementNote ice={ice} />
       {ice.canChangeCup && cupStock && (
         <ChangeCupForm id={ice.id} serial={ice.serial} stock={cupStock} change={changeCupAction.bind(null, ice.id)} />
       )}
@@ -348,6 +367,7 @@ function HeldCard({
           {formatTaipeiDateTime(ice.giftExpiresAt ?? "")} 前沒被收下就會飛回來
         </p>
       )}
+      <PhysicalArrangementNote ice={ice} />
       <div className="flex flex-wrap justify-center gap-2">
         {can("gift") && (
           <button type="button" popoverTarget={dialog("gift")} className={CARD_BUTTON_CLASSES}>

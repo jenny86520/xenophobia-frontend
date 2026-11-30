@@ -57,6 +57,10 @@ export function describeIceEvent(event: IceEvent): string {
       return `${actor} 刪除了這支冰炫風`;
     case "issuer_left":
       return "發行人已離開，功成身退";
+    case "physical_arranged":
+      return `管理員安排實體兌換，之後當面給 ${target}`;
+    case "physical_arrangement_cancelled":
+      return "管理員取消安排實體兌換";
     case "cup_changed":
       return `${actor} 換上了「${event.note}」`;
     case "holder_left":

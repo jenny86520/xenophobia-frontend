@@ -38,3 +38,10 @@ describe("cup changes", () => {
     expect(describeIceEvent({ ...event("cup_changed", "小華", null), note: "聖誕杯" })).toBe("小華 換上了「聖誕杯」");
   });
 });
+
+describe("physical arrangements", () => {
+  it("names the admins' arrangement and its cancellation, never a note", () => {
+    expect(describeIceEvent(event("physical_arranged", null, "小華"))).toBe("管理員安排實體兌換，之後當面給 小華");
+    expect(describeIceEvent(event("physical_arrangement_cancelled", null, "小華"))).toBe("管理員取消安排實體兌換");
+  });
+});
