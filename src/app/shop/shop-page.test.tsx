@@ -568,6 +568,79 @@ describe("/shop", () => {
       });
     });
 
+    describe("palette preview", () => {
+      const blue = { template: "title.basic", params: { text: "派對常客", textColor: "#7dd3fc" }, imageUrl: null };
+      const withPalettes = [
+        {
+          ...cosmetics[0],
+          owned: null,
+          palettes: [
+            { id: "p-blue", name: "冰藍", price: 10, look: blue },
+            { id: "p-lava", name: "熔岩", price: 15, look: blue },
+          ],
+        },
+        { ...cosmetics[1], owned: null, palettes: [] },
+      ];
+
+      it("puts a swatch per option on the picture, 原色 first and chosen, each switching its own panel", async () => {
+        await renderPage(shop({ cosmetics: withPalettes }), false);
+        const [title, frame] = cosmeticCards();
+        const swatches = within(title).getByRole("group", { name: "預覽「派對常客」的配色" });
+        const radios = within(swatches).getAllByRole("radio");
+        expect(radios.map((radio) => radio.closest("label")?.textContent)).toEqual([
+          "原色（免費）",
+          "冰藍（10 點）",
+          "熔岩（15 點）",
+        ]);
+        expect(radios[0]).toBeChecked();
+        expect(radios.map((radio) => radio.getAttribute("data-pick-input"))).toEqual(["0", "1", "2"]);
+        expect(title.querySelector(".pick-scope")).toContainElement(swatches);
+        const scope = title.querySelector(".pick-scope")!;
+        expect(scope.querySelectorAll("[data-pick-panel='1']")).toHaveLength(2);
+        expect(
+          (swatches.querySelectorAll("[data-swatch]")[1] as HTMLElement).style.getPropertyValue("--swatch-a"),
+        ).toBe("#7dd3fc");
+        expect(title).toHaveTextContent("2 種加購配色，擁有後到收藏購買");
+        expect(within(title).getByRole("link", { name: "收藏" })).toHaveAttribute("href", "/member?tab=cosmetics");
+        expect(within(title).queryByRole("button", { name: /購買/ })).not.toBeInTheDocument();
+        expect(frame).not.toHaveTextContent("配色");
+        expect(frame.querySelector(".pick-scope")).toBeNull();
+      });
+
+      it("gives each card's swatches their own names and ids when an item shows twice", async () => {
+        const cosmeticCategories = [
+          { id: "limited", name: "限定" },
+          { id: "collab", name: "聯名" },
+        ];
+        const twice = [{ ...withPalettes[0], categoryIds: ["limited", "collab"] }];
+        await renderPage(shop({ cosmetics: twice, cosmeticCategories }), true, { category: "title" });
+        const names = screen.getAllByRole("radio", { name: "原色（免費）" }).map((radio) => radio.getAttribute("name"));
+        expect(names).toHaveLength(2);
+        expect(new Set(names).size).toBe(2);
+        const ids = Array.from(document.querySelectorAll("[id]")).map((el) => el.id);
+        expect(new Set(ids).size).toBe(ids.length);
+      });
+
+      it("previews each level of an upgrade card with its own palettes", async () => {
+        const look = { template: "frame.line", params: { mainColor: "#e63946" }, imageUrl: null };
+        const levels = [
+          {
+            ...cosmetics[1],
+            id: "f1",
+            name: "火焰框",
+            owned: null,
+            upgradeFromId: null,
+            palettes: [{ id: "p1", name: "藍焰", price: 5, look }],
+          },
+          { ...cosmetics[1], id: "f2", name: "火焰框・烈焰", owned: null, upgradeFromId: "f1", palettes: [] },
+        ];
+        await renderPage(shop({ cosmetics: levels }), false);
+        const panels = cosmeticCards()[0].querySelectorAll("[data-level-panel]");
+        expect(panels[0]).toHaveTextContent("1 種加購配色");
+        expect(panels[1]).not.toHaveTextContent("配色");
+      });
+    });
+
     describe("upgrade cards", () => {
       const flameLook = {
         template: "frame.line",

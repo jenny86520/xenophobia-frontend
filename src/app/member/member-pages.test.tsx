@@ -64,6 +64,8 @@ jest.mock("./actions", () => ({
   acceptMatchInviteAction: jest.fn(),
   dismissMatchInviteAction: jest.fn(),
   equipCosmeticAction: jest.fn(),
+  buyCosmeticPaletteAction: jest.fn(),
+  setCosmeticPaletteAction: jest.fn(),
   changeCupAction: jest.fn(),
 }));
 
@@ -1207,6 +1209,81 @@ describe("/member 收藏 tab", () => {
     expect(frames.querySelector("[data-preview-name]")).toHaveTextContent("小明");
     expect(screen.getByText("還沒有集點卡外觀。")).toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "冰炫風杯" })).getByRole("listitem")).toHaveTextContent("聖誕杯× 2");
+  });
+
+  it("shows 原色 and the palettes as tabs, each panel with its preview and action", async () => {
+    (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
+    const blue = { ...look("派對常客"), params: { text: "派對常客", textColor: "#7dd3fc" } };
+    (fetchMemberCosmetics as jest.Mock).mockResolvedValue({
+      owned: [
+        {
+          id: "t1",
+          kind: "title",
+          name: "派對常客",
+          look: blue,
+          originalLook: look("派對常客"),
+          onSale: true,
+          equipped: true,
+          paletteId: "p-blue",
+          palettes: [
+            { id: "p-blue", name: "冰藍", price: 10, onSale: false, owned: true, current: true, look: blue },
+            { id: "p-lava", name: "熔岩", price: 15, onSale: true, owned: false, current: false, look: blue },
+          ],
+        },
+      ],
+      cups: [],
+    });
+
+    render(await MemberPage(memberProps("cosmetics")));
+
+    const group = screen.getByRole("group", { name: "「派對常客」的配色" });
+    const tabs = within(group).getAllByRole("radio");
+    expect(tabs.map((tab) => tab.closest("label")?.textContent)).toEqual(["原色", "冰藍", "熔岩"]);
+    expect(tabs.map((tab) => (tab as HTMLInputElement).checked)).toEqual([false, true, false]);
+    expect(tabs.map((tab) => tab.getAttribute("data-pick-input"))).toEqual(["0", "1", "2"]);
+
+    const row = group.closest("li")!;
+    expect(row).toHaveTextContent("裝備中");
+    expect(row.querySelector("span.text-lead.text-ink")).toBeNull();
+    const card = document.querySelector("[data-palettes='t1']")!;
+    expect(card).toHaveClass("pick-scope");
+    const panels = Array.from(card.querySelectorAll("[data-pick-panel]"));
+    expect(panels).toHaveLength(3);
+    expect(within(panels[0] as HTMLElement).getByRole("button", { name: "套用" })).toBeInTheDocument();
+    expect(panels[1]).toHaveTextContent("使用中");
+    expect(within(panels[1] as HTMLElement).queryByRole("button")).not.toBeInTheDocument();
+    expect(panels[2]).toHaveTextContent("15 點");
+    const buy = within(panels[2] as HTMLElement).getByRole("button", { name: "購買" });
+    expect(buy).toHaveAttribute("popovertarget", "buy-palette-p-lava");
+    expect(document.getElementById("buy-palette-p-lava")).toHaveTextContent(
+      "要用 15 點購買「派對常客」的「熔岩」配色嗎？",
+    );
+  });
+
+  it("keeps the name above a frame's palette tabs, since its preview shows the nickname", async () => {
+    (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
+    const frameLook = { template: "frame.line", params: { mainColor: "#e63946" }, imageUrl: null };
+    (fetchMemberCosmetics as jest.Mock).mockResolvedValue({
+      owned: [
+        {
+          id: "f1",
+          kind: "frame",
+          name: "火焰框",
+          look: frameLook,
+          originalLook: frameLook,
+          onSale: true,
+          equipped: false,
+          paletteId: null,
+          palettes: [{ id: "p1", name: "藍焰", price: 5, onSale: true, owned: false, current: false, look: frameLook }],
+        },
+      ],
+      cups: [],
+    });
+
+    render(await MemberPage(memberProps("cosmetics")));
+
+    const row = screen.getByRole("group", { name: "「火焰框」的配色" }).closest("li")!;
+    expect(row.querySelector("span.text-lead.text-ink")).toHaveTextContent("火焰框");
   });
 
   it("points to the shop when the member owns nothing", async () => {

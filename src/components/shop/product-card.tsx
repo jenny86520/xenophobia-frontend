@@ -24,6 +24,14 @@ export type ProductCardProps = {
   stock?: { remaining: number; limit: number };
   /** Every copy is sold: the picture dims and carries 已售完. */
   soldOut?: boolean;
+  /** Under the terms, such as a cosmetic's 「N 種配色」 line. */
+  extra?: ReactNode;
+  /**
+   * Over the picture's bottom-right corner (above a stock meter), such as a cosmetic's palette
+   * swatches. The picture area becomes a `.pick-scope`, so swatch radios here can switch panels in
+   * `picture`.
+   */
+  pictureOverlay?: ReactNode;
 };
 
 /**
@@ -78,6 +86,8 @@ export function ProductCardBody({
   tag,
   stock,
   soldOut = false,
+  extra,
+  pictureOverlay,
 }: ProductCardProps) {
   return (
     <>
@@ -85,6 +95,7 @@ export function ProductCardBody({
         className={cn(
           "relative flex min-h-32 flex-1 items-center justify-center border-b border-line-subtle bg-surface-elevated px-4 py-8 text-ink-secondary",
           stock && "pb-16",
+          pictureOverlay !== undefined && "pick-scope px-14",
         )}
       >
         <div
@@ -96,6 +107,11 @@ export function ProductCardBody({
           {picture ?? <IceCreamIcon className="size-14" />}
         </div>
         {tag && <Badge className="absolute top-3 left-3">{tag}</Badge>}
+        {pictureOverlay !== undefined && (
+          <div className={cn("absolute right-3 bottom-3 flex flex-col items-end gap-2", stock && "bottom-16")}>
+            {pictureOverlay}
+          </div>
+        )}
         {stock && (
           <div className="absolute inset-x-4 bottom-3">
             <StockMeter {...stock} />
@@ -115,6 +131,7 @@ export function ProductCardBody({
             </span>
           </div>
           <MetaLabel>{terms.join("・")}</MetaLabel>
+          {extra}
         </div>
         <div className="border-t border-line-subtle pt-3">{action}</div>
       </div>

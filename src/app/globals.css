@@ -2201,6 +2201,35 @@
   }
 }
 
+/*
+ * A palette picker (spec point-shop 外觀卡片的配色預覽, member-cosmetics 會員頁「收藏」分頁): sr-only radios
+ * `data-pick-input="N"` inside a `.pick-scope`, and only the checked option's `data-pick-panel="N"` elements
+ * shown, so previewing works without JavaScript. Without :has() only the first option shows. At most 11 options (原色 and 10 palettes), hence 11 rules.
+ */
+@layer components {
+  .pick-scope [data-pick-panel]:not([data-pick-panel="0"]) {
+    display: none;
+  }
+  @supports selector(:has(*)) {
+    .pick-scope:has(input[data-pick-input]:checked) [data-pick-panel] {
+      display: none;
+    }
+    .pick-scope:has(input[data-pick-input="0"]:checked) [data-pick-panel="0"],
+    .pick-scope:has(input[data-pick-input="1"]:checked) [data-pick-panel="1"],
+    .pick-scope:has(input[data-pick-input="2"]:checked) [data-pick-panel="2"],
+    .pick-scope:has(input[data-pick-input="3"]:checked) [data-pick-panel="3"],
+    .pick-scope:has(input[data-pick-input="4"]:checked) [data-pick-panel="4"],
+    .pick-scope:has(input[data-pick-input="5"]:checked) [data-pick-panel="5"],
+    .pick-scope:has(input[data-pick-input="6"]:checked) [data-pick-panel="6"],
+    .pick-scope:has(input[data-pick-input="7"]:checked) [data-pick-panel="7"],
+    .pick-scope:has(input[data-pick-input="8"]:checked) [data-pick-panel="8"],
+    .pick-scope:has(input[data-pick-input="9"]:checked) [data-pick-panel="9"],
+    .pick-scope:has(input[data-pick-input="10"]:checked) [data-pick-panel="10"] {
+      display: block;
+    }
+  }
+}
+
 /* Visitors who prefer reduced motion get (near-)instant transitions and animations. */
 @media (prefers-reduced-motion: reduce) {
   *,

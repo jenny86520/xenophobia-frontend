@@ -21,6 +21,7 @@ import {
   ProductShelf,
   ShelfStatus,
 } from "@/components/shop/product-card";
+import { paletteCardParts } from "@/components/shop/palette-preview";
 import { UpgradeProductCard } from "@/components/shop/upgrade-product-card";
 import { ShopBalance } from "@/components/shop/shop-balance";
 import { ShopCosmeticTabs } from "@/components/shop/shop-cosmetic-tabs";
@@ -129,9 +130,19 @@ function cosmeticCardProps(
   scope?: string,
   below?: ShopCosmetic,
 ): ProductCardProps {
+  const id = scope ? `product-cosmetic-${scope}-${item.id}` : `product-cosmetic-${item.id}`;
+  const palettes = paletteCardParts({
+    id,
+    kind: item.kind,
+    name: item.name,
+    look: item.look,
+    palettes: item.palettes,
+    sampleName: nickname,
+  });
   return {
-    id: scope ? `product-cosmetic-${scope}-${item.id}` : `product-cosmetic-${item.id}`,
-    picture: <CosmeticPreview kind={item.kind} look={item.look} sampleName={nickname} />,
+    id,
+    picture: palettes?.picture ?? <CosmeticPreview kind={item.kind} look={item.look} sampleName={nickname} />,
+    pictureOverlay: palettes?.pictureOverlay,
     name: item.name,
     price: `${item.price} 點`,
     terms: cosmeticTermsOf(item),
@@ -139,6 +150,7 @@ function cosmeticCardProps(
     stock: stockOf(item),
     soldOut: item.soldOut === true,
     action: cosmeticAction(item, signIn, scope, below),
+    extra: palettes?.extra,
   };
 }
 

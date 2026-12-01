@@ -41,3 +41,16 @@ export function cosmeticTerms(kind: string): string {
   const label = COSMETIC_KIND_LABELS[kind] ?? kind;
   return kind === "cup" ? `${label}・換一次` : `${label}・永久`;
 }
+
+/**
+ * A palette swatch's colours (spec point-shop 外觀卡片的配色預覽): the look's first two valid colours as
+ * `--swatch-a`/`--swatch-b` (the second repeats the first when there is only one), drawn as a
+ * diagonal split. No colour at all leaves the swatch on its plain surface.
+ */
+export function swatchVars(params: CosmeticParams): CSSProperties {
+  const colors = Object.values(params)
+    .map(hexColor)
+    .filter((color): color is string => color !== null);
+  if (colors.length === 0) return {};
+  return { "--swatch-a": colors[0], "--swatch-b": colors[1] ?? colors[0] } as CSSProperties;
+}

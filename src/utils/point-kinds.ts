@@ -15,6 +15,7 @@ const POINT_KIND_LABELS: Record<string, string> = {
   video_accepted: "投稿影片入選",
   quest_reward: "新手任務",
   cosmetic_purchase: "購買外觀",
+  cosmetic_palette: "購買配色",
   ice_delete_refund: "刪除冰炫風退回",
   video_report_reward: "檢舉影片成立",
   point_campaign: "限時領點",

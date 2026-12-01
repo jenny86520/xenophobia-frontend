@@ -575,6 +575,41 @@ export async function equipCosmeticAction(kind: string, itemId: string | null): 
   return { ok: true, message: itemId ? "已裝備。" : "已卸下。" };
 }
 
+/**
+ * Buys a palette of an owned cosmetic at the price the member saw (item, palette and price bound in
+ * the server component); the backend switches the item to it (spec member-cosmetics 購買配色).
+ */
+export async function buyCosmeticPaletteAction(
+  itemId: string,
+  paletteId: string,
+  price: number,
+): Promise<MemberActionState> {
+  const sent = await friendRequest(
+    `/api/member/cosmetics/${encodeURIComponent(itemId)}/palettes/${encodeURIComponent(paletteId)}/purchase`,
+    { method: "POST", body: JSON.stringify({ price }) },
+  );
+  if ("state" in sent) return sent.state;
+  if (!sent.response.ok) return errorState(sent.response, "購買失敗，請稍後再試");
+  // The item now shows in the palette everywhere it is equipped.
+  revalidatePath("/", "layout");
+  return { ok: true, message: "已購買並換上這組配色" };
+}
+
+/**
+ * Switches an owned cosmetic to a palette (null = 原色); the item and palette ids are bound in the
+ * server component (spec member-cosmetics 切換配色).
+ */
+export async function setCosmeticPaletteAction(itemId: string, chosen: string | null): Promise<MemberActionState> {
+  const sent = await friendRequest(`/api/member/cosmetics/${encodeURIComponent(itemId)}/palette`, {
+    method: "PUT",
+    body: JSON.stringify({ paletteId: chosen }),
+  });
+  if ("state" in sent) return sent.state;
+  if (!sent.response.ok) return errorState(sent.response, "換色失敗，請稍後再試");
+  revalidatePath("/", "layout");
+  return { ok: true, message: chosen ? "已換上這組配色" : "已換回原色" };
+}
+
 /* ---------- Clips (spec video-clips) ---------- */
 
 /**

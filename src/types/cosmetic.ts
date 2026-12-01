@@ -36,7 +36,15 @@ export type ShopCosmetic = {
   upgradeFromId?: string | null;
   /** The level below it that this member still lacks; null = nothing missing (always for visitors). */
   requires?: { id: string; name: string } | null;
+  /** Its palettes on sale, for the preview (bought in the collection); [] (or missing from older backends) = none. */
+  palettes?: ShopPalette[];
 };
+
+/** A palette on sale as the shop previews it: the item's look in those colours. */
+export type ShopPalette = { id: string; name: string; price: number; look: CosmeticLook };
+
+/** One palette of an owned item: owned ones may be switched to, unowned ones (on sale) bought. */
+export type OwnedPalette = ShopPalette & { onSale: boolean; owned: boolean; current: boolean };
 
 /** One of the admins' shop zones (a tab before the kinds), in display order. */
 export type ShopCosmeticCategory = { id: string; name: string };
@@ -48,6 +56,12 @@ export type OwnedCosmetic = {
   look: CosmeticLook;
   onSale: boolean;
   equipped: boolean;
+  /** The item in its own colours (原色); missing from older backends. */
+  originalLook?: CosmeticLook;
+  /** The chosen palette; null = 原色. */
+  paletteId?: string | null;
+  /** Owned palettes plus unowned ones on sale; [] (or missing) = none. */
+  palettes?: OwnedPalette[];
 };
 
 export type CupStock = { item: { id: string } & CupView; count: number };

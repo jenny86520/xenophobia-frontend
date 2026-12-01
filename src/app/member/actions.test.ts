@@ -17,6 +17,7 @@ import {
   acceptMatchInviteAction,
   answerFriendRequestAction,
   buyCosmeticAction,
+  buyCosmeticPaletteAction,
   changeCupAction,
   checkInAction,
   claimIceCampaignAction,
@@ -29,6 +30,7 @@ import {
   redeemIceCreamAction,
   dismissMatchInviteAction,
   equipCosmeticAction,
+  setCosmeticPaletteAction,
   removeFriendAction,
   saveIceShowcaseAction,
   sendFriendRequestAction,
@@ -698,6 +700,39 @@ describe("cosmetic actions", () => {
     respond(200, { owned: [], cups: [] });
     await expect(equipCosmeticAction("frame", null)).resolves.toEqual({ ok: true, message: "已卸下。" });
     expect(sentBody()).toEqual({ kind: "frame", itemId: null });
+  });
+
+  it("buys a palette at the price seen and refreshes the whole site", async () => {
+    respond(201, { collection: { owned: [], cups: [] }, balance: 5 });
+    await expect(buyCosmeticPaletteAction("t1", "p1", 10)).resolves.toEqual({
+      ok: true,
+      message: "已購買並換上這組配色",
+    });
+    const [url, init] = call();
+    expect(url).toMatch(/\/api\/member\/cosmetics\/t1\/palettes\/p1\/purchase$/);
+    expect(init.method).toBe("POST");
+    expect(sentBody()).toEqual({ price: 10 });
+    expect(mockRevalidate).toHaveBeenCalledWith("/");
+
+    jest.clearAllMocks();
+    respond(409, { message: "請先擁有這個外觀" });
+    await expect(buyCosmeticPaletteAction("t1", "p1", 10)).resolves.toMatchObject({
+      ok: false,
+      message: "請先擁有這個外觀",
+    });
+  });
+
+  it("switches to the bound palette, null meaning 原色", async () => {
+    respond(200, { owned: [], cups: [] });
+    await expect(setCosmeticPaletteAction("t1", "p1")).resolves.toEqual({ ok: true, message: "已換上這組配色" });
+    expect(call()[0]).toMatch(/\/api\/member\/cosmetics\/t1\/palette$/);
+    expect(call()[1].method).toBe("PUT");
+    expect(sentBody()).toEqual({ paletteId: "p1" });
+
+    jest.clearAllMocks();
+    respond(200, { owned: [], cups: [] });
+    await expect(setCosmeticPaletteAction("t1", null)).resolves.toEqual({ ok: true, message: "已換回原色" });
+    expect(sentBody()).toEqual({ paletteId: null });
   });
 
   it("saves the showcase in the order of its places, skipping empty ones, and shows refusals by field", async () => {

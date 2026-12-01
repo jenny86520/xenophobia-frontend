@@ -1,5 +1,5 @@
 import { Store } from "lucide-react";
-import { equipCosmeticAction } from "@/app/member/actions";
+import { buyCosmeticPaletteAction, equipCosmeticAction, setCosmeticPaletteAction } from "@/app/member/actions";
 import { MetaLabel } from "@/components/brand/meta-label";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import type { CosmeticCollection, OwnedCosmetic } from "@/types/cosmetic";
 import { FriendActionButton } from "./friend-forms";
 import { MemberTabColumns } from "./member-tabs";
+import { PaletteAction } from "./palette-forms";
 
 /** The collectible kinds in display order, with what each one changes. */
 const SECTIONS: Array<{ kind: OwnedCosmetic["kind"]; title: string; note: string }> = [
@@ -19,32 +20,124 @@ const SECTIONS: Array<{ kind: OwnedCosmetic["kind"]; title: string; note: string
 
 /**
  * One owned cosmetic: its preview (a frame shows the member's own nickname, cut short with an
- * ellipsis when long) and name, 裝備中 when worn, and the form to wear or take it off.
+ * ellipsis when long) and name, 裝備中 when worn, and the form to wear or take it off. With palettes
+ * the preview becomes PaletteTabs; a title's preview already shows its text, so only its badges stay
+ * above, while frames (previewing the nickname) and stamps keep their name.
  */
 function OwnedRow({ item, nickname }: { item: OwnedCosmetic; nickname: string }) {
+  const hasPalettes = (item.palettes ?? []).length > 0;
+  const badges = (item.equipped || !item.onSale) && (
+    <span className="flex flex-wrap gap-2">
+      {item.equipped && <Badge>裝備中</Badge>}
+      {!item.onSale && <MetaLabel>已下架</MetaLabel>}
+    </span>
+  );
+  const details = (
+    <div className="flex min-w-0 flex-col gap-1">
+      <span className="text-lead text-ink">{item.name}</span>
+      {badges}
+    </div>
+  );
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line py-4">
-      <div className="flex min-w-0 items-center gap-4">
-        <CosmeticPreview
-          kind={item.kind}
-          look={item.look}
-          sampleName={nickname}
-          className="max-w-40 min-w-24 shrink-0"
-        />
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-lead text-ink">{item.name}</span>
-          <span className="flex flex-wrap gap-2">
-            {item.equipped && <Badge>裝備中</Badge>}
-            {!item.onSale && <MetaLabel>已下架</MetaLabel>}
-          </span>
+    <li className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-line py-4">
+      {hasPalettes ? (
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          {item.kind === "title" ? badges : details}
+          <PaletteTabs item={item} nickname={nickname} />
         </div>
-      </div>
+      ) : (
+        <div className="flex min-w-0 items-center gap-4 self-center">
+          <CosmeticPreview
+            kind={item.kind}
+            look={item.look}
+            sampleName={nickname}
+            className="max-w-40 min-w-24 shrink-0"
+          />
+          {details}
+        </div>
+      )}
       <FriendActionButton
         action={equipCosmeticAction.bind(null, item.kind, item.equipped ? null : item.id)}
         label={item.equipped ? "卸下" : "裝備"}
         primary={!item.equipped}
       />
     </li>
+  );
+}
+
+/**
+ * 配色 of an owned cosmetic (spec member-cosmetics 會員頁「收藏」分頁), laid out like the shop's
+ * upgrade card: tabs for 原色, the owned palettes and the ones on sale the member lacks (sr-only
+ * radios, the current one checked, the checked tab underlined and bold), then one panel per tab with
+ * its preview and its action (使用中, 套用, or the price and 購買). `.pick-scope` in globals.css shows
+ * only the checked tab's panel, so it works without JavaScript. The backend lists only owned palettes
+ * and those on sale, so an unowned one off sale never shows.
+ */
+function PaletteTabs({ item, nickname }: { item: OwnedCosmetic; nickname: string }) {
+  const palettes = (item.palettes ?? []).filter((palette) => palette.owned || palette.onSale);
+  const options = [
+    {
+      id: "",
+      name: "原色",
+      look: item.originalLook ?? item.look,
+      price: null as number | null,
+      owned: true,
+      current: !palettes.some((palette) => palette.current),
+    },
+    ...palettes,
+  ];
+  const radioName = `palette-tab-${item.id}`;
+  return (
+    <div data-palettes={item.id} className="pick-scope flex w-full max-w-lg flex-col rounded-sm border border-line">
+      <fieldset className="flex flex-wrap border-b border-line-subtle">
+        <legend className="sr-only">「{item.name}」的配色</legend>
+        {options.map((option, index) => (
+          <label key={option.id || "original"} className="flex flex-auto cursor-pointer">
+            <input
+              type="radio"
+              name={radioName}
+              data-pick-input={index}
+              defaultChecked={option.current}
+              className="peer sr-only"
+            />
+            <span className="flex-1 border-b-2 border-transparent px-3 py-2 text-center text-caption text-ink-muted hover:text-ink peer-checked:border-signal peer-checked:font-semibold peer-checked:text-ink peer-checked:underline peer-checked:underline-offset-4 peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-signal">
+              {option.name}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {options.map((option, index) => (
+        <div key={option.id || "original"} data-pick-panel={index}>
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3">
+            <CosmeticPreview
+              kind={item.kind}
+              look={option.look}
+              sampleName={nickname}
+              className="max-w-40 min-w-24 shrink-0"
+            />
+            <div className="flex items-center gap-3">
+              {!option.owned && option.price !== null && (
+                <span className="font-mono text-lead text-signal tabular-nums">{option.price} 點</span>
+              )}
+              <PaletteAction
+                apply={setCosmeticPaletteAction.bind(null, item.id, option.id || null)}
+                buy={
+                  option.owned || option.price === null
+                    ? undefined
+                    : buyCosmeticPaletteAction.bind(null, item.id, option.id, option.price)
+                }
+                dialogId={`buy-palette-${option.id}`}
+                itemName={item.name}
+                paletteName={option.name}
+                price={option.price}
+                owned={option.owned}
+                current={option.current}
+              />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
