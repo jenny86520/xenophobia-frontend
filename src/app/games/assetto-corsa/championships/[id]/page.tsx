@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Trophy } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/brand/page-header";
@@ -7,9 +6,8 @@ import { PlainText } from "@/components/brand/plain-text";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
-import { MEDALS } from "@/components/legends/medals";
+import { DriverList, DriverRow, type DriverColumn } from "@/components/racing/driver-row";
 import { fetchRaceChampionship } from "@/lib/public-content-client";
-import { cn } from "@/lib/utils";
 import type { RaceChampionshipDetail } from "@/types/race-championship";
 import type { RaceEventStatus } from "@/types/race-event";
 import { formatTaipeiDate, formatTaipeiDateTime } from "@/utils/datetime";
@@ -56,6 +54,13 @@ function Rounds({ championship }: { championship: RaceChampionshipDetail }) {
   );
 }
 
+const STANDING_COLUMNS: DriverColumn[] = [{ key: "total", label: "總積分", width: "6rem", numeric: true }];
+
+/**
+ * 車手排名 as driver rows (spec race-driver-display: place, helmet, nickname, title and the total, each
+ * member's frame around their row), then 各站積分: the same drivers' points per round as a table without
+ * looks, scrolling sideways in its own region with the nickname column pinned.
+ */
 function Standings({ championship }: { championship: RaceChampionshipDetail }) {
   return (
     <section aria-labelledby="championship-standings" className="mt-section-tight">
@@ -65,64 +70,83 @@ function Standings({ championship }: { championship: RaceChampionshipDetail }) {
       {championship.standings.length === 0 ? (
         <p className="mt-4 text-body text-ink-secondary">還沒有積分。完賽的正賽才會計分。</p>
       ) : (
-        <div
-          role="region"
-          aria-label="車手排名表"
-          tabIndex={0}
-          className="relative mt-4 overflow-x-auto focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <table className="w-full min-w-max border-collapse text-left text-body">
-            <thead>
-              <tr className="border-b border-line text-caption text-ink-muted">
-                <th scope="col" className="py-2 pr-4 font-normal">
-                  名次
+        <>
+          <DriverList label="車手排名" columns={STANDING_COLUMNS} ranked className="mt-4">
+            {championship.standings.map((entry) => (
+              <DriverRow
+                key={`${entry.place}-${entry.nickname}`}
+                ranked
+                place={entry.place}
+                looks={entry}
+                name={entry.nickname}
+                cells={[
+                  {
+                    column: STANDING_COLUMNS[0],
+                    value: <span className="font-mono font-semibold">{entry.total}</span>,
+                  },
+                ]}
+              />
+            ))}
+          </DriverList>
+          <RoundPoints championship={championship} />
+        </>
+      )}
+    </section>
+  );
+}
+
+function RoundPoints({ championship }: { championship: RaceChampionshipDetail }) {
+  return (
+    <section aria-labelledby="championship-round-points" className="mt-10">
+      <h3 id="championship-round-points" className="text-lead text-ink">
+        各站積分
+      </h3>
+      <div
+        role="region"
+        aria-label="各站積分表"
+        tabIndex={0}
+        className="relative mt-4 overflow-x-auto focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      >
+        <table className="w-full min-w-max border-collapse text-left text-body">
+          <thead>
+            <tr className="border-b border-line text-caption text-ink-muted">
+              <th scope="col" className="py-2 pr-4 font-normal">
+                名次
+              </th>
+              <th scope="col" className="sticky left-0 z-10 bg-background py-2 pr-6 font-normal">
+                車手
+              </th>
+              {championship.rounds.map((round) => (
+                <th key={round.eventId} scope="col" className="py-2 pr-4 font-normal whitespace-nowrap">
+                  第 {round.round} 站<span className="sr-only">（{round.code}）</span>
                 </th>
-                <th scope="col" className="sticky left-0 z-10 bg-background py-2 pr-6 font-normal">
-                  車手
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {championship.standings.map((entry) => (
+              <tr key={`${entry.place}-${entry.nickname}`} className="border-b border-line-subtle">
+                <td className="py-3 pr-4 font-mono">{entry.place}</td>
+                <th scope="row" className="sticky left-0 z-10 bg-background py-3 pr-6 text-left font-normal">
+                  {entry.nickname}
                 </th>
-                <th scope="col" className="py-2 pr-6 font-normal">
-                  總積分
-                </th>
-                {championship.rounds.map((round) => (
-                  <th key={round.eventId} scope="col" className="py-2 pr-4 font-normal whitespace-nowrap">
-                    第 {round.round} 站<span className="sr-only">（{round.code}）</span>
-                  </th>
+                {entry.perRound.map((points, index) => (
+                  <td key={championship.rounds[index]?.eventId ?? index} className="py-3 pr-4 font-mono">
+                    {points === null ? (
+                      <>
+                        <span aria-hidden="true">{NO_POINTS}</span>
+                        <span className="sr-only">沒有積分</span>
+                      </>
+                    ) : (
+                      points
+                    )}
+                  </td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {championship.standings.map((entry) => (
-                <tr key={`${entry.place}-${entry.nickname}`} className="border-b border-line-subtle">
-                  <td className="py-3 pr-4">
-                    <span className="inline-flex items-center gap-2 font-mono">
-                      {MEDALS[entry.place] && (
-                        <Trophy aria-hidden="true" className={cn("size-4 shrink-0", MEDALS[entry.place].text)} />
-                      )}
-                      {entry.place}
-                    </span>
-                  </td>
-                  <th scope="row" className="sticky left-0 z-10 bg-background py-3 pr-6 text-left font-normal">
-                    {entry.nickname}
-                  </th>
-                  <td className="py-3 pr-6 font-mono font-semibold">{entry.total}</td>
-                  {entry.perRound.map((points, index) => (
-                    <td key={championship.rounds[index]?.eventId ?? index} className="py-3 pr-4 font-mono">
-                      {points === null ? (
-                        <>
-                          <span aria-hidden="true">{NO_POINTS}</span>
-                          <span className="sr-only">沒有積分</span>
-                        </>
-                      ) : (
-                        points
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

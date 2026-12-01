@@ -239,7 +239,8 @@ describe("/games/assetto-corsa/events/[id]", () => {
     );
     expect(picker.getByText("BMW M235i", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "選擇車種與車漆報名" })).toBeInTheDocument();
-    expect(screen.getByText("阿明").parentElement).toHaveTextContent("Mazda MX-5 Cup・XPA 紅");
+    const entries = within(screen.getByRole("list", { name: "報名名單" })).getAllByRole("listitem");
+    expect(entries[0]).toHaveTextContent("阿明車種・車漆 Mazda MX-5 Cup・XPA 紅");
     expect(screen.getByRole("button", { name: "報名" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "加入伺服器" })).not.toBeInTheDocument();
   });
@@ -332,39 +333,94 @@ describe("/games/assetto-corsa/events/[id]", () => {
             ],
           },
         ],
-        didNotStart: ["阿明"],
+        didNotStart: [{ nickname: "阿明", member: true, memberTitle: null, frame: null, helmet: null }],
       }),
     );
     render(await page());
-    const table = screen.getByRole("table", { name: "正賽" });
-    expect(within(table).getByText("1:20.123")).toBeInTheDocument();
-    expect(within(table).getByText("16:05.432")).toBeInTheDocument();
-    expect(within(table).getByText("非會員車手")).toBeInTheDocument();
-    expect(screen.getByText("未出賽：阿明")).toBeInTheDocument();
+    const race = within(screen.getByRole("list", { name: "正賽成績" })).getAllByRole("listitem");
+    expect(race[0]).toHaveTextContent("名次 1小華車種 Mazda MX-5 Cup・圈數 12・總時間 16:05.432・最快圈 1:20.123");
+    expect(race[1]).toHaveTextContent("非會員車手");
+    const didNotStart = within(screen.getByRole("list", { name: "未出賽" })).getAllByRole("listitem");
+    expect(didNotStart.map((row) => row.textContent)).toEqual(["阿明"]);
+    // A member gets the grey default helmet; the non-member's helmet place stays empty.
+    expect(didNotStart[0].querySelector("[data-driver-helmet] svg")).not.toBeNull();
+    expect(race[1].querySelector("[data-driver-helmet]")).toBeEmptyDOMElement();
   });
 
-  it("gives a timed event one table: best clean lap, every lap, a dash for only cut laps (spec 計時成績表)", async () => {
+  it("gives a timed event one list of driver rows: best clean lap, every lap, a dash for only cut laps (spec 計時成績表)", async () => {
+    const helmet = { template: "helmet.pattern", params: { lineColor: "#f4f4f5", pattern: "checker" }, imageUrl: null };
     (fetchRaceEvent as jest.Mock).mockResolvedValue(
       detail({
         kind: "timed",
         status: "running",
         timedStandings: [
-          { position: 1, name: "小華", carName: "URD Bayro GT3", bestLapMs: 139000, laps: 3 },
-          { position: 2, name: "阿明", carName: "URD Bayro GT3", bestLapMs: 139400, laps: 12 },
-          { position: null, name: "非會員車手", carName: "URD Bayro GT3", bestLapMs: null, laps: 2 },
+          { position: 1, name: "小華", carName: "URD Bayro GT3", bestLapMs: 139000, laps: 3, member: true, helmet },
+          { position: 2, name: "阿明", carName: "URD Bayro GT3", bestLapMs: 139400, laps: 12, member: true },
+          { position: null, name: "非會員車手", carName: "URD Bayro GT3", bestLapMs: null, laps: 2, member: false },
         ],
       }),
     );
     render(await page());
-    const region = screen.getByRole("region", { name: "計時成績表" });
-    expect(region).toHaveAttribute("tabindex", "0");
-    const rows = within(region).getAllByRole("row").slice(1);
+    expect(screen.queryByRole("region", { name: "計時成績表" })).not.toBeInTheDocument();
+    const list = screen.getByRole("list", { name: "計時成績" });
+    expect(list.tagName).toBe("OL");
+    const rows = within(list).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual([
-      "1小華URD Bayro GT32:19.0003",
-      "2阿明URD Bayro GT32:19.40012",
-      "—非會員車手URD Bayro GT3—沒有不切彎的圈2",
+      "名次 1小華車種 URD Bayro GT3・最快圈 2:19.000・圈數 3",
+      "名次 2阿明車種 URD Bayro GT3・最快圈 2:19.400・圈數 12",
+      "名次 —非會員車手車種 URD Bayro GT3・最快圈 —沒有不切彎的圈・圈數 2",
     ]);
-    expect(screen.queryByRole("table", { name: "練習" })).not.toBeInTheDocument();
+    expect(rows[0].querySelector("[data-driver-helmet] svg")).toHaveAttribute("data-helmet", "helmet.pattern");
+    expect(rows[2].querySelector("[data-driver-helmet]")).toBeEmptyDOMElement();
+    expect(screen.queryByRole("list", { name: "練習成績" })).not.toBeInTheDocument();
+  });
+
+  it("frames a member's row and shows their title and helmet in the results and sign-ups (spec race-driver-display)", async () => {
+    const looks = {
+      member: true,
+      memberTitle: { template: "title.basic", params: { text: "銀河車神", textColor: "#ffffff" }, imageUrl: null },
+      frame: {
+        template: "frame.pulse",
+        params: { mainColor: "#00e5ff", accentColor: "#ff3df0", speed: "slow" },
+        imageUrl: null,
+      },
+      helmet: { template: "helmet.pattern", params: { lineColor: "#f4f4f5", pattern: "checker" }, imageUrl: null },
+    };
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({
+        status: "finished",
+        entries: [
+          { nickname: "阿明", carId: "mx5", carName: "Mazda MX-5 Cup", skin: null, skinName: "自選", ...looks },
+        ],
+        results: [
+          {
+            sessionType: "RACE",
+            index: 1,
+            rows: [
+              {
+                rowId: "r1",
+                position: 2,
+                name: "阿明",
+                carName: "Mazda MX-5 Cup",
+                laps: 12,
+                totalTimeMs: 965432,
+                bestLapMs: 80123,
+                dsq: false,
+                penalties: [],
+                ...looks,
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    render(await page());
+    for (const name of ["正賽成績", "報名名單"]) {
+      const [row] = within(screen.getByRole("list", { name })).getAllByRole("listitem");
+      expect(row).toHaveAttribute("data-frame", "frame.pulse");
+      expect(row).toHaveTextContent("稱號：銀河車神");
+      expect(row.querySelector("[data-driver-helmet] svg")).toHaveAttribute("data-helmet", "helmet.pattern");
+    }
   });
 
   it("shows each penalty with its reason, and DSQ in place of the position", async () => {
@@ -406,11 +462,11 @@ describe("/games/assetto-corsa/events/[id]", () => {
       }),
     );
     render(await page());
-    const table = screen.getByRole("table", { name: "正賽" });
-    const rows = within(table).getAllByRole("row");
-    expect(rows[1]).toHaveTextContent("+5 秒：第 3 圈切彎");
-    expect(within(rows[2]).getAllByRole("cell")[0]).toHaveTextContent("DSQ");
-    expect(rows[2]).toHaveTextContent("DSQ：危險駕駛");
+    // Direct children: each row's penalties are a nested list.
+    const rows = Array.from(screen.getByRole("list", { name: "正賽成績" }).children);
+    expect(rows[0]).toHaveTextContent("判罰：+5 秒：第 3 圈切彎");
+    expect(rows[1].querySelector("[data-driver-place]")).toHaveTextContent("名次 DSQ");
+    expect(rows[1]).toHaveTextContent("DSQ：危險駕駛");
   });
 
   it("offers the host's steps by status", async () => {
@@ -581,8 +637,8 @@ describe("/games/assetto-corsa/events/[id]", () => {
       render(await page());
       expect(screen.getByText("11/20 完賽")).toBeInTheDocument();
       expect(screen.queryByRole("region", { name: "準備清單" })).toBeNull();
-      const captions = screen.getAllByRole("table").map((table) => table.querySelector("caption")?.textContent);
-      expect(captions.slice(0, 3)).toEqual(["正賽", "排位", "練習"]);
+      const sessions = screen.getAllByRole("list").map((list) => list.getAttribute("aria-label"));
+      expect(sessions.filter((name) => name?.endsWith("成績"))).toEqual(["正賽成績", "排位成績", "練習成績"]);
       const folded = document.querySelector("details[data-folded-details]")!;
       expect(folded).not.toHaveAttribute("open");
       expect(folded).toContainElement(sectionNamed("規則"));

@@ -1,3 +1,4 @@
+import type { DriverLooks } from "./race-driver";
 import type { ProfileParams } from "./race-profile";
 
 /** Racing events as the backend sends them (spec race-events). The site only shows them. */
@@ -53,12 +54,18 @@ export interface RaceEventDetail extends RaceEventSummary {
     /** Sign-ups on each car, and whether this viewer may no longer pick it: both the backend's. */
     cars: (RuleCar & { taken: number; full: boolean })[];
   };
-  /** `skin` null = 自選; `skinName` is what to show either way. */
-  entries: { nickname: string; carId: string; carName: string; skin: string | null; skinName: string }[];
+  /** `skin` null = 自選; `skinName` is what to show either way. Each a driver row with its looks. */
+  entries: (DriverLooks & {
+    nickname: string;
+    carId: string;
+    carName: string;
+    skin: string | null;
+    skinName: string;
+  })[];
   results: {
     sessionType: "PRACTICE" | "QUALIFY" | "RACE";
     index: number;
-    rows: {
+    rows: (DriverLooks & {
       rowId: string;
       /** The final place (race sessions after penalties). */
       position: number;
@@ -77,15 +84,23 @@ export interface RaceEventDetail extends RaceEventSummary {
         reason: string;
         label: string;
       }[];
-    }[];
+    })[];
   }[];
   /**
    * A timed event's one table, every lap live or from a file (spec race-events 成績頁); null for race events,
    * whose `results` are per session. `position` and `bestLapMs` are null for a line with only cut laps.
    */
   timedStandings:
-    { position: number | null; name: string; carName: string; bestLapMs: number | null; laps: number }[] | null;
-  didNotStart: string[];
+    | (DriverLooks & {
+        position: number | null;
+        name: string;
+        carName: string;
+        bestLapMs: number | null;
+        laps: number;
+      })[]
+    | null;
+  /** Signed-up members who did not drive the race, as driver rows (spec race-driver-display). */
+  didNotStart: (DriverLooks & { nickname: string })[];
   /** The track in the content list, for 「本賽道計時排行」; null when it left the list. */
   trackId: string | null;
   /** 準備清單; null once the event is over. */

@@ -1235,7 +1235,9 @@ describe("/member 收藏 tab", () => {
     expect(within(titles[0]).getByRole("button", { name: "卸下" })).toBeInTheDocument();
     expect(titles[1]).toHaveTextContent("已下架");
     expect(within(titles[1]).getByRole("button", { name: "裝備" })).toBeInTheDocument();
-    const frames = screen.getByRole("list", { name: "比賽室框" });
+    const frames = screen.getByRole("list", { name: "玩家框" });
+    // 玩家框 shows in the scrim room and on Assetto Corsa driver lists (spec member-cosmetics 玩家框的種類名稱).
+    expect(screen.getByRole("region", { name: "玩家框" })).toHaveTextContent("內戰比賽室與 Assetto Corsa 的車手名單");
     expect(within(frames).getByRole("button", { name: "裝備" })).toBeInTheDocument();
     expect(frames.querySelector("[data-preview-name]")).toHaveTextContent("小明");
     expect(screen.getByText(/還沒有集點卡外觀/)).toBeInTheDocument();

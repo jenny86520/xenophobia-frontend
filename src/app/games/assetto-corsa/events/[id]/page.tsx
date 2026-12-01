@@ -7,6 +7,7 @@ import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
 import { MatchAutoRefresh } from "@/components/match/veto-live";
 import { Countdown } from "@/components/party/countdown";
+import { DriverList, DriverRow, type DriverColumn } from "@/components/racing/driver-row";
 import { PrepareList } from "@/components/racing/prepare-list";
 import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
 import { RuleCarsTable, RuleGroupList } from "@/components/racing/rule-tables";
@@ -115,9 +116,27 @@ function Join({ join, kind }: { join: NonNullable<RaceEventDetail["viewer"]["joi
   );
 }
 
+/** A timed line's best clean lap: 「—」 (sr-only 沒有不切彎的圈) when every lap was cut. */
+function BestLap({ ms }: { ms: number | null }) {
+  if (ms === null)
+    return (
+      <>
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">沒有不切彎的圈</span>
+      </>
+    );
+  return <span className="font-mono">{lapTime(ms)}</span>;
+}
+
+const TIMED_COLUMNS: DriverColumn[] = [
+  { key: "car", label: "車種", width: "minmax(0,1.2fr)" },
+  { key: "best", label: "最快圈", width: "6rem", numeric: true },
+  { key: "laps", label: "圈數", width: "3.5rem", numeric: true },
+];
+
 /**
- * A timed event's one table (spec race-events 成績頁): a line per driver and car, the best lap without a cut and
- * every lap run, the same while running and once over. Ordered by the backend.
+ * A timed event's one list (spec race-events 成績頁, race-driver-display): a driver row per driver and car, the
+ * best lap without a cut and every lap run, the same while running and once over. Ordered by the backend.
  */
 function TimedStandingsSection({ lines }: { lines: NonNullable<RaceEventDetail["timedStandings"]> }) {
   if (lines.length === 0) return null;
@@ -126,58 +145,35 @@ function TimedStandingsSection({ lines }: { lines: NonNullable<RaceEventDetail["
       <Heading level={2} id="event-results">
         計時成績
       </Heading>
-      <div
-        role="region"
-        aria-label="計時成績表"
-        tabIndex={0}
-        className="relative mt-6 overflow-x-auto focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-      >
-        <table className="w-full min-w-[28rem] border-collapse text-left text-body">
-          <thead>
-            <tr className="border-b border-line text-caption text-ink-muted">
-              <th scope="col" className="py-2 pr-4 font-normal">
-                名次
-              </th>
-              <th scope="col" className="py-2 pr-4 font-normal">
-                車手
-              </th>
-              <th scope="col" className="py-2 pr-4 font-normal">
-                車種
-              </th>
-              <th scope="col" className="py-2 pr-4 font-normal">
-                最快圈
-              </th>
-              <th scope="col" className="py-2 font-normal">
-                圈數
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((line, index) => (
-              <tr key={`${line.name}-${line.carName}-${index}`} className="border-b border-line-subtle">
-                <td className="py-2 pr-4 font-mono">{line.position ?? "—"}</td>
-                <td className="py-2 pr-4">{line.name}</td>
-                <td className="py-2 pr-4">{line.carName}</td>
-                <td className="py-2 pr-4 font-mono">
-                  {line.bestLapMs === null ? (
-                    <>
-                      <span aria-hidden="true">—</span>
-                      <span className="sr-only">沒有不切彎的圈</span>
-                    </>
-                  ) : (
-                    lapTime(line.bestLapMs)
-                  )}
-                </td>
-                <td className="py-2 font-mono">{line.laps}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DriverList label="計時成績" columns={TIMED_COLUMNS} ranked className="mt-6">
+        {lines.map((line, index) => (
+          <DriverRow
+            key={`${line.name}-${line.carName}-${index}`}
+            ranked
+            place={line.position}
+            looks={line}
+            name={line.name}
+            cells={[
+              { column: TIMED_COLUMNS[0], value: line.carName },
+              { column: TIMED_COLUMNS[1], value: <BestLap ms={line.bestLapMs} /> },
+              { column: TIMED_COLUMNS[2], value: <span className="font-mono">{line.laps}</span> },
+            ]}
+          />
+        ))}
+      </DriverList>
       <p className="mt-3 text-caption text-ink-muted">最快圈不算切彎的圈；圈數包含切彎的圈。</p>
     </section>
   );
 }
+
+/** Driver-row columns (spec race-driver-display): a session's results and the sign-ups. */
+const RESULT_COLUMNS: DriverColumn[] = [
+  { key: "car", label: "車種", width: "minmax(0,1.2fr)" },
+  { key: "laps", label: "圈數", width: "3.5rem", numeric: true },
+  { key: "total", label: "總時間", width: "7rem", numeric: true },
+  { key: "best", label: "最快圈", width: "6rem", numeric: true },
+];
+const ENTRY_COLUMNS: DriverColumn[] = [{ key: "car", label: "車種・車漆", width: "minmax(0,1.2fr)" }];
 
 function ResultsSection({ event }: { event: RaceEventDetail }) {
   if (event.timedStandings) return <TimedStandingsSection lines={event.timedStandings} />;
@@ -192,62 +188,56 @@ function ResultsSection({ event }: { event: RaceEventDetail }) {
         const title = `${SESSION_TEXT[session.sessionType] ?? session.sessionType}${
           session.sessionType === "RACE" && racesOf > 1 ? ` ${session.index}` : ""
         }`;
+        const headingId = `event-results-${session.sessionType.toLowerCase()}-${session.index}`;
         return (
-          <div key={`${session.sessionType}-${session.index}`} className="relative mt-6 overflow-x-auto">
-            <table className="w-full min-w-[32rem] border-collapse text-left text-body">
-              <caption className="mb-2 text-left text-lead">{title}</caption>
-              <thead>
-                <tr className="border-b border-line text-caption text-ink-muted">
-                  <th scope="col" className="py-2 pr-4 font-normal">
-                    名次
-                  </th>
-                  <th scope="col" className="py-2 pr-4 font-normal">
-                    車手
-                  </th>
-                  <th scope="col" className="py-2 pr-4 font-normal">
-                    車種
-                  </th>
-                  <th scope="col" className="py-2 pr-4 font-normal">
-                    圈數
-                  </th>
-                  <th scope="col" className="py-2 pr-4 font-normal">
-                    總時間
-                  </th>
-                  <th scope="col" className="py-2 font-normal">
-                    最快圈
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {session.rows.map((row) => (
-                  <tr key={row.rowId} className="border-b border-line-subtle">
-                    <td className="py-2 pr-4 font-mono">{row.dsq ? "DSQ" : row.position}</td>
-                    <td className="py-2 pr-4">
-                      {row.name}
-                      {row.penalties.length > 0 && (
-                        <ul className="mt-1 text-caption text-warning">
-                          {row.penalties.map((penalty) => (
-                            <li key={penalty.id}>
-                              <span className="sr-only">判罰：</span>
-                              {penalty.label}：{penalty.reason}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </td>
-                    <td className="py-2 pr-4">{row.carName}</td>
-                    <td className="py-2 pr-4 font-mono">{row.laps}</td>
-                    <td className="py-2 pr-4 font-mono">{lapTime(row.totalTimeMs)}</td>
-                    <td className="py-2 font-mono">{lapTime(row.bestLapMs)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <section key={`${session.sessionType}-${session.index}`} aria-labelledby={headingId} className="mt-6">
+            <h3 id={headingId} className="mb-2 text-lead text-ink">
+              {title}
+            </h3>
+            <DriverList label={`${title}成績`} columns={RESULT_COLUMNS} ranked>
+              {session.rows.map((row) => (
+                <DriverRow
+                  key={row.rowId}
+                  ranked
+                  place={row.position}
+                  placeText={row.dsq ? "DSQ" : undefined}
+                  looks={row}
+                  name={row.name}
+                  under={
+                    row.penalties.length > 0 && (
+                      <ul className="text-caption text-warning">
+                        {row.penalties.map((penalty) => (
+                          <li key={penalty.id}>
+                            <span className="sr-only">判罰：</span>
+                            {penalty.label}：{penalty.reason}
+                          </li>
+                        ))}
+                      </ul>
+                    )
+                  }
+                  cells={[
+                    { column: RESULT_COLUMNS[0], value: row.carName },
+                    { column: RESULT_COLUMNS[1], value: <span className="font-mono">{row.laps}</span> },
+                    { column: RESULT_COLUMNS[2], value: <span className="font-mono">{lapTime(row.totalTimeMs)}</span> },
+                    { column: RESULT_COLUMNS[3], value: <span className="font-mono">{lapTime(row.bestLapMs)}</span> },
+                  ]}
+                />
+              ))}
+            </DriverList>
+          </section>
         );
       })}
       {event.didNotStart.length > 0 && (
-        <p className="mt-6 text-body text-ink-secondary">未出賽：{event.didNotStart.join("、")}</p>
+        <section aria-labelledby="event-did-not-start" className="mt-6">
+          <h3 id="event-did-not-start" className="mb-2 text-lead text-ink">
+            未出賽
+          </h3>
+          <DriverList label="未出賽" columns={[]} ranked={false}>
+            {event.didNotStart.map((driver) => (
+              <DriverRow key={driver.nickname} looks={driver} name={driver.nickname} cells={[]} />
+            ))}
+          </DriverList>
+        </section>
       )}
     </section>
   );
@@ -329,16 +319,16 @@ function EntrySection({
           </p>
         ))}
       {event.entries.length > 0 && (
-        <ul className="mt-6 divide-y divide-line-subtle border-y border-line-subtle">
+        <DriverList label="報名名單" columns={ENTRY_COLUMNS} ranked={false} className="mt-6">
           {event.entries.map((entry) => (
-            <li key={entry.nickname} className="flex justify-between gap-4 py-3">
-              <span>{entry.nickname}</span>
-              <span className="text-ink-secondary">
-                {entry.carName}・{entry.skinName}
-              </span>
-            </li>
+            <DriverRow
+              key={entry.nickname}
+              looks={entry}
+              name={entry.nickname}
+              cells={[{ column: ENTRY_COLUMNS[0], value: `${entry.carName}・${entry.skinName}` }]}
+            />
           ))}
-        </ul>
+        </DriverList>
       )}
     </section>
   );

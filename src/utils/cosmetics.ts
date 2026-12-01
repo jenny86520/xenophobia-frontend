@@ -31,7 +31,7 @@ export function choice<T extends string>(value: unknown, allowed: readonly T[], 
 /** Shop and collection wording per kind; the kind of a cup says it is used up on change. */
 export const COSMETIC_KIND_LABELS: Record<string, string> = {
   title: "稱號",
-  frame: "比賽室框",
+  frame: "玩家框",
   stamp: "集點卡外觀",
   helmet: "頭盔",
   cup: "冰炫風杯",

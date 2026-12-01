@@ -1,3 +1,5 @@
+import type { DriverLooks } from "./race-driver";
+
 /** The backend's racing championships (spec race-championships); standings come computed. */
 export interface RaceChampionshipSummary {
   id: string;
@@ -20,7 +22,8 @@ export interface RaceChampionshipRound {
   status: string;
 }
 
-export interface RaceChampionshipStanding {
+/** A standings line: a driver row (spec race-driver-display) with the driver's looks. */
+export interface RaceChampionshipStanding extends DriverLooks {
   place: number;
   nickname: string;
   total: number;

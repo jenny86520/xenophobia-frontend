@@ -32,6 +32,10 @@ const board: LapBoard = {
       lapAt: "2026-12-05T13:10:00.000Z",
       event: { id: "e1", code: "R12", title: "週五 GT3" },
       sessionType: "QUALIFY",
+      member: true,
+      memberTitle: { template: "title.basic", params: { text: "銀河車神", textColor: "#ffffff" }, imageUrl: null },
+      frame: { template: "frame.line", params: { mainColor: "#00e5ff", borderStyle: "solid" }, imageUrl: null },
+      helmet: { template: "helmet.pattern", params: { lineColor: "#f4f4f5", pattern: "checker" }, imageUrl: null },
     },
     {
       place: 2,
@@ -42,6 +46,10 @@ const board: LapBoard = {
       lapAt: null,
       event: null,
       sessionType: "RACE",
+      member: true,
+      memberTitle: null,
+      frame: null,
+      helmet: null,
     },
   ],
 };
@@ -71,12 +79,18 @@ describe("/games/assetto-corsa/tracks", () => {
 });
 
 describe("/games/assetto-corsa/tracks/[id]", () => {
-  it("shows the board in a scrollable region, each row's source, and car filter links", async () => {
+  it("shows the board as driver rows (no sideways scroll), each row's source, and car filter links", async () => {
     (fetchRaceTrack as jest.Mock).mockResolvedValue(board);
     render(await page());
-    const region = screen.getByRole("region", { name: "Spa計時排行" });
-    expect(region).toHaveClass("relative", "overflow-x-auto");
-    const rows = within(region).getAllByRole("row");
+    expect(screen.queryByRole("region", { name: "Spa計時排行" })).not.toBeInTheDocument();
+    const list = screen.getByRole("list", { name: "Spa計時排行" });
+    expect(list.tagName).toBe("OL");
+    // rows[0] stands for the header row of the old table, so the numbering below stays readable.
+    const rows = [null, ...within(list).getAllByRole("listitem")] as HTMLElement[];
+    expect(rows[1]).toHaveTextContent("名次 1小華稱號：銀河車神圈速 2:18.900");
+    expect(rows[1]).toHaveAttribute("data-frame", "frame.line");
+    expect(rows[1].querySelector("[data-driver-helmet] svg")).toHaveAttribute("data-helmet", "helmet.pattern");
+    expect(rows[2]).not.toHaveAttribute("data-frame");
     expect(rows[1]).toHaveTextContent("2:18.900");
     expect(within(rows[1]).getByRole("link", { name: "R12 週五 GT3" })).toHaveAttribute(
       "href",

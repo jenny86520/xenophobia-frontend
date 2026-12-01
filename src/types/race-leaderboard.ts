@@ -1,7 +1,9 @@
+import type { DriverLooks } from "./race-driver";
 import type { DownloadView } from "./race-event";
 
 /** The backend's lap leaderboards (spec race-leaderboards); places come computed, never SteamIDs. */
-export interface LapBoardEntry {
+/** A board line is a driver row (spec race-driver-display) with the driver's looks. */
+export interface LapBoardEntry extends DriverLooks {
   place: number;
   nickname: string;
   carFolder: string;

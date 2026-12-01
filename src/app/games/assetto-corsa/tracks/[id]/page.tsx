@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { Trophy } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
-import { MEDALS } from "@/components/legends/medals";
+import { DriverList, DriverRow, type DriverColumn } from "@/components/racing/driver-row";
 import { DownloadAction } from "@/components/racing/prepare-list";
 import { fetchRaceTrack } from "@/lib/public-content-client";
 import { cn } from "@/lib/utils";
@@ -15,6 +14,13 @@ import { lapBoardHref, queryValue } from "@/utils/lap-board";
 import { lapTime, SESSION_TEXT } from "@/utils/race-event";
 
 export const metadata: Metadata = { title: "Assetto Corsa 計時排行" };
+
+/** The board's driver-row columns (spec race-driver-display); narrow screens put them on a second line. */
+const BOARD_COLUMNS: DriverColumn[] = [
+  { key: "lap", label: "圈速", width: "6rem", numeric: true },
+  { key: "car", label: "車種", width: "minmax(0,1fr)" },
+  { key: "source", label: "來源", width: "minmax(0,1.4fr)" },
+];
 
 const filterLinkClasses = (active: boolean) =>
   cn(
@@ -102,69 +108,47 @@ export default async function LapBoardPage({
             )}
           </p>
         ) : (
-          <div
-            role="region"
-            aria-label={`${board.track.name}計時排行`}
-            tabIndex={0}
-            className="relative mt-8 overflow-x-auto focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            <table className="w-full min-w-max border-collapse text-left text-body">
-              <thead>
-                <tr className="border-b border-line text-caption text-ink-muted">
-                  <th scope="col" className="py-2 pr-4 font-normal">
-                    名次
-                  </th>
-                  <th scope="col" className="sticky left-0 z-10 bg-background py-2 pr-6 font-normal">
-                    車手
-                  </th>
-                  <th scope="col" className="py-2 pr-6 font-normal">
-                    圈速
-                  </th>
-                  <th scope="col" className="py-2 pr-6 font-normal">
-                    車種
-                  </th>
-                  <th scope="col" className="py-2 font-normal">
-                    來源
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {board.entries.map((entry) => (
-                  <tr key={`${entry.place}`} className="border-b border-line-subtle">
-                    <td className="py-3 pr-4">
-                      <span className="inline-flex items-center gap-2 font-mono">
-                        {MEDALS[entry.place] && (
-                          <Trophy aria-hidden="true" className={cn("size-4 shrink-0", MEDALS[entry.place].text)} />
+          <DriverList label={`${board.track.name}計時排行`} columns={BOARD_COLUMNS} ranked className="mt-8">
+            {board.entries.map((entry) => (
+              <DriverRow
+                key={`${entry.place}`}
+                ranked
+                place={entry.place}
+                looks={entry}
+                name={
+                  <Link
+                    href={lapBoardHref(board.track.id, { car, driver: entry.nickname })}
+                    className="underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    {entry.nickname}
+                  </Link>
+                }
+                cells={[
+                  {
+                    column: BOARD_COLUMNS[0],
+                    value: <span className="font-mono font-semibold">{lapTime(entry.lapMs)}</span>,
+                  },
+                  { column: BOARD_COLUMNS[1], value: entry.carName },
+                  {
+                    column: BOARD_COLUMNS[2],
+                    value: (
+                      <span className="text-caption text-ink-secondary">
+                        {entry.event ? (
+                          <TextLink href={`/games/assetto-corsa/events/${entry.event.id}`}>
+                            {entry.event.code} {entry.event.title}
+                          </TextLink>
+                        ) : (
+                          "已刪除的賽事"
                         )}
-                        {entry.place}
+                        ・{SESSION_TEXT[entry.sessionType] ?? entry.sessionType}
+                        {entry.lapAt ? `・${formatTaipeiDateTime(entry.lapAt)}` : ""}
                       </span>
-                    </td>
-                    <th scope="row" className="sticky left-0 z-10 bg-background py-3 pr-6 text-left font-normal">
-                      <Link
-                        href={lapBoardHref(board.track.id, { car, driver: entry.nickname })}
-                        className="underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                      >
-                        {entry.nickname}
-                      </Link>
-                    </th>
-                    <td className="py-3 pr-6 font-mono font-semibold tabular-nums">{lapTime(entry.lapMs)}</td>
-                    <td className="py-3 pr-6">{entry.carName}</td>
-                    <td className="py-3 text-caption text-ink-secondary">
-                      {entry.event ? (
-                        <TextLink href={`/games/assetto-corsa/events/${entry.event.id}`}>
-                          {entry.event.code} {entry.event.title}
-                        </TextLink>
-                      ) : (
-                        "已刪除的賽事"
-                      )}
-                      ・{SESSION_TEXT[entry.sessionType] ?? entry.sessionType}
-                      {entry.lapAt ? `・${formatTaipeiDateTime(entry.lapAt)}` : ""}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    ),
+                  },
+                ]}
+              />
+            ))}
+          </DriverList>
         )}
       </Section>
     </main>

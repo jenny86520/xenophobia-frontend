@@ -6,7 +6,7 @@ const level = (key: string, name: string, action: string) => ({
   id: `product-${key}`,
   name,
   price: "10 點",
-  terms: ["比賽室框・永久"],
+  terms: ["玩家框・永久"],
   action: <span>{action}</span>,
 });
 

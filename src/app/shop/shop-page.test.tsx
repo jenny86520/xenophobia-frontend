@@ -399,7 +399,7 @@ describe("/shop", () => {
           within(screen.getByRole("navigation", { name: "外觀分類" }))
             .getAllByRole("link")
             .map((link) => link.textContent),
-        ).toEqual(["全部 2", "聖誕系列 2", "比賽室框 1", "冰炫風杯 1"]);
+        ).toEqual(["全部 2", "聖誕系列 2", "玩家框 1", "冰炫風杯 1"]);
       });
     });
 
@@ -437,7 +437,7 @@ describe("/shop", () => {
 
       it("tabs the zones, then the kinds, and sections 全部 by kind with each item once", async () => {
         await renderPage(shop({ cosmetics: sorted, cosmeticCategories }), true);
-        expect(tabs()).toEqual(["全部 5", "限定 2", "聯名 1", "稱號 2", "比賽室框 1", "冰炫風杯 2"]);
+        expect(tabs()).toEqual(["全部 5", "限定 2", "聯名 1", "稱號 2", "玩家框 1", "冰炫風杯 2"]);
         expect(screen.getByRole("link", { name: "全部 5" })).toHaveAttribute("aria-current", "page");
         expect(screen.getByRole("link", { name: "限定 2" })).toHaveAttribute(
           "href",
@@ -445,11 +445,11 @@ describe("/shop", () => {
         );
         expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
           "稱號",
-          "比賽室框",
+          "玩家框",
           "冰炫風杯",
         ]);
         expect(ids(shelf("稱號"))).toEqual(["product-cosmetic-title-t1", "product-cosmetic-title-t9"]);
-        expect(ids(shelf("比賽室框"))).toEqual(["product-cosmetic-frame-f1"]);
+        expect(ids(shelf("玩家框"))).toEqual(["product-cosmetic-frame-f1"]);
         expect(ids(shelf("冰炫風杯"))).toEqual(["product-cosmetic-cup-c1", "product-cosmetic-cup-c9"]);
         expect(cosmeticCards()).toHaveLength(5);
       });
@@ -522,7 +522,7 @@ describe("/shop", () => {
 
       it("has only 全部 and the kinds without zones, and no 其他", async () => {
         await renderPage(shop({ cosmetics }), false);
-        expect(tabs()).toEqual(["全部 3", "稱號 1", "比賽室框 1", "冰炫風杯 1"]);
+        expect(tabs()).toEqual(["全部 3", "稱號 1", "玩家框 1", "冰炫風杯 1"]);
         expect(cosmeticCards()).toHaveLength(3);
       });
 
@@ -563,7 +563,7 @@ describe("/shop", () => {
       it("gives visitors no hide link and ignores owned=hide", async () => {
         await renderPage(shop({ cosmetics: sorted, cosmeticCategories }), false, { owned: "hide" });
         expect(screen.queryByRole("link", { name: /已擁有/ })).not.toBeInTheDocument();
-        expect(tabs()).toEqual(["全部 5", "限定 2", "聯名 1", "稱號 2", "比賽室框 1", "冰炫風杯 2"]);
+        expect(tabs()).toEqual(["全部 5", "限定 2", "聯名 1", "稱號 2", "玩家框 1", "冰炫風杯 2"]);
         expect(cosmeticCards()).toHaveLength(5);
       });
     });
@@ -681,7 +681,7 @@ describe("/shop", () => {
 
       it("shows a chain as one card, counted once, opening on the level to buy", async () => {
         await renderPage(shop({ cosmetics: chain(true, false), cosmeticCategories: zones }), true);
-        expect(tabNames()).toEqual(expect.arrayContaining(["全部 1", "聯名 1", "比賽室框 1"]));
+        expect(tabNames()).toEqual(expect.arrayContaining(["全部 1", "聯名 1", "玩家框 1"]));
         const [card] = cosmeticCards();
         expect(cosmeticCards()).toHaveLength(1);
         expect(card).toHaveAccessibleName("火焰框");

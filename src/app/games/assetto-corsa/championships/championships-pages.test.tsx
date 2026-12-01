@@ -43,7 +43,16 @@ const detail: RaceChampionshipDetail = {
     },
   ],
   standings: [
-    { place: 1, nickname: "阿明", total: 28.5, perRound: [28.5, null] },
+    {
+      place: 1,
+      nickname: "阿明",
+      total: 28.5,
+      perRound: [28.5, null],
+      member: true,
+      memberTitle: null,
+      frame: { template: "frame.line", params: { mainColor: "#00e5ff", borderStyle: "solid" }, imageUrl: null },
+      helmet: { template: "helmet.pattern", params: { lineColor: "#f4f4f5", pattern: "checker" }, imageUrl: null },
+    },
     { place: 2, nickname: "小華", total: 12, perRound: [12, null] },
   ],
 };
@@ -82,16 +91,23 @@ describe("/games/assetto-corsa/championships", () => {
 describe("/games/assetto-corsa/championships/[id]", () => {
   const page = () => RaceChampionshipPage({ params: Promise.resolve({ id: "c1" }) });
 
-  it("shows the rounds and a scrollable standings table with a dash for rounds without points", async () => {
+  it("shows the standings as driver rows with looks, then the round points as a scrollable table without them", async () => {
     (fetchRaceChampionship as jest.Mock).mockResolvedValue(detail);
     render(await page());
     expect(screen.getByRole("link", { name: "R15 開幕戰" })).toHaveAttribute("href", "/games/assetto-corsa/events/e15");
     expect(screen.getByText("每週五晚上。")).toBeInTheDocument();
-    const region = screen.getByRole("region", { name: "車手排名表" });
+    const standings = within(screen.getByRole("list", { name: "車手排名" })).getAllByRole("listitem");
+    expect(standings[0]).toHaveTextContent("名次 1阿明總積分 28.5");
+    expect(standings[0]).toHaveAttribute("data-frame", "frame.line");
+    expect(standings[0].querySelector("[data-driver-helmet] svg")).toHaveAttribute("data-helmet", "helmet.pattern");
+    expect(standings[0].querySelector("[data-driver-place] svg")).not.toBeNull();
+    const region = screen.getByRole("region", { name: "各站積分表" });
+    expect(region.querySelector("[data-helmet], [data-frame]")).toBeNull();
     expect(region).toHaveClass("relative", "overflow-x-auto");
     const rows = within(region).getAllByRole("row");
     expect(within(rows[1]).getByRole("rowheader")).toHaveTextContent("阿明");
     expect(rows[1]).toHaveTextContent("28.5");
+    expect(within(rows[1]).getByRole("rowheader")).toHaveClass("sticky");
     expect(within(rows[1]).getAllByText("沒有積分")).toHaveLength(1);
     expect(within(rows[0]).getByText("（R16）")).toHaveClass("sr-only");
   });
