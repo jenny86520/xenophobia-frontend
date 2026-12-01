@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CoverBackdrop } from "@/components/brand/cover-backdrop";
 import { CtaLink } from "@/components/brand/cta-link";
 import { Heading } from "@/components/brand/typography";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { GameTabs } from "@/components/games/game-tabs";
 import { fetchMemberProfile, fetchRaceEvents } from "@/lib/member-session";
+import { cn } from "@/lib/utils";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 import { GAME_PAGES } from "@/utils/game-pages";
 import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
@@ -44,8 +46,12 @@ export default async function AssettoCorsaPage() {
                 {items.map((event) => (
                   <li
                     key={event.id}
-                    className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between"
+                    className={cn(
+                      "relative isolate flex flex-col gap-1 overflow-hidden py-4 sm:flex-row sm:items-baseline sm:justify-between",
+                      event.trackImageUrl && "px-3",
+                    )}
                   >
+                    <CoverBackdrop src={event.trackImageUrl} />
                     <div className="flex flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <RaceEventStatusBadge status={event.status} />

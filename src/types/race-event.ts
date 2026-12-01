@@ -24,6 +24,8 @@ export interface RaceEventSummary {
   party: { id: string; title: string } | null;
   /** The championship this event is a round of. */
   championship: { id: string; title: string; round: number } | null;
+  /** The track's photo as listed now (spec race-events 賽事的賽道照片); null or missing (older backends) = none. */
+  trackImageUrl?: string | null;
 }
 
 /** A car of an event's rules (or of a profile's preview). */

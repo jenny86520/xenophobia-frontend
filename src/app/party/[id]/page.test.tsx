@@ -649,7 +649,10 @@ describe("party race events block", () => {
       pageSize: 50,
     });
     (fetchRaceEvents as jest.Mock).mockResolvedValueOnce([
-      raceEvent("e12", "R12", "週五 GT3", { championship: { id: "winter", title: "冬季盃", round: 1 } }),
+      raceEvent("e12", "R12", "週五 GT3", {
+        championship: { id: "winter", title: "冬季盃", round: 1 },
+        trackImageUrl: "/media/images/spa.jpg",
+      }),
       raceEvent("e13", "R13", "夜衝", { status: "finished" }),
     ]);
     await renderPage();
@@ -667,5 +670,14 @@ describe("party race events block", () => {
     const races = within(screen.getByRole("region", { name: "賽車賽事" }));
     expect(races.getByText("報名中")).toBeInTheDocument();
     expect(races.getByText("已完賽")).toBeInTheDocument();
+    // The track's photo sits behind R12's row as decoration; R13's track has none.
+    const backdrop = (name: string) =>
+      screen.getByRole("link", { name }).closest("li")!.querySelector("[data-cover-backdrop]");
+    expect(backdrop("R12 週五 GT3")).toHaveAttribute("aria-hidden", "true");
+    expect(backdrop("R12 週五 GT3")!.querySelector("img")).toHaveAttribute(
+      "src",
+      expect.stringContaining("/media/images/spa.jpg"),
+    );
+    expect(backdrop("R13 夜衝")).toBeNull();
   });
 });

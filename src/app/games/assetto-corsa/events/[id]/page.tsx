@@ -19,6 +19,7 @@ import {
   ReapplyProfileForm,
 } from "@/components/racing/event-forms";
 import { fetchMemberProfile, fetchRaceEvent, fetchRaceEventOptions } from "@/lib/member-session";
+import { cn } from "@/lib/utils";
 import type { RaceEventDetail, RaceEventOptions } from "@/types/race-event";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 import { lapBoardHref } from "@/utils/lap-board";
@@ -164,6 +165,11 @@ function TimedStandingsSection({ lines }: { lines: NonNullable<RaceEventDetail["
       <p className="mt-3 text-caption text-ink-muted">最快圈不算切彎的圈；圈數包含切彎的圈。</p>
     </section>
   );
+}
+
+/** 「正賽・Spa・AC #1・開場者 阿明」 under the title. */
+function eventDescription(event: RaceEventDetail): string {
+  return `${event.kind === "timed" ? "計時賽" : "正賽"}・${event.rules.track.name}・${event.serverName}・開場者 ${event.hostName}`;
 }
 
 /** Driver-row columns (spec race-driver-display): a session's results and the sign-ups. */
@@ -445,31 +451,52 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
         <TextLink href="/games/assetto-corsa" className="text-body text-ink-secondary hover:text-ink">
           <span aria-hidden="true">←</span> Assetto Corsa 賽事
         </TextLink>
-        <div className="mt-10">
-          <PageHeader
-            eyebrow={`ASSETTO CORSA / ${event.code}`}
-            title={event.title}
-            description={`${event.kind === "timed" ? "計時賽" : "正賽"}・${event.rules.track.name}・${
-              event.serverName
-            }・開場者 ${event.hostName}`}
-          />
+        {/* The header, with the track's photo (spec race-events 賽事的賽道照片) to its right from lg; narrower, under it. */}
+        <div
+          className={cn(
+            "mt-10",
+            event.trackImageUrl &&
+              "grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-center xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]",
+          )}
+        >
+          <div>
+            {/* Beside the photo the column is narrow: the description goes under the title, not indented. */}
+            <PageHeader
+              eyebrow={`ASSETTO CORSA / ${event.code}`}
+              title={event.title}
+              description={event.trackImageUrl ? undefined : eventDescription(event)}
+            />
+            {event.trackImageUrl && <p className="mt-6 text-lead text-ink-secondary">{eventDescription(event)}</p>}
+            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2" data-event-status>
+              <RaceEventStatusBadge status={event.status} className="text-body" />
+              {nextStep && <p className="text-body text-ink-secondary">{nextStep}</p>}
+            </div>
+            {event.party && (
+              <p className="mt-4 text-body">
+                所屬派對：<TextLink href={`/party/${event.party.id}`}>{event.party.title}</TextLink>
+              </p>
+            )}
+            {event.championship && (
+              <p className="mt-4 text-body">
+                <TextLink href={`/games/assetto-corsa/championships/${event.championship.id}`}>
+                  {event.championship.title}・第 {event.championship.round} 站
+                </TextLink>
+              </p>
+            )}
+          </div>
+          {event.trackImageUrl && (
+            // Like a party's cover, the frame clips the photo while it unveils (.media-reveal).
+            <div className="overflow-clip rounded-sm border border-line" data-track-photo>
+              {/* eslint-disable-next-line @next/next/no-img-element -- original upload on the backend origin */}
+              <img
+                src={mediaUrl(event.trackImageUrl)}
+                alt={`${event.rules.track.name} 賽道`}
+                fetchPriority="high"
+                className="media-reveal aspect-video w-full object-cover"
+              />
+            </div>
+          )}
         </div>
-        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2" data-event-status>
-          <RaceEventStatusBadge status={event.status} className="text-body" />
-          {nextStep && <p className="text-body text-ink-secondary">{nextStep}</p>}
-        </div>
-        {event.party && (
-          <p className="mt-4 text-body">
-            所屬派對：<TextLink href={`/party/${event.party.id}`}>{event.party.title}</TextLink>
-          </p>
-        )}
-        {event.championship && (
-          <p className="mt-4 text-body">
-            <TextLink href={`/games/assetto-corsa/championships/${event.championship.id}`}>
-              {event.championship.title}・第 {event.championship.round} 站
-            </TextLink>
-          </p>
-        )}
 
         {phase === "prepare" && (
           <>

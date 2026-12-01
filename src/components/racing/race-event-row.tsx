@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Users } from "lucide-react";
+import { CoverBackdrop } from "@/components/brand/cover-backdrop";
 import { MetaLabel } from "@/components/brand/meta-label";
 import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
 import type { RaceEventSummary } from "@/types/race-event";
@@ -8,7 +9,8 @@ import { formatTaipeiDateTime } from "@/utils/datetime";
 /**
  * One race event on its party's page (spec party-catalog「派對詳情頁」): status, code and title linking to the
  * event, its start, the race's head count and its championship round linking to the season. Two links, so the
- * row is not one stretched link like a match row.
+ * row is not one stretched link like a match row. The track's photo, when it has one, sits behind the row
+ * (spec race-events 賽事的賽道照片).
  */
 export function RaceEventRow({ event }: { event: RaceEventSummary }) {
   const time =
@@ -18,7 +20,8 @@ export function RaceEventRow({ event }: { event: RaceEventSummary }) {
         ? formatTaipeiDateTime(event.startsAt)
         : null;
   return (
-    <li className="list-row grid grid-cols-4 gap-x-4 gap-y-3 border-t border-line px-2 py-6 md:grid-cols-8 md:gap-x-6 lg:grid-cols-12">
+    <li className="list-row relative isolate grid grid-cols-4 overflow-hidden gap-x-4 gap-y-3 border-t border-line px-2 py-6 md:grid-cols-8 md:gap-x-6 lg:grid-cols-12">
+      <CoverBackdrop src={event.trackImageUrl} />
       <div className="col-span-4 flex flex-col gap-1 md:col-span-5 lg:col-span-7">
         <h3 className="font-heading text-h3 text-ink">
           <Link

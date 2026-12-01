@@ -165,6 +165,25 @@ describe("/games/assetto-corsa", () => {
     expect(screen.getByRole("link", { name: "設定檔" })).toBeInTheDocument();
   });
 
+  it("puts the track's photo behind a row that has one, as decoration (spec race-events 賽事的賽道照片)", async () => {
+    (fetchRaceEvents as jest.Mock).mockResolvedValue([
+      { ...summary, trackImageUrl: "/media/images/vallelunga.jpg" },
+      { ...summary, id: "e2", code: "R11", title: "上週", status: "finished", trackImageUrl: null },
+    ]);
+    render(await AssettoCorsaPage());
+    const row = (name: RegExp) => screen.getByRole("link", { name }).closest("li")!;
+    const backdrop = row(/R12 週五 GT3/).querySelector("[data-cover-backdrop]");
+    expect(backdrop).toHaveAttribute("aria-hidden", "true");
+    expect(backdrop!.querySelector("img")).toHaveAttribute("alt", "");
+    expect(backdrop!.querySelector("img")).toHaveAttribute(
+      "src",
+      expect.stringContaining("/media/images/vallelunga.jpg"),
+    );
+    expect(row(/R12 週五 GT3/)).toHaveClass("relative", "isolate", "overflow-hidden", "px-3");
+    expect(row(/R11 上週/).querySelector("[data-cover-backdrop]")).toBeNull();
+    expect(row(/R11 上週/)).not.toHaveClass("px-3");
+  });
+
   it("links each event's party", async () => {
     (fetchRaceEvents as jest.Mock).mockResolvedValue([{ ...summary, party: { id: "night", title: "11/8 賽車夜" } }]);
     render(await AssettoCorsaPage());
@@ -199,6 +218,16 @@ describe("/games/assetto-corsa/new", () => {
 });
 
 describe("/games/assetto-corsa/events/[id]", () => {
+  it("shows the track's photo above the title when the track has one", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ trackImageUrl: "/media/images/vallelunga.jpg" }));
+    const { unmount } = render(await page());
+    expect(screen.getByRole("img", { name: "Vallelunga Club 賽道" })).toHaveClass("media-reveal");
+    unmount();
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ trackImageUrl: null }));
+    const { container } = render(await page());
+    expect(container.querySelector("[data-track-photo]")).toBeNull();
+  });
+
   const page = () => RaceEventPage({ params: Promise.resolve({ id: "e1" }) });
 
   it("shows the rules and entries, and the sign-up form to members while registering", async () => {
