@@ -120,6 +120,7 @@ const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
     { nickname: "小華", carId: "mx5", carName: "Mazda MX-5 Cup", skin: "xpa_black", skinName: "XPA 黑" },
   ],
   results: [],
+  timedStandings: null,
   didNotStart: [],
   championship: null,
   trackId: null,
@@ -340,6 +341,30 @@ describe("/games/assetto-corsa/events/[id]", () => {
     expect(within(table).getByText("16:05.432")).toBeInTheDocument();
     expect(within(table).getByText("非會員車手")).toBeInTheDocument();
     expect(screen.getByText("未出賽：阿明")).toBeInTheDocument();
+  });
+
+  it("gives a timed event one table: best clean lap, every lap, a dash for only cut laps (spec 計時成績表)", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({
+        kind: "timed",
+        status: "running",
+        timedStandings: [
+          { position: 1, name: "小華", carName: "URD Bayro GT3", bestLapMs: 139000, laps: 3 },
+          { position: 2, name: "阿明", carName: "URD Bayro GT3", bestLapMs: 139400, laps: 12 },
+          { position: null, name: "非會員車手", carName: "URD Bayro GT3", bestLapMs: null, laps: 2 },
+        ],
+      }),
+    );
+    render(await page());
+    const region = screen.getByRole("region", { name: "計時成績表" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    const rows = within(region).getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "1小華URD Bayro GT32:19.0003",
+      "2阿明URD Bayro GT32:19.40012",
+      "—非會員車手URD Bayro GT3—沒有不切彎的圈2",
+    ]);
+    expect(screen.queryByRole("table", { name: "練習" })).not.toBeInTheDocument();
   });
 
   it("shows each penalty with its reason, and DSQ in place of the position", async () => {

@@ -79,6 +79,12 @@ export interface RaceEventDetail extends RaceEventSummary {
       }[];
     }[];
   }[];
+  /**
+   * A timed event's one table, every lap live or from a file (spec race-events 成績頁); null for race events,
+   * whose `results` are per session. `position` and `bestLapMs` are null for a line with only cut laps.
+   */
+  timedStandings:
+    { position: number | null; name: string; carName: string; bestLapMs: number | null; laps: number }[] | null;
   didNotStart: string[];
   /** The track in the content list, for 「本賽道計時排行」; null when it left the list. */
   trackId: string | null;

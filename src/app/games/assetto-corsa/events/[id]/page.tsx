@@ -115,7 +115,72 @@ function Join({ join, kind }: { join: NonNullable<RaceEventDetail["viewer"]["joi
   );
 }
 
+/**
+ * A timed event's one table (spec race-events 成績頁): a line per driver and car, the best lap without a cut and
+ * every lap run, the same while running and once over. Ordered by the backend.
+ */
+function TimedStandingsSection({ lines }: { lines: NonNullable<RaceEventDetail["timedStandings"]> }) {
+  if (lines.length === 0) return null;
+  return (
+    <section aria-labelledby="event-results" className="mt-section-tight">
+      <Heading level={2} id="event-results">
+        計時成績
+      </Heading>
+      <div
+        role="region"
+        aria-label="計時成績表"
+        tabIndex={0}
+        className="relative mt-6 overflow-x-auto focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      >
+        <table className="w-full min-w-[28rem] border-collapse text-left text-body">
+          <thead>
+            <tr className="border-b border-line text-caption text-ink-muted">
+              <th scope="col" className="py-2 pr-4 font-normal">
+                名次
+              </th>
+              <th scope="col" className="py-2 pr-4 font-normal">
+                車手
+              </th>
+              <th scope="col" className="py-2 pr-4 font-normal">
+                車種
+              </th>
+              <th scope="col" className="py-2 pr-4 font-normal">
+                最快圈
+              </th>
+              <th scope="col" className="py-2 font-normal">
+                圈數
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((line, index) => (
+              <tr key={`${line.name}-${line.carName}-${index}`} className="border-b border-line-subtle">
+                <td className="py-2 pr-4 font-mono">{line.position ?? "—"}</td>
+                <td className="py-2 pr-4">{line.name}</td>
+                <td className="py-2 pr-4">{line.carName}</td>
+                <td className="py-2 pr-4 font-mono">
+                  {line.bestLapMs === null ? (
+                    <>
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">沒有不切彎的圈</span>
+                    </>
+                  ) : (
+                    lapTime(line.bestLapMs)
+                  )}
+                </td>
+                <td className="py-2 font-mono">{line.laps}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-caption text-ink-muted">最快圈不算切彎的圈；圈數包含切彎的圈。</p>
+    </section>
+  );
+}
+
 function ResultsSection({ event }: { event: RaceEventDetail }) {
+  if (event.timedStandings) return <TimedStandingsSection lines={event.timedStandings} />;
   if (event.results.length === 0 && event.didNotStart.length === 0) return null;
   const racesOf = event.results.filter((session) => session.sessionType === "RACE").length;
   return (
