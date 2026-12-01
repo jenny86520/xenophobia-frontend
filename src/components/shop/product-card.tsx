@@ -57,11 +57,11 @@ function StockMeter({ remaining, limit }: { remaining: number; limit: number }) 
 }
 
 /**
- * One product on the shop shelf: a square card with the product picture (and an optional coloured
- * tag such as 期間限定 or 限量, and for limited items a stock meter along its bottom edge) on top, then
- * name, price, terms and the action. A sold-out item keeps its place with a dimmed picture and 已售完 in place of its action.
- * The square is a preferred size: when a narrow card cannot fit its text it grows taller instead of
- * cutting anything off.
+ * One product on the shop shelf: the product picture (and an optional coloured tag such as 期間限定
+ * or 限量, and for limited items a stock meter along its bottom edge) on top, then name, price, terms
+ * and the action. A sold-out item keeps its place with a dimmed picture and 已售完 in place of its
+ * action. Cards sit on the grid's rows through subgrid (see ProductGrid), so the line under the
+ * picture and the line above the action are at the same height on every card of a row.
  */
 export function ProductCard(props: ProductCardProps) {
   return (
@@ -71,11 +71,18 @@ export function ProductCard(props: ProductCardProps) {
   );
 }
 
-/** The card frame, shared by ProductCard and the upgrade card. */
+/**
+ * The card frame, shared by ProductCard and the upgrade card: four rows of ProductGrid's subgrid
+ * (upgrade tabs, picture, text, action; a plain card's picture takes the first two).
+ */
 export const PRODUCT_CARD_CLASSES =
-  "flex aspect-square flex-col overflow-hidden rounded-sm border border-line bg-surface transition-colors hover:border-line-strong";
+  "row-span-4 mb-4 grid grid-rows-subgrid gap-0 overflow-hidden rounded-sm border border-line bg-surface transition-colors hover:border-line-strong";
 
-/** A card's picture, name, price, terms and action (one level of an upgrade card, or a whole card). */
+/**
+ * A card's picture, name, price, terms and action (one level of an upgrade card, or a whole card),
+ * as three rows of the card's subgrid. `underTabs` (an upgrade card's level) leaves the first row to
+ * the level tabs; otherwise the picture takes it too.
+ */
 export function ProductCardBody({
   id,
   name,
@@ -88,12 +95,14 @@ export function ProductCardBody({
   soldOut = false,
   extra,
   pictureOverlay,
-}: ProductCardProps) {
+  underTabs = false,
+}: ProductCardProps & { underTabs?: boolean }) {
   return (
     <>
       <div
         className={cn(
-          "relative flex min-h-32 flex-1 items-center justify-center border-b border-line-subtle bg-surface-elevated px-4 py-8 text-ink-secondary",
+          "relative flex min-h-44 items-center justify-center border-b border-line-subtle bg-surface-elevated px-4 py-8 text-ink-secondary",
+          !underTabs && "row-span-2",
           stock && "pb-16",
           pictureOverlay !== undefined && "pick-scope px-14",
         )}
@@ -118,23 +127,19 @@ export function ProductCardBody({
           </div>
         )}
       </div>
-      <div className="flex flex-col gap-3 p-4">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-baseline justify-between gap-3">
-            <span id={id} className="text-lead text-ink">
-              {name}
-            </span>
-            <span
-              className={cn("shrink-0 font-mono text-lead tabular-nums", soldOut ? "text-ink-muted" : "text-signal")}
-            >
-              {price}
-            </span>
-          </div>
-          <MetaLabel>{terms.join("・")}</MetaLabel>
-          {extra}
+      <div className="flex flex-col gap-1 p-4 pb-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <span id={id} className="text-lead text-ink">
+            {name}
+          </span>
+          <span className={cn("shrink-0 font-mono text-lead tabular-nums", soldOut ? "text-ink-muted" : "text-signal")}>
+            {price}
+          </span>
         </div>
-        <div className="border-t border-line-subtle pt-3">{action}</div>
+        <MetaLabel>{terms.join("・")}</MetaLabel>
+        {extra}
       </div>
+      <div className="mx-4 mb-4 border-t border-line-subtle pt-3">{action}</div>
     </>
   );
 }
@@ -155,13 +160,15 @@ export function ShelfStatus({ kind, children }: { kind: "done" | "soldOut" | "up
 
 /**
  * A grid of product cards named by a heading: one card per row on phones, up to four side by side
- * on wide screens.
+ * on wide screens. Each card spans four rows and lays its parts on them with subgrid, so cards in a
+ * row share the rows' heights; the space between card rows is the cards' bottom margin, since a
+ * row gap would also open inside every card.
  */
 export function ProductGrid({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
   return (
     <ul
       aria-labelledby={labelledBy}
-      className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      className="mt-6 grid grid-cols-1 gap-x-4 gap-y-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
     >
       {children}
     </ul>

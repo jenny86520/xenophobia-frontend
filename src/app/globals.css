@@ -2197,7 +2197,8 @@
   .upgrade-card:has(input[data-level-input="0"]:checked) [data-level-panel="0"],
   .upgrade-card:has(input[data-level-input="1"]:checked) [data-level-panel="1"],
   .upgrade-card:has(input[data-level-input="2"]:checked) [data-level-panel="2"] {
-    display: flex;
+    /* The level's picture, text and action sit straight on the card's subgrid rows. */
+    display: contents;
   }
 }
 

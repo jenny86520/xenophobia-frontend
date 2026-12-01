@@ -111,7 +111,7 @@ describe("/shop", () => {
       "product-quest-friend",
       "product-quest-checkin",
     ]);
-    [...iceCreams, ...tasks].forEach((card) => expect(card).toHaveClass("aspect-square"));
+    [...iceCreams, ...tasks].forEach((card) => expect(card).toHaveClass("grid-rows-subgrid", "row-span-4"));
 
     const [christmas, anniversary, create] = iceCreams;
     const [checkin, streak, steam, friend, firstCheckin] = tasks;

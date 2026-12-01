@@ -48,8 +48,8 @@ export function UpgradeProductCard({
         ))}
       </fieldset>
       {levels.map(({ key, ...level }, index) => (
-        <div key={key} data-level-panel={index} data-sold-out={level.soldOut || undefined} className="flex-1 flex-col">
-          <ProductCardBody {...level} />
+        <div key={key} data-level-panel={index} data-sold-out={level.soldOut || undefined}>
+          <ProductCardBody {...level} underTabs />
         </div>
       ))}
     </li>
