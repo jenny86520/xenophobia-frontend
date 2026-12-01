@@ -55,6 +55,32 @@ describe("cosmeticTabs", () => {
   });
 });
 
+describe("helmet tabs", () => {
+  // Spec point-shop 外觀貨架的分類分頁 頭盔分頁: helmets sit between stamp looks and cups.
+  const shelf = [
+    item("s1", "stamp", []),
+    item("h1", "helmet", []),
+    item("h2", "helmet", []),
+    item("c1", "cup", [], null),
+  ];
+
+  it("lists 頭盔 after 集點卡外觀 and before 冰炫風杯, as a tab and as a 全部 section", () => {
+    expect(cosmeticTabs([], shelf).map((g) => [g.key, g.label, g.items.length])).toEqual([
+      ["stamp", "集點卡外觀", 1],
+      ["helmet", "頭盔", 2],
+      ["cup", "冰炫風杯", 1],
+    ]);
+    expect(kindSections(shelf).map((g) => g.key)).toEqual(["stamp", "helmet", "cup"]);
+  });
+
+  it("opens ?category=helmet as one section of both helmets", () => {
+    const tabs = cosmeticTabs([], shelf);
+    expect(parseShopCategory("helmet", tabs)).toBe("helmet");
+    expect(sectionsFor("helmet", [], shelf, tabs).map((g) => g.items.map((i) => i.id))).toEqual([["h1", "h2"]]);
+    expect(shopCosmeticsHref("helmet", false)).toBe("/shop?category=helmet#shelf-cosmetics");
+  });
+});
+
 describe("kindSections", () => {
   it("puts each item once, under its kind, in shelf order", () => {
     const sections = kindSections(items);

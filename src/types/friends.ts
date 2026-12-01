@@ -23,6 +23,8 @@ export type FriendProfile = {
   memberCode: string | null;
   /** The equipped title (spec member-cosmetics); null or missing when none. */
   memberTitle?: CosmeticLook | null;
+  /** The equipped helmet for the page's avatar (spec member-friends 好友的頭盔); null or missing when none. */
+  helmet?: CosmeticLook | null;
   discordId: string;
   /** The linked Steam account; null when not linked. */
   steam: { steamName: string | null; profileUrl: string } | null;

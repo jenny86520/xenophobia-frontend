@@ -11,7 +11,7 @@ import { COSMETIC_KIND_LABELS } from "@/utils/cosmetics";
 export const COSMETICS_SHELF_ID = "shelf-cosmetics";
 
 /** The kinds in shelf order; their tab values are the kind codes (zone ids are uuids, never these). */
-export const KIND_TABS = ["title", "frame", "stamp", "cup"] as const;
+export const KIND_TABS = ["title", "frame", "stamp", "helmet", "cup"] as const;
 
 export type ShopCategoryTab = "all" | string;
 

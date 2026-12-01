@@ -33,6 +33,7 @@ export const COSMETIC_KIND_LABELS: Record<string, string> = {
   title: "稱號",
   frame: "比賽室框",
   stamp: "集點卡外觀",
+  helmet: "頭盔",
   cup: "冰炫風杯",
 };
 

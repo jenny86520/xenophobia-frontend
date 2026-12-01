@@ -7,7 +7,7 @@ export type CosmeticLook = { template: string; params: CosmeticParams; imageUrl:
 /** The cup on an ice cream token. */
 export type CupView = { name: string; template: string; params: CosmeticParams };
 
-export type CosmeticKind = "title" | "frame" | "stamp" | "cup";
+export type CosmeticKind = "title" | "frame" | "stamp" | "helmet" | "cup";
 
 /** A shop card: `owned` for collectibles and `stock` for cups, null for visitors. */
 export type ShopCosmetic = {

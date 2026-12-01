@@ -265,6 +265,37 @@ describe("/member", () => {
     expect(fetchMemberVideoSubmissions).not.toHaveBeenCalled();
   });
 
+  it("shows the equipped helmet as an avatar hidden from assistive tech, or the grey default helmet", async () => {
+    (fetchMemberProfile as jest.Mock).mockResolvedValue({
+      ...profile,
+      helmet: {
+        template: "helmet.pattern",
+        params: {
+          lineColor: "#f4f4f5",
+          shellColor: "#1f1f23",
+          patternColor: "#f4f4f5",
+          visorColor: "#3b82f6",
+          pattern: "checker",
+        },
+        imageUrl: null,
+      },
+    });
+    const { container, unmount } = render(await MemberPage(memberProps()));
+    const avatar = container.querySelector("[data-helmet-avatar]") as HTMLElement;
+    expect(avatar).toHaveAttribute("aria-hidden", "true");
+    expect(avatar.querySelector("svg")).toHaveAttribute("data-helmet", "helmet.pattern");
+    expect(avatar.querySelector('[data-helmet-layer="pattern"]')).toHaveAttribute("data-pattern", "checker");
+    // The page title still names the member; the avatar adds nothing to it.
+    expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName(profile.nickname);
+    unmount();
+
+    (fetchMemberProfile as jest.Mock).mockResolvedValue({ ...profile, helmet: null });
+    const plain = render(await MemberPage(memberProps()));
+    const none = plain.container.querySelector("[data-helmet-avatar]") as HTMLElement;
+    expect(none).toHaveClass("text-ink-muted");
+    expect(none.querySelector("svg")).not.toHaveAttribute("data-helmet");
+  });
+
   it("shows the equipped title among the details, or where to equip one", async () => {
     (fetchMemberProfile as jest.Mock).mockResolvedValue({
       ...profile,
@@ -1207,8 +1238,53 @@ describe("/member 收藏 tab", () => {
     const frames = screen.getByRole("list", { name: "比賽室框" });
     expect(within(frames).getByRole("button", { name: "裝備" })).toBeInTheDocument();
     expect(frames.querySelector("[data-preview-name]")).toHaveTextContent("小明");
-    expect(screen.getByText("還沒有集點卡外觀。")).toBeInTheDocument();
+    expect(screen.getByText(/還沒有集點卡外觀/)).toBeInTheDocument();
+    const helmets = screen.getByRole("region", { name: "頭盔" });
+    expect(helmets).toHaveTextContent("會員頁與好友頁");
+    expect(helmets).toHaveTextContent("Assetto Corsa");
+    expect(within(helmets).getByRole("link", { name: "點數商店" })).toHaveAttribute(
+      "href",
+      "/shop?category=helmet#shelf-cosmetics",
+    );
     expect(within(screen.getByRole("list", { name: "冰炫風杯" })).getByRole("listitem")).toHaveTextContent("聖誕杯× 2");
+  });
+
+  it("lists owned helmets after the stamp looks, marking the one worn", async () => {
+    (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
+    const helmet = (template: string, params: Record<string, string>) => ({ template, params, imageUrl: null });
+    (fetchMemberCosmetics as jest.Mock).mockResolvedValue({
+      owned: [
+        {
+          id: "h1",
+          kind: "helmet",
+          name: "終點旗",
+          look: helmet("helmet.pattern", { lineColor: "#f4f4f5", pattern: "checker" }),
+          onSale: true,
+          equipped: false,
+        },
+        {
+          id: "h2",
+          kind: "helmet",
+          name: "紅線",
+          look: helmet("helmet.solid", { lineColor: "#f4f4f5", shellColor: "#c62a2f" }),
+          onSale: true,
+          equipped: true,
+        },
+      ],
+      cups: [],
+    });
+
+    render(await MemberPage(memberProps("cosmetics")));
+
+    const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(headings.indexOf("頭盔")).toBe(headings.indexOf("集點卡外觀") + 1);
+    const rows = within(screen.getByRole("list", { name: "頭盔" })).getAllByRole("listitem");
+    const flag = rows.find((row) => row.textContent?.includes("終點旗"))!;
+    const red = rows.find((row) => row.textContent?.includes("紅線"))!;
+    expect(red).toHaveTextContent("裝備中");
+    expect(within(red).getByRole("button", { name: "卸下" })).toBeInTheDocument();
+    expect(within(flag).getByRole("button", { name: "裝備" })).toBeInTheDocument();
+    expect(flag.querySelector("svg[data-helmet='helmet.pattern']")).not.toBeNull();
   });
 
   it("shows 原色 and the palettes as tabs, each panel with its preview and action", async () => {

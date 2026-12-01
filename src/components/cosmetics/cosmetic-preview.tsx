@@ -3,6 +3,7 @@ import { stampSkin } from "@/components/member/stamp-card";
 import { cn } from "@/lib/utils";
 import type { CosmeticLook } from "@/types/cosmetic";
 import { frameProps } from "./frame";
+import { HelmetIcon } from "./helmet-icon";
 import { MemberTitleTag } from "./member-title-tag";
 
 /** The name in a frame preview when no member is signed in (visitors, or no nickname given). */
@@ -10,7 +11,7 @@ export const SAMPLE_NAME = "你的名字";
 
 /**
  * What a cosmetic looks like, for shop cards and the collection: the title tag itself, a name row in
- * the frame, one stamped seal, or the cup. Decorative (the name beside it says what it is). The frame
+ * the frame, one stamped seal, a helmet, or the cup. Decorative (the name beside it says what it is). The frame
  * row shows `sampleName` (the signed-in member's own nickname), else 「你的名字」; a name too long for
  * the space keeps its start and ends in an ellipsis (CSS, by the width actually there).
  */
@@ -85,5 +86,6 @@ function PreviewBody({ kind, look, sampleName }: { kind: string; look: CosmeticL
       </span>
     );
   }
+  if (kind === "helmet") return <HelmetIcon look={look} size={56} className="size-14 text-ink" />;
   return <IceCreamIcon className="size-14 text-ink-secondary" look={look} />;
 }

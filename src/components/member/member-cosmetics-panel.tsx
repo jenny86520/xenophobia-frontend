@@ -16,6 +16,11 @@ const SECTIONS: Array<{ kind: OwnedCosmetic["kind"]; title: string; note: string
   { kind: "title", title: "稱號", note: "顯示在暱稱旁，傳奇榜、比賽室、好友與參加者名單都看得到。" },
   { kind: "frame", title: "比賽室框", note: "內戰比賽室裡，你的那一列會套上這個框。" },
   { kind: "stamp", title: "集點卡外觀", note: "點數分頁的集點卡改用這個印章，只有你看得到。" },
+  {
+    kind: "helmet",
+    title: "頭盔",
+    note: "當作你的頭像，顯示在會員頁與好友頁，也出現在 Assetto Corsa 賽車的車手名單上。",
+  },
 ];
 
 /**
@@ -142,7 +147,7 @@ function PaletteTabs({ item, nickname }: { item: OwnedCosmetic; nickname: string
 }
 
 /**
- * The 收藏 tab (spec member-cosmetics): owned titles, scrim-room frames and stamp card looks by kind,
+ * The 收藏 tab (spec member-cosmetics): owned titles, scrim-room frames, stamp card looks and helmets by kind,
  * each with 裝備 or 卸下 (one of a kind at a time); on the side the ice cream cups in stock, which are
  * changed onto tokens from the 冰炫風 tab. Every form works without JavaScript.
  */
@@ -173,7 +178,11 @@ export function MemberCosmeticsPanel({ collection, nickname }: { collection: Cos
                 </Heading>
                 <p className="text-caption text-ink-secondary">{section.note}</p>
                 {items.length === 0 ? (
-                  <p className="text-body text-ink-secondary">還沒有{section.title}。</p>
+                  <p className="text-body text-ink-secondary">
+                    還沒有{section.title}，可以到
+                    <TextLink href={`/shop?category=${section.kind}#shelf-cosmetics`}>點數商店</TextLink>
+                    購買。
+                  </p>
                 ) : (
                   <ul aria-labelledby={headingId} className="border-t border-line">
                     {items.map((item) => (

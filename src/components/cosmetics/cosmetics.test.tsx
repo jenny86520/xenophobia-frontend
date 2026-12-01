@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import type { CosmeticLook } from "@/types/cosmetic";
+import { cosmeticTerms } from "@/utils/cosmetics";
 import { CosmeticPreview } from "./cosmetic-preview";
 import { frameProps, frameRow } from "./frame";
 import { MemberTitleTag } from "./member-title-tag";
@@ -229,7 +230,22 @@ describe("CosmeticPreview", () => {
       look("cup.topping", { lineColor: "#ffffff", sticks: true, stickColor: "#f4a6c0" }),
       "svg[data-cup='cup.topping']",
     ],
+    [
+      "helmet",
+      look("helmet.stripe", {
+        lineColor: "#f4f4f5",
+        shellColor: "#1d3557",
+        stripeColor: "#e63946",
+        visorColor: "#0f172a",
+        stripeStyle: "diagonal",
+      }),
+      "svg[data-helmet='helmet.stripe'] [data-stripe-style='diagonal']",
+    ],
   ];
+
+  it("names a helmet's terms 頭盔・永久", () => {
+    expect(cosmeticTerms("helmet")).toBe("頭盔・永久");
+  });
 
   const FRAME = look("frame.line", { mainColor: "#e63946", borderStyle: "solid" });
   const previewName = (container: HTMLElement) => container.querySelector("[data-preview-name]") as HTMLElement;

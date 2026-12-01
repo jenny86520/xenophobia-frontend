@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { CtaLink } from "@/components/brand/cta-link";
 import { formatCount, MetaLabel } from "@/components/brand/meta-label";
 import { PageHeader } from "@/components/brand/page-header";
+import { WithHelmetAvatar } from "@/components/cosmetics/helmet-avatar";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
@@ -81,17 +82,19 @@ export default async function MemberPage({ searchParams }: PageProps<"/member">)
   return (
     <main id="main">
       <Section spacing="tight" labelledBy="page-title">
-        <PageHeader
-          eyebrow={`MEMBER / ${profile.memberCode ?? "PROFILE"}`}
-          title={profile.nickname}
-          actions={
-            <form action={logoutAction}>
-              <button type="submit" className="link-underline text-body text-ink-secondary hover:text-ink">
-                登出
-              </button>
-            </form>
-          }
-        />
+        <WithHelmetAvatar look={profile.helmet}>
+          <PageHeader
+            eyebrow={`MEMBER / ${profile.memberCode ?? "PROFILE"}`}
+            title={profile.nickname}
+            actions={
+              <form action={logoutAction}>
+                <button type="submit" className="link-underline text-body text-ink-secondary hover:text-ink">
+                  登出
+                </button>
+              </form>
+            }
+          />
+        </WithHelmetAvatar>
         <MemberSteam
           steam={profile.steam}
           result={typeof query.steam === "string" ? query.steam : undefined}
