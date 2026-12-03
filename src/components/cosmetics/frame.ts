@@ -41,10 +41,11 @@ export function frameImageValue(imageUrl: string | null): string | null {
 /**
  * A scrim-room frame (spec member-cosmetics): `frame.line` is a border in the main colour with an
  * optional static glow in the accent; `frame.pulse` breathes its glow between the two colours (the
- * `.frame-pulse` animation in globals.css, only without reduced motion, at least 2.5 s a cycle);
+ * `.frame-pulse` animation in globals.css, at least 2.5 s a cycle, playing with reduced motion too
+ * since only the glow changes);
  * `frame.corners` puts an ornament in each corner (`.frame-corners`); `frame.image` draws the admins'
  * picture on the border only (`.frame-image`), a solid main-colour border when it does not load;
- * `frame.flame` glows along the chosen edges with embers drifting outwards (`.frame-flame`, the
+ * `frame.flame` glows along the chosen edges with embers drifting outwards (`.frame-flame`; with reduced motion they only twinkle; the
  * position and intensity as `data-*` attributes, both drawn behind the text or outside the border).
  * The frame is decoration only, so it never carries meaning.
  */

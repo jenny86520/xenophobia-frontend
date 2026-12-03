@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarCheck } from "lucide-react";
-import { type ReactNode, useActionState, useEffect, useRef } from "react";
+import { type ReactNode, useActionState } from "react";
 import { checkInAction } from "@/app/member/actions";
 import type { MemberActionState } from "@/types/member";
 import { FormMessage, SubmitButton } from "./form-controls";
@@ -21,20 +21,16 @@ type CheckInPanelProps = {
  * member has checked in the button gives way to 「今天已簽到」, and the form stays mounted so the
  * success message (with any streak bonus) stays shown after the page refreshes.
  *
- * It also drives the stamp animation (spec 品牌特效：蓋章): `data-stamp-armed` once JavaScript runs,
- * `data-just-checked-in` after a successful check-in in this mount. Both are needed, so the stamp
- * plays only right after checking in, never on a reload or without JavaScript.
+ * It also drives the stamp animation (spec 品牌特效：蓋章) with CSS only: `data-just-checked-in` comes
+ * from a successful check-in's answer, also in the page a no-JavaScript form post comes back to. A
+ * reload or a revisit starts from the empty state (a re-sent post is refused as already checked in),
+ * so the stamp never replays.
  */
 export function CheckInPanel({ checkedInToday, balance, campaign }: CheckInPanelProps) {
   const [state, action, pending] = useActionState(checkInAction, EMPTY);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (ref.current) ref.current.dataset.stampArmed = "";
-  }, []);
 
   return (
-    <div ref={ref} data-just-checked-in={state.ok || undefined} className="flex flex-col gap-10">
+    <div data-just-checked-in={state.ok || undefined} className="flex flex-col gap-10">
       <form action={action} className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           {balance}

@@ -27,7 +27,7 @@ function titleSkin(look: CosmeticLook): TitleSkin | null {
         tag: "border-(--skin-fill) bg-(--skin-fill) text-(--skin-text)",
       };
     case "title.shine":
-      // The sweep itself is .title-shine in globals.css (motion only without reduced motion).
+      // The sweep itself is .title-shine in globals.css (with reduced motion a two-colour fade instead).
       return {
         style: skinVars(look.params, { "--skin-text": "textColor", "--skin-shine": "shineColor" }),
         tag: OUTLINED,

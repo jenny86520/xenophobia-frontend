@@ -1624,16 +1624,34 @@
 /*
  * Check-in stamp (StampCard on the member 點數 tab, spec 品牌特效：蓋章). Today's seal comes down
  * from about 1.6x and a sharper tilt onto its slot in one move, no overshoot; on the day the card
- * is full the bonus 「+1」 lands just after. CheckInPanel sets data-stamp-armed once JavaScript runs
- * and data-just-checked-in after a successful check-in in that mount, so a reload, a revisit or a
- * page without JavaScript never replays it: the seal is simply there.
+ * is full the bonus 「+1」 lands just after. CheckInPanel sets data-just-checked-in only from a
+ * successful check-in's answer (also in the page a no-JavaScript form post comes back to), so a
+ * reload or a revisit never replays it: the seal is simply there. With reduced motion the seal and
+ * the bonus only fade in where they sit (a cosmetic exception, spec visual-design-system 減少動態
+ * 效果): no scale, no turn.
  */
+[data-just-checked-in] [data-stamp-today][data-stamped] .stamp-mark {
+  animation: xpa-stamp-fade 300ms ease-out both;
+}
+[data-just-checked-in] [data-stamp-today][data-stamped] .stamp-bonus {
+  animation: xpa-stamp-fade 240ms ease-out 260ms both;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  [data-stamp-armed][data-just-checked-in] [data-stamp-today][data-stamped] .stamp-mark {
+  [data-just-checked-in] [data-stamp-today][data-stamped] .stamp-mark {
     animation: xpa-stamp 320ms cubic-bezier(0.55, 0, 0.9, 0.5) both;
   }
-  [data-stamp-armed][data-just-checked-in] [data-stamp-today][data-stamped] .stamp-bonus {
+  [data-just-checked-in] [data-stamp-today][data-stamped] .stamp-bonus {
     animation: xpa-stamp-bonus 240ms ease-out 260ms both;
+  }
+}
+
+@keyframes xpa-stamp-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
@@ -1663,18 +1681,15 @@
 
 /*
  * Cosmetic frames (spec member-cosmetics). frameProps() sets --skin-main/--skin-accent from the
- * admins' validated colours and --skin-speed (4s or 2.5s) from a fixed choice. The pulse frame keeps
- * a static glow in its main colour; without reduced motion the glow breathes smoothly to the accent
- * and back (never flashing). The border stays in the main colour, which the backend checked for 3:1.
+ * admins' validated colours and --skin-speed (4s or 2.5s) from a fixed choice. The pulse frame's glow
+ * breathes smoothly to the accent and back (never flashing). It only changes the glow, nothing moves,
+ * so it plays with reduced motion too (a cosmetic exception, spec visual-design-system 減少動態效果);
+ * without animation support the static glow stays. The border stays in the main colour, which the
+ * backend checked for 3:1.
  */
 .frame-pulse {
   box-shadow: 0 0 10px var(--skin-main);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .frame-pulse {
-    animation: xpa-frame-pulse var(--skin-speed, 4s) ease-in-out infinite;
-  }
+  animation: xpa-frame-pulse var(--skin-speed, 4s) ease-in-out infinite;
 }
 
 @keyframes xpa-frame-pulse {
@@ -1928,14 +1943,35 @@
   }
 }
 
+/*
+ * The two ember layers take turns, the second half a cycle behind. With reduced motion they only
+ * twinkle where they are (a cosmetic exception, spec visual-design-system 減少動態效果); otherwise they
+ * also rise 6px as they fade.
+ */
+.frame-flame::before,
+.frame-flame::after {
+  animation: xpa-flame-twinkle var(--skin-speed, 4s) ease-in-out infinite;
+}
+
+.frame-flame::after {
+  animation-delay: calc(var(--skin-speed, 4s) / -2);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .frame-flame::before,
   .frame-flame::after {
-    animation: xpa-flame-embers var(--skin-speed, 4s) ease-in-out infinite;
+    animation-name: xpa-flame-embers;
   }
+}
 
-  .frame-flame::after {
-    animation-delay: calc(var(--skin-speed, 4s) / -2);
+@keyframes xpa-flame-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  35%,
+  65% {
+    opacity: 1;
   }
 }
 
@@ -1959,10 +1995,24 @@
 /*
  * Shine titles (title.shine): the text in --skin-text with a band of --skin-shine sweeping left to
  * right in 1.2 s, then 1.8 s of rest (3 s a cycle, never flashing; both colours passed 4.5:1 and so
- * did their midpoint). Reduced motion or no background-clip: the text colour alone, static.
+ * did their midpoint). With reduced motion (a cosmetic exception, spec visual-design-system 減少動態
+ * 效果) or without background-clip, no band moves: the whole text fades between the two colours and
+ * back, 3 s a cycle (hex colours interpolate in sRGB, the line the backend checked). Without
+ * animation support: the text colour alone, static.
  */
 .title-shine {
   color: var(--skin-text);
+  animation: xpa-title-shine-fade 3s ease-in-out infinite;
+}
+
+@keyframes xpa-title-shine-fade {
+  0%,
+  100% {
+    color: var(--skin-text);
+  }
+  50% {
+    color: var(--skin-shine, var(--skin-text));
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2231,14 +2281,23 @@
   }
 }
 
-/* Visitors who prefer reduced motion get (near-)instant transitions and animations. */
+/*
+ * Visitors who prefer reduced motion get (near-)instant transitions and animations. Cosmetics and
+ * the check-in stamp are the exception (spec visual-design-system 減少動態效果): their base
+ * animations above only change opacity, glow or colour, so they are left out of the animation part.
+ */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  *:not(.frame-pulse, .frame-flame, .title-shine, .stamp-mark, .stamp-bonus),
+  *:not(.frame-flame)::before,
+  *:not(.frame-flame)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

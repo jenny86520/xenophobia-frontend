@@ -15,11 +15,11 @@ function renderPanel(checkedInToday = false) {
 describe("CheckInPanel", () => {
   beforeEach(() => mockedAction.mockReset());
 
-  it("arms the stamp animation once it has mounted, but plays nothing yet", () => {
+  it("plays no stamp before a check-in, and needs no JavaScript flag to play one", () => {
     const { container } = renderPanel();
 
     const root = container.firstElementChild!;
-    expect(root).toHaveAttribute("data-stamp-armed");
+    expect(root).not.toHaveAttribute("data-stamp-armed");
     expect(root).not.toHaveAttribute("data-just-checked-in");
     expect(screen.getByText("12 點")).toBeInTheDocument();
     expect(screen.getByTestId("campaign")).toBeInTheDocument();

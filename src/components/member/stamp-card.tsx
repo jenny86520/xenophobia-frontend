@@ -12,7 +12,8 @@ import { type StampProgress, type StampSlot, stampCard, stampProgressText } from
 /**
  * One slot: a red seal bearing the XPA logo once stamped, else a dashed ring with the day (「+1」 on the bonus
  * day), so stamped and empty differ by shape and text, not colour alone. The data-* attributes drive
- * the stamp animation (.stamp-mark in globals.css), played by CheckInPanel right after a check-in.
+ * the stamp animation (.stamp-mark in globals.css), played under CheckInPanel's data-just-checked-in
+ * right after a check-in (CSS only, so also without JavaScript).
  */
 function Slot({ slot, look }: { slot: StampSlot; look?: StampSkin | null }) {
   return (
