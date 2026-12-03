@@ -3,6 +3,8 @@ import AssettoCorsaPage from "./page";
 import NewRaceEventPage from "./new/page";
 import RaceEventPage from "./events/[id]/page";
 import { fetchMemberProfile, fetchRaceEvent, fetchRaceEventOptions, fetchRaceEvents } from "@/lib/member-session";
+import { fetchGuide } from "@/lib/public-content-client";
+import type { Guide } from "@/types/guide";
 import type { RaceEventDetail, RaceEventSummary } from "@/types/race-event";
 import { lapTime, toTaipeiLocal } from "@/utils/race-event";
 
@@ -19,6 +21,7 @@ jest.mock("@/lib/member-session", () => ({
   fetchRaceEvent: jest.fn(),
   fetchRaceEventOptions: jest.fn(),
 }));
+jest.mock("@/lib/public-content-client", () => ({ fetchGuide: jest.fn() }));
 // The pages bind the actions; each mock keeps a working bind.
 jest.mock("@/app/games/assetto-corsa/actions", () => {
   const action = () => {
@@ -134,9 +137,100 @@ const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
   ...extra,
 });
 
+const guide = (ref: string, title: string): Guide => ({
+  ref,
+  title,
+  content: "內文",
+  imageUrl: null,
+  imageAlt: title,
+  video: null,
+});
+/** Both racing guides published: fetchGuide answers by ref. */
+const publishGuides = () =>
+  (fetchGuide as jest.Mock).mockImplementation(async (ref: string) =>
+    ref === "race-join"
+      ? guide("race-join", "參加賽車")
+      : ref === "race-host"
+        ? guide("race-host", "開設與管理賽事")
+        : null,
+  );
+
 beforeEach(() => {
   jest.clearAllMocks();
   (fetchMemberProfile as jest.Mock).mockResolvedValue(null);
+  (fetchGuide as jest.Mock).mockResolvedValue(null);
+});
+
+describe("racing guide buttons (spec member-guides 功能旁的說明)", () => {
+  const eventPage = () => RaceEventPage({ params: Promise.resolve({ id: "e1" }) });
+  const okOptions = {
+    status: "ok",
+    data: { profiles: [], servers: [{ id: "ac", name: "AC #1", maxClients: 12 }], parties: [] },
+  };
+
+  it("puts 「怎麼參加？」 in the events list header once 參加賽車 is published", async () => {
+    (fetchRaceEvents as jest.Mock).mockResolvedValue([]);
+    const { unmount } = render(await AssettoCorsaPage());
+    expect(screen.queryByRole("button", { name: "怎麼參加？" })).toBeNull();
+    unmount();
+    publishGuides();
+    render(await AssettoCorsaPage());
+    expect(screen.getByRole("button", { name: "怎麼參加？" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "看完整手冊" })).toHaveAttribute("href", "/guide/race-join");
+  });
+
+  it("puts 「怎麼參加？」 beside 準備清單, and none once the event is over", async () => {
+    publishGuides();
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(detail());
+    const { unmount } = render(await eventPage());
+    const prepare = screen.getByRole("region", { name: "準備清單" });
+    expect(within(prepare).getByRole("button", { name: "怎麼參加？" })).toBeInTheDocument();
+    unmount();
+    (fetchGuide as jest.Mock).mockClear();
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ status: "finished", downloads: null }));
+    render(await eventPage());
+    expect(screen.queryByRole("button", { name: "怎麼參加？" })).toBeNull();
+    expect(fetchGuide).not.toHaveBeenCalledWith("race-join");
+  });
+
+  it("puts 「怎麼管理？」 beside 管理 for managers only, never fetching it for others", async () => {
+    publishGuides();
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(detail());
+    const { unmount } = render(await eventPage());
+    expect(screen.queryByRole("button", { name: "怎麼管理？" })).toBeNull();
+    expect(fetchGuide).not.toHaveBeenCalledWith("race-host");
+    unmount();
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({ viewer: { entry: null, canManage: true, profileId: "p1", join: null, partyRequired: false } }),
+    );
+    (fetchRaceEventOptions as jest.Mock).mockResolvedValue(okOptions);
+    render(await eventPage());
+    const manage = screen.getByRole("region", { name: "管理" });
+    expect(within(manage).getByRole("button", { name: "怎麼管理？" })).toBeInTheDocument();
+  });
+
+  it("hides both while unpublished, the features unchanged", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({ viewer: { entry: null, canManage: true, profileId: "p1", join: null, partyRequired: false } }),
+    );
+    (fetchRaceEventOptions as jest.Mock).mockResolvedValue(okOptions);
+    render(await eventPage());
+    expect(screen.getByRole("region", { name: "準備清單" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "管理" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /怎麼/ })).toBeNull();
+  });
+
+  it("puts 「怎麼管理？」 in the open-event header only beside the form", async () => {
+    publishGuides();
+    (fetchRaceEventOptions as jest.Mock).mockResolvedValue({ status: "denied" });
+    const { unmount } = render(await NewRaceEventPage());
+    expect(screen.queryByRole("button", { name: "怎麼管理？" })).toBeNull();
+    unmount();
+    (fetchRaceEventOptions as jest.Mock).mockResolvedValue(okOptions);
+    render(await NewRaceEventPage());
+    expect(screen.getByRole("button", { name: "怎麼管理？" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "看完整手冊" })).toHaveAttribute("href", "/guide/race-host");
+  });
 });
 
 describe("/games/assetto-corsa", () => {

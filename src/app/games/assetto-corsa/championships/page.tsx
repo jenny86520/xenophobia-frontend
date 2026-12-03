@@ -3,12 +3,20 @@ import Link from "next/link";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { GameTabs } from "@/components/games/game-tabs";
+import { GuideHint } from "@/components/guide/guide-hint";
 import { fetchMemberProfile } from "@/lib/member-session";
 import { fetchRaceChampionships } from "@/lib/public-content-client";
 import { formatTaipeiDate } from "@/utils/datetime";
 import { GAME_PAGES } from "@/utils/game-pages";
 
 export const metadata: Metadata = { title: "Assetto Corsa 盃賽" };
+
+/*
+ * The ⓘ hint names the free guide entry 「賽車盃賽與排行」 (spec member-guides 賽車頁面指向使用手冊); keep it in step
+ * with that entry's title if it is renamed (the lap boards' hint names it too).
+ */
+const CHAMPIONSHIP_HELP =
+  "盃賽積分怎麼算、同分怎麼比，以及賽後判罰怎麼影響名次和積分，寫在使用手冊的「賽車盃賽與排行」。";
 
 /** The Assetto Corsa game page's 盃賽 tab (spec race-championships「前台盃賽頁」): public. */
 export default async function RaceChampionshipsPage() {
@@ -21,6 +29,7 @@ export default async function RaceChampionshipsPage() {
           eyebrow="GAMES / ASSETTO CORSA"
           title="Assetto Corsa 盃賽"
           description="幾場正賽串成一季，依每場的積分表累積車手的積分。"
+          actions={<GuideHint id="championship-help" title="賽車盃賽" text={CHAMPIONSHIP_HELP} />}
         />
         <GameTabs
           game={GAME_PAGES.ac}

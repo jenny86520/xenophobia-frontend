@@ -6,7 +6,9 @@ import { Heading } from "@/components/brand/typography";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { GameTabs } from "@/components/games/game-tabs";
+import { GuideButton } from "@/components/guide/guide-button";
 import { fetchMemberProfile, fetchRaceEvents } from "@/lib/member-session";
+import { fetchGuide } from "@/lib/public-content-client";
 import { cn } from "@/lib/utils";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 import { GAME_PAGES } from "@/utils/game-pages";
@@ -17,7 +19,11 @@ export const metadata: Metadata = { title: "Assetto Corsa 賽事" };
 
 /** The Assetto Corsa game page's 賽事 tab (spec race-events「Assetto Corsa 遊戲頁」). */
 export default async function AssettoCorsaPage() {
-  const [events, member] = await Promise.all([fetchRaceEvents(), fetchMemberProfile()]);
+  const [events, member, joinGuide] = await Promise.all([
+    fetchRaceEvents(),
+    fetchMemberProfile(),
+    fetchGuide("race-join").catch(() => null),
+  ]);
 
   return (
     <main id="main">
@@ -26,7 +32,14 @@ export default async function AssettoCorsaPage() {
           eyebrow="GAMES / ASSETTO CORSA"
           title="Assetto Corsa 賽事"
           description="正賽在網站報名挑車；計時賽到時間自動開服，登入的會員都能進。"
-          actions={member?.canHostRaceEvents ? <CtaLink href="/games/assetto-corsa/new" label="開設賽事" /> : undefined}
+          actions={
+            joinGuide || member?.canHostRaceEvents ? (
+              <>
+                <GuideButton guide={joinGuide} label="怎麼參加？" />
+                {member?.canHostRaceEvents && <CtaLink href="/games/assetto-corsa/new" label="開設賽事" />}
+              </>
+            ) : undefined
+          }
         />
         <GameTabs
           game={GAME_PAGES.ac}

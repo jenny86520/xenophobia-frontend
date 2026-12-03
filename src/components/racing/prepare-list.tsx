@@ -1,6 +1,8 @@
 import { Car, Download, LogIn, Map as MapIcon, PackageCheck, Wrench, type LucideIcon } from "lucide-react";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
+import { GuideButton } from "@/components/guide/guide-button";
+import type { Guide } from "@/types/guide";
 import type { DownloadView, EventDownloads } from "@/types/race-event";
 
 const SIGN_IN_TEXT = "登入會員後即可下載";
@@ -69,15 +71,19 @@ function Row({
 
 /**
  * 準備清單 (spec race-events 賽事頁的準備清單): the installer (when there is one), the track, then each car in the
- * snapshot's order. Renders nothing once the event is over (the backend sends null then).
+ * snapshot's order. Renders nothing once the event is over (the backend sends null then). `guide` is 參加賽車, shown
+ * as 「怎麼參加？」 beside the heading (spec member-guides 功能旁的說明) while published.
  */
-export function PrepareList({ downloads }: { downloads: EventDownloads | null }) {
+export function PrepareList({ downloads, guide = null }: { downloads: EventDownloads | null; guide?: Guide | null }) {
   if (!downloads) return null;
   return (
     <section aria-labelledby="event-prepare" className="mt-section-tight" data-prepare-list>
-      <Heading level={2} id="event-prepare">
-        準備清單
-      </Heading>
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+        <Heading level={2} id="event-prepare">
+          準備清單
+        </Heading>
+        <GuideButton guide={guide} label="怎麼參加？" />
+      </div>
       <p className="mt-3 text-body text-ink-secondary">
         參加前先在自己的遊戲裝好下面的內容；標示「原廠內容」的不用另外下載。
       </p>

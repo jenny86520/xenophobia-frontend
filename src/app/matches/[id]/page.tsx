@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { Container } from "@/components/brand/container";
 import { EditorialGrid } from "@/components/brand/editorial-grid";
 import { Eyebrow } from "@/components/brand/eyebrow";
-import { InfoDialog } from "@/components/brand/info-dialog";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
 import { GuideButton } from "@/components/guide/guide-button";
+import { GuideHint } from "@/components/guide/guide-hint";
 import { joinGroupAction } from "@/app/matches/actions";
 import { LeaveButton, SignUpButtons } from "@/components/match/match-buttons";
 import { JoinGroupForm } from "@/components/match/match-forms";
@@ -35,18 +35,6 @@ export async function generateMetadata({ params }: PageProps<"/matches/[id]">): 
  */
 const SIGNUP_HELP = "報名、組小隊、Ban 圖和進入遊戲的完整步驟，寫在使用手冊的「參加內戰」。";
 const ROOM_HELP = "每場評分怎麼加減、勝負分和個人分怎麼算，寫在使用手冊的「內戰評分怎麼算」。";
-
-/** A short hint pointing at the user guide, beside a section heading. */
-function GuideHint({ id, title, text }: { id: string; title: string; text: string }) {
-  return (
-    <InfoDialog id={id} title={title}>
-      <p className="text-body text-ink-secondary">{text}</p>
-      <TextLink href="/guide" className="self-start">
-        前往使用手冊
-      </TextLink>
-    </InfoDialog>
-  );
-}
 
 /** What the signed-in viewer may do now; the backend still decides when they try. */
 function SignUp({ match }: { match: ViewerMatch }) {

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/brand/page-header";
+import { GuideButton } from "@/components/guide/guide-button";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { ProfileAccessNote } from "@/components/racing/profile-access";
 import { PrivateQuotaFullNote } from "@/components/racing/private-quota";
 import { ProfileImportSection } from "@/components/racing/profile-import";
 import { fetchRaceProfileOptions } from "@/lib/member-session";
+import { fetchGuide } from "@/lib/public-content-client";
 import { cn } from "@/lib/utils";
 import type { ProfileDefaults, ProfileOptions } from "@/types/race-profile";
 import { profileFormValues } from "@/utils/race-profile-form";
@@ -32,7 +34,7 @@ function blankDefaults(options: ProfileOptions): ProfileDefaults {
  * nothing exists until it is saved (spec race-profiles「範本」).
  */
 export default async function NewRaceProfilePage({ searchParams }: { searchParams: Promise<{ template?: string }> }) {
-  const read = await fetchRaceProfileOptions();
+  const [read, hostGuide] = await Promise.all([fetchRaceProfileOptions(), fetchGuide("race-host").catch(() => null)]);
   if (read.status === "signed-out" || read.status === "denied") return <ProfileAccessNote reason={read.status} />;
   if (read.status !== "ok") return <ProfileAccessNote reason="denied" />;
   const options = read.data;
@@ -51,6 +53,7 @@ export default async function NewRaceProfilePage({ searchParams }: { searchParam
             eyebrow="RACING / PROFILES / NEW"
             title="新增設定檔"
             description="選一個範本開始、從空白開始，或從伺服器的 ini 匯入。範本與匯入只會預先填好表單，按下儲存才會建立設定檔。"
+            actions={hostGuide ? <GuideButton guide={hostGuide} label="怎麼設定？" /> : undefined}
           />
         </div>
         <nav aria-label="從範本開始" className="mt-8 flex flex-wrap gap-3">

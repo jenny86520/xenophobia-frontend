@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { GameTabs } from "@/components/games/game-tabs";
+import { GuideHint } from "@/components/guide/guide-hint";
 import { fetchMemberProfile } from "@/lib/member-session";
 import { fetchRaceTracks } from "@/lib/public-content-client";
 import { GAME_PAGES } from "@/utils/game-pages";
@@ -10,6 +11,12 @@ import { lapBoardHref } from "@/utils/lap-board";
 import { lapTime } from "@/utils/race-event";
 
 export const metadata: Metadata = { title: "Assetto Corsa 計時排行" };
+
+/*
+ * The ⓘ hint names the free guide entry 「賽車盃賽與排行」 (spec member-guides 賽車頁面指向使用手冊); keep it in step
+ * with that entry's title if it is renamed (the championships' hint names it too).
+ */
+const LAP_BOARD_HELP = "哪些圈會列入排行（切彎的圈不算）、怎麼依車種篩選，寫在使用手冊的「賽車盃賽與排行」。";
 
 /** The Assetto Corsa 計時排行 tab (spec race-leaderboards「計時排行頁」): every track with lap times. */
 export default async function LapBoardsPage() {
@@ -22,6 +29,7 @@ export default async function LapBoardsPage() {
           eyebrow="GAMES / ASSETTO CORSA"
           title="Assetto Corsa 計時排行"
           description="每條賽道一張榜，收錄網站上所有賽事的有效圈（切彎不算），只列會員。"
+          actions={<GuideHint id="lap-board-help" title="計時排行" text={LAP_BOARD_HELP} />}
         />
         <GameTabs
           game={GAME_PAGES.ac}

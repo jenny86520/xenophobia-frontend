@@ -126,3 +126,15 @@ describe("/games/assetto-corsa/championships/[id]", () => {
     await expect(page()).rejects.toBe(NOT_FOUND);
   });
 });
+
+describe("the guide hint (spec member-guides 賽車頁面指向使用手冊)", () => {
+  it("points at 「賽車盃賽與排行」 in the guide, published or not", async () => {
+    (fetchRaceChampionships as jest.Mock).mockResolvedValue([]);
+    render(await RaceChampionshipsPage());
+    const button = screen.getByRole("button", { name: "「賽車盃賽」說明" });
+    const dialog = document.getElementById(button.getAttribute("popovertarget") ?? "") as HTMLElement;
+    expect(dialog).toHaveTextContent("使用手冊的「賽車盃賽與排行」");
+    expect(dialog).toHaveTextContent("積分");
+    expect(within(dialog).getByRole("link", { name: "前往使用手冊" })).toHaveAttribute("href", "/guide");
+  });
+});

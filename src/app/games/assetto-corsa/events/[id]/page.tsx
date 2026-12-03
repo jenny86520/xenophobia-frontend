@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
+import { GuideButton } from "@/components/guide/guide-button";
 import { MatchAutoRefresh } from "@/components/match/veto-live";
 import { Countdown } from "@/components/party/countdown";
 import { DriverList, DriverRow, type DriverColumn } from "@/components/racing/driver-row";
@@ -19,7 +20,9 @@ import {
   ReapplyProfileForm,
 } from "@/components/racing/event-forms";
 import { fetchMemberProfile, fetchRaceEvent, fetchRaceEventOptions } from "@/lib/member-session";
+import { fetchGuide } from "@/lib/public-content-client";
 import { cn } from "@/lib/utils";
+import type { Guide } from "@/types/guide";
 import type { RaceEventDetail, RaceEventOptions } from "@/types/race-event";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 import { lapBoardHref } from "@/utils/lap-board";
@@ -362,13 +365,24 @@ function TimedScheduleSection({ event }: { event: RaceEventDetail }) {
   );
 }
 
-function ManageSection({ event, choices }: { event: RaceEventDetail; choices: ManageChoices | null }) {
+function ManageSection({
+  event,
+  choices,
+  guide,
+}: {
+  event: RaceEventDetail;
+  choices: ManageChoices | null;
+  guide: Guide | null;
+}) {
   if (!event.viewer.canManage) return null;
   return (
     <section aria-labelledby="event-manage" className="mt-section-tight flex flex-col gap-6">
-      <Heading level={2} id="event-manage">
-        管理
-      </Heading>
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+        <Heading level={2} id="event-manage">
+          管理
+        </Heading>
+        <GuideButton guide={guide} label="怎麼管理？" />
+      </div>
       {event.status === "registering" && (
         <RaceEventStepForm
           id="event-lock"
@@ -439,7 +453,13 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const [event, member] = await Promise.all([fetchRaceEvent(id), fetchMemberProfile()]);
   if (!event) notFound();
-  const choices = await manageChoices(event);
+  // The guides are read only where their buttons show: 「怎麼參加？」 beside 準備清單 (gone once the event is over),
+  // 「怎麼管理？」 beside 管理 (managers only). A failure just hides the button.
+  const [choices, joinGuide, hostGuide] = await Promise.all([
+    manageChoices(event),
+    event.downloads ? fetchGuide("race-join").catch(() => null) : null,
+    event.viewer.canManage ? fetchGuide("race-host").catch(() => null) : null,
+  ]);
   const phase = eventPhase(event.status);
   const nextStep = nextStepText(event);
   const signedIn = !!member;
@@ -502,7 +522,7 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
           <>
             <EntrySection event={event} signedIn={signedIn} />
             <TimedScheduleSection event={event} />
-            <PrepareList downloads={event.downloads} />
+            <PrepareList downloads={event.downloads} guide={joinGuide} />
             <RulesSection event={event} />
           </>
         )}
@@ -514,7 +534,7 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
               event.kind === "timed" &&
               event.status === "running" &&
               event.viewer.partyRequired && <PartyRequiredNote party={event.party} goal="看到加入伺服器的方式" />}
-            <PrepareList downloads={event.downloads} />
+            <PrepareList downloads={event.downloads} guide={joinGuide} />
             <ResultsSection event={event} />
             <RulesSection event={event} />
             <EntrySection event={event} signedIn={signedIn} />
@@ -534,7 +554,7 @@ export default async function RaceEventPage({ params }: { params: Promise<{ id: 
           </>
         )}
 
-        <ManageSection event={event} choices={choices} />
+        <ManageSection event={event} choices={choices} guide={hostGuide} />
       </Section>
     </main>
   );

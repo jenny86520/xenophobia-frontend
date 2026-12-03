@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
+import { GuideButton } from "@/components/guide/guide-button";
 import { CreateRaceEventForm } from "@/components/racing/event-forms";
 import { fetchRaceEventOptions } from "@/lib/member-session";
+import { fetchGuide } from "@/lib/public-content-client";
 import { createRaceEventAction } from "../actions";
 
 export const metadata: Metadata = { title: "開設賽事", robots: { index: false } };
 
 /** Opening a racing event: members with race.host (spec race-events「開場與快照」). */
 export default async function NewRaceEventPage() {
-  const read = await fetchRaceEventOptions();
+  const [read, hostGuide] = await Promise.all([fetchRaceEventOptions(), fetchGuide("race-host").catch(() => null)]);
 
   return (
     <main id="main">
@@ -29,7 +31,13 @@ export default async function NewRaceEventPage() {
                   ? "開設賽事需要先登入會員。"
                   : "目前的角色不能開設賽車賽事。需要的話請聯絡管理員。"
             }
-            actions={read.status === "signed-out" ? <TextLink href="/member/login">會員登入</TextLink> : undefined}
+            actions={
+              read.status === "signed-out" ? (
+                <TextLink href="/member/login">會員登入</TextLink>
+              ) : read.status === "ok" && hostGuide ? (
+                <GuideButton guide={hostGuide} label="怎麼管理？" />
+              ) : undefined
+            }
           />
         </div>
         {read.status === "ok" && (

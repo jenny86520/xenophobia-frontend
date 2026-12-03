@@ -5,6 +5,7 @@ import RaceProfilePage from "./[id]/page";
 import { ProfileForm } from "@/components/racing/profile-form";
 import { ProfileImportSection } from "@/components/racing/profile-import";
 import { fetchRaceProfile, fetchRaceProfileOptions, fetchRaceProfiles } from "@/lib/member-session";
+import { fetchGuide } from "@/lib/public-content-client";
 import type { ProfileDefaults, ProfileOptions, RaceProfileDetail } from "@/types/race-profile";
 import { profileFormValues } from "@/utils/race-profile-form";
 
@@ -19,6 +20,7 @@ jest.mock("@/lib/member-session", () => ({
   fetchRaceProfileOptions: jest.fn(),
   fetchRaceProfile: jest.fn(),
 }));
+jest.mock("@/lib/public-content-client", () => ({ fetchGuide: jest.fn() }));
 // The forms post to Server Actions; the pages bind them, so each mock keeps a working bind.
 jest.mock("@/app/games/assetto-corsa/profiles/actions", () => {
   const action = () => {
@@ -147,6 +149,44 @@ const FULL_NOTE = "私人設定檔已達 5 份上限，請先刪除不用的；�
 beforeEach(() => {
   jest.clearAllMocks();
   (fetchRaceProfileOptions as jest.Mock).mockResolvedValue({ status: "ok", data: options });
+  (fetchGuide as jest.Mock).mockResolvedValue(null);
+});
+
+describe("「怎麼設定？」 (spec member-guides 功能旁的說明)", () => {
+  const hostGuide = {
+    ref: "race-host",
+    title: "開設與管理賽事",
+    content: "內文",
+    imageUrl: null,
+    imageAlt: "開設與管理賽事",
+    video: null,
+  };
+  const pages = [
+    ["the list", () => RaceProfilesPage()],
+    ["the new page", () => NewRaceProfilePage({ searchParams: Promise.resolve({}) })],
+    ["a profile", () => RaceProfilePage({ params: Promise.resolve({ id: "p1" }) })],
+  ] as const;
+
+  it.each(pages)("sits in the header of %s once the guide is published", async (_name, page) => {
+    (fetchRaceProfiles as jest.Mock).mockResolvedValue({ status: "ok", data: [detail] });
+    (fetchRaceProfile as jest.Mock).mockResolvedValue({ status: "ok", data: detail });
+    const { unmount } = render(await page());
+    expect(screen.queryByRole("button", { name: "怎麼設定？" })).toBeNull();
+    unmount();
+    (fetchGuide as jest.Mock).mockResolvedValue(hostGuide);
+    render(await page());
+    expect(screen.getByRole("button", { name: "怎麼設定？" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "看完整手冊" })).toHaveAttribute("href", "/guide/race-host");
+  });
+
+  it.each(pages)("is not on %s when the member may not manage profiles", async (_name, page) => {
+    (fetchGuide as jest.Mock).mockResolvedValue(hostGuide);
+    (fetchRaceProfiles as jest.Mock).mockResolvedValue({ status: "denied" });
+    (fetchRaceProfile as jest.Mock).mockResolvedValue({ status: "signed-out" });
+    (fetchRaceProfileOptions as jest.Mock).mockResolvedValue({ status: "denied" });
+    render(await page());
+    expect(screen.queryByRole("button", { name: "怎麼設定？" })).toBeNull();
+  });
 });
 
 describe("/games/assetto-corsa/profiles", () => {

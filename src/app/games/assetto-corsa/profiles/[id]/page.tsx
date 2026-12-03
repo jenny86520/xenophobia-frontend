@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Heading } from "@/components/brand/typography";
 import { PageHeader } from "@/components/brand/page-header";
+import { GuideButton } from "@/components/guide/guide-button";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { ProfileAccessNote } from "@/components/racing/profile-access";
@@ -11,6 +12,7 @@ import { ProfilePageLayout, SECTION_SCROLL_MARGIN, type ProfileSection } from "@
 import { RuleGroupList } from "@/components/racing/rule-tables";
 import { CopyProfileForm, DeleteProfileForm } from "@/components/racing/profile-side-forms";
 import { fetchRaceProfile, fetchRaceProfileOptions } from "@/lib/member-session";
+import { fetchGuide } from "@/lib/public-content-client";
 import type { BopSource, RaceProfileDetail } from "@/types/race-profile";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 import { profileFormValues } from "@/utils/race-profile-form";
@@ -60,7 +62,11 @@ function EffectiveBop({ profile }: { profile: RaceProfileDetail }) {
 /** One racing profile: its real BOP, then the edit form (or the rules read only, per the backend's canEdit), copy and delete. */
 export default async function RaceProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [read, optionsRead] = await Promise.all([fetchRaceProfile(id), fetchRaceProfileOptions()]);
+  const [read, optionsRead, hostGuide] = await Promise.all([
+    fetchRaceProfile(id),
+    fetchRaceProfileOptions(),
+    fetchGuide("race-host").catch(() => null),
+  ]);
   if (read.status === "signed-out" || read.status === "denied") return <ProfileAccessNote reason={read.status} />;
   if (read.status === "not-found") notFound();
   if (optionsRead.status !== "ok") return <ProfileAccessNote reason="denied" />;
@@ -178,6 +184,7 @@ export default async function RaceProfilePage({ params }: { params: Promise<{ id
             description={`${profile.visibility === "private" ? "私人" : "共用"}・第 ${profile.version} 版・最後由 ${
               profile.updatedBy ?? "已離開的會員"
             } 於 ${formatTaipeiDateTime(profile.updatedAt)} 修改`}
+            actions={hostGuide ? <GuideButton guide={hostGuide} label="怎麼設定？" /> : undefined}
           />
         </div>
 

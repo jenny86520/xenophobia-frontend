@@ -158,3 +158,15 @@ describe("/games/assetto-corsa/tracks/[id] download", () => {
     expect(screen.queryByText("原廠內容")).toBeNull();
   });
 });
+
+describe("the guide hint (spec member-guides 賽車頁面指向使用手冊)", () => {
+  it("points at 「賽車盃賽與排行」 in the guide, published or not", async () => {
+    (fetchRaceTracks as jest.Mock).mockResolvedValue([]);
+    render(await LapBoardsPage());
+    const button = screen.getByRole("button", { name: "「計時排行」說明" });
+    const dialog = document.getElementById(button.getAttribute("popovertarget") ?? "") as HTMLElement;
+    expect(dialog).toHaveTextContent("使用手冊的「賽車盃賽與排行」");
+    expect(dialog).toHaveTextContent("切彎的圈不算");
+    expect(within(dialog).getByRole("link", { name: "前往使用手冊" })).toHaveAttribute("href", "/guide");
+  });
+});
