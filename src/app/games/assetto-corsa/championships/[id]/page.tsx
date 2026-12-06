@@ -7,13 +7,27 @@ import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
 import { DriverList, DriverRow, type DriverColumn } from "@/components/racing/driver-row";
+import { pageMetadata } from "@/lib/page-metadata";
 import { fetchRaceChampionship } from "@/lib/public-content-client";
 import type { RaceChampionshipDetail } from "@/types/race-championship";
 import type { RaceEventStatus } from "@/types/race-event";
 import { formatTaipeiDate, formatTaipeiDateTime } from "@/utils/datetime";
 import { RACE_EVENT_STATUS_TEXT } from "@/utils/race-event";
 
-export const metadata: Metadata = { title: "Assetto Corsa 盃賽" };
+/** The championship list's description, for a season without one of its own. */
+const CHAMPIONSHIP_DESCRIPTION = "XenoPhobiA 的 Assetto Corsa 盃賽：幾場正賽串成一季，依積分表累積車手的積分。";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const path = `/games/assetto-corsa/championships/${id}`;
+  const championship = await fetchRaceChampionship(id);
+  if (!championship) return pageMetadata({ title: "找不到盃賽", description: CHAMPIONSHIP_DESCRIPTION, path });
+  return pageMetadata({
+    title: championship.title,
+    description: championship.description.trim() || CHAMPIONSHIP_DESCRIPTION,
+    path,
+  });
+}
 
 /** Shown for a round without points for that driver (did not race, or the round gave none yet). */
 const NO_POINTS = "—";

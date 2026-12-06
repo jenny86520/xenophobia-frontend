@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { ArrowRight, MapPinned } from "lucide-react";
 import { formatCount, MetaLabel } from "@/components/brand/meta-label";
@@ -11,10 +12,11 @@ import type { CompletedMatch, LadderEntry } from "@/types/match";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 import { GAME_PAGES } from "@/utils/game-pages";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Counter-Strike 2",
   description: "XenoPhobiA 的 CS2 內戰：評分排行與最近完成的比賽。",
-};
+  path: "/games/cs2",
+});
 
 /** The public ladder: place, name, rating, rated matches and wins. */
 function Ladder({ entries }: { entries: LadderEntry[] }) {

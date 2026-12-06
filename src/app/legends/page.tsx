@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { EditorialGrid } from "@/components/brand/editorial-grid";
 import { InfoDialog } from "@/components/brand/info-dialog";
 import { PageHeader } from "@/components/brand/page-header";
@@ -19,10 +20,11 @@ import { fetchLegends } from "@/lib/public-content-client";
 import type { Legends } from "@/types/legends";
 import { boardsIn, parseLegendTab, visibleTabs, type LegendTab } from "@/utils/legend-tabs";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Legends",
   description: "XenoPhobiA 傳奇榜：派對與內戰場上最常出現、最難纏的會員都在這裡。",
-};
+  path: "/legends",
+});
 
 /** What a board is about, for visitors, and how it is counted (behind ⓘ), by code. */
 type BoardCopy = { tagline: string; rules: string };

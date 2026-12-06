@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { notFound } from "next/navigation";
 import { Heading } from "@/components/brand/typography";
 import { PageHeader } from "@/components/brand/page-header";
@@ -18,10 +19,12 @@ import { formatTaipeiDateTime } from "@/utils/datetime";
 import { profileFormValues } from "@/utils/race-profile-form";
 import { copyRaceProfileAction, deleteRaceProfileAction, updateRaceProfileAction } from "../actions";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "賽車設定檔",
+  description: "XenoPhobiA 的 Assetto Corsa 賽車設定檔。",
+  path: "/games/assetto-corsa/profiles",
   robots: { index: false },
-};
+});
 
 const SOURCE_TEXT: Record<BopSource, string> = {
   profile: "設定檔",

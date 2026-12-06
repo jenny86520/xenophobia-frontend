@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import type { ReactNode } from "react";
 import { CtaLink } from "@/components/brand/cta-link";
 import { formatCount, MetaLabel } from "@/components/brand/meta-label";
@@ -36,10 +37,11 @@ import { parseMemberTab, type MemberTab } from "@/utils/member-tabs";
 import { formatPartyTime, formatSubPartyRange } from "@/utils/party-time";
 import { logoutAction } from "./actions";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Member",
   description: "XenoPhobiA 會員頁：個人資料、參加的活動、內戰場次、投稿影片、點數與冰炫風。",
-};
+  path: "/member",
+});
 
 /**
  * Members-only: the nickname, sign-out and Steam row, then tabs (?tab=) for the profile (details and

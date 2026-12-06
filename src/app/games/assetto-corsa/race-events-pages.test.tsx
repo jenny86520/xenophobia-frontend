@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import AssettoCorsaPage from "./page";
 import NewRaceEventPage from "./new/page";
-import RaceEventPage from "./events/[id]/page";
+import RaceEventPage, { generateMetadata as raceEventMetadata } from "./events/[id]/page";
 import { fetchMemberProfile, fetchRaceEvent, fetchRaceEventOptions, fetchRaceEvents } from "@/lib/member-session";
 import { fetchGuide } from "@/lib/public-content-client";
 import type { Guide } from "@/types/guide";
@@ -809,5 +809,31 @@ describe("formatting", () => {
     expect(lapTime(83766)).toBe("1:23.766");
     expect(lapTime(null)).toBe("—");
     expect(toTaipeiLocal("2026-11-20T13:30:00.000Z")).toBe("2026-11-20T21:30");
+  });
+});
+
+describe("/games/assetto-corsa/events/[id] link preview (spec link-previews)", () => {
+  const metadataOf = () => raceEventMetadata({ params: Promise.resolve({ id: "e1" }) });
+
+  it("names the event and describes it with code, track and start, under the track's photo", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({ startsAt: "2026-12-12T12:00:00.000Z", trackImageUrl: "/media/images/vallelunga.jpg" }),
+    );
+    expect((await metadataOf()).openGraph).toMatchObject({
+      title: "R12 週五 GT3 | XenoPhobiA",
+      description: "R12・Vallelunga Club・2026/12/12 20:00",
+      url: "/games/assetto-corsa/events/e1",
+      images: [{ url: "http://localhost:3001/media/images/vallelunga.jpg", alt: "Vallelunga Club 賽道" }],
+    });
+  });
+
+  it("uses the default card without a track photo", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(detail({ trackImageUrl: null }));
+    expect((await metadataOf()).openGraph?.images).toEqual([expect.objectContaining({ url: "/og/default" })]);
+  });
+
+  it("says so for an unknown event", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(null);
+    expect((await metadataOf()).title).toBe("找不到賽事");
   });
 });

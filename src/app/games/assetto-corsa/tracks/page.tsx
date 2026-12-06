@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
@@ -10,7 +11,11 @@ import { GAME_PAGES } from "@/utils/game-pages";
 import { lapBoardHref } from "@/utils/lap-board";
 import { lapTime } from "@/utils/race-event";
 
-export const metadata: Metadata = { title: "Assetto Corsa 計時排行" };
+export const metadata: Metadata = pageMetadata({
+  title: "Assetto Corsa 計時排行",
+  description: "XenoPhobiA 的 Assetto Corsa 計時排行：每條賽道一張榜，收錄賽事中的有效圈。",
+  path: "/games/assetto-corsa/tracks",
+});
 
 /*
  * The ⓘ hint names the free guide entry 「賽車盃賽與排行」 (spec member-guides 賽車頁面指向使用手冊); keep it in step

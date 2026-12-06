@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { CtaLink } from "@/components/brand/cta-link";
 import { formatCount, MetaLabel } from "@/components/brand/meta-label";
 import { PageHeader } from "@/components/brand/page-header";
@@ -28,10 +29,11 @@ import {
   withdrawQueueInviteAction,
 } from "./actions";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "排隊",
   description: "XenoPhobiA 的 CS2 內戰排隊：單人或和好友組隊排隊，湊滿十人、全員接受後自動開場。",
-};
+  path: "/games/cs2/queue",
+});
 
 const DESCRIPTION =
   "單人或和好友組成小隊（最多 5 人）進排隊池，湊滿十人、分得成 5 對 5 就成局；所有人在 60 秒內按「接受」後，系統自動分隊、Ban 圖並開伺服器。";

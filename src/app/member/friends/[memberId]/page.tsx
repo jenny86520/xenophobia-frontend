@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { BestLapList } from "@/components/racing/best-lap-list";
 import { CtaLink } from "@/components/brand/cta-link";
 import { MetaLabel } from "@/components/brand/meta-label";
@@ -15,11 +16,12 @@ import { IceCreamCard, IceCreamDetailCard, IceCreamGrid } from "@/components/ice
 import { ICE_STATUS_TEXT } from "@/utils/ice-cream-events";
 import { fetchIceCream, fetchMemberFriendProfile, fetchMemberProfile } from "@/lib/member-session";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Friend",
   description: "XenoPhobiA 會員的好友資料。",
+  path: "/member/friends",
   robots: { index: false },
-};
+});
 
 /**
  * One friend's page, for a signed-in member: nickname, member code, Discord ID, the linked Steam

@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { fetchMemberNewsSummary, memberToken } from "@/lib/member-session";
 import { fetchNews, fetchNewsList } from "@/lib/public-content-client";
 import type { NewsListItem } from "@/types/news";
-import NewsItemPage from "./[id]/page";
+import NewsItemPage, { generateMetadata } from "./[id]/page";
 import NewsPage from "./page";
 
 jest.mock("@/lib/member-session", () => ({ memberToken: jest.fn(), fetchMemberNewsSummary: jest.fn() }));
@@ -166,5 +166,31 @@ describe("/news/[id]", () => {
   it("is a real 404 for a message that cannot be shown", async () => {
     (fetchNews as jest.Mock).mockResolvedValue(null);
     await expect(NewsItemPage(itemProps("missing"))).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+});
+
+describe("/news/[id] link preview (spec link-previews)", () => {
+  it("describes a public message with the backend's excerpt", async () => {
+    (fetchNews as jest.Mock).mockResolvedValue(item("a", { excerpt: "每日簽到上線了。" }));
+    const metadata = await generateMetadata(itemProps("a"));
+    expect(metadata.openGraph).toMatchObject({
+      title: "消息 a | XenoPhobiA",
+      description: "每日簽到上線了。",
+      url: "/news/a",
+    });
+    expect(metadata.robots).toBeUndefined();
+  });
+
+  it("falls back to the fixed description without an excerpt", async () => {
+    (fetchNews as jest.Mock).mockResolvedValue(item("a"));
+    expect((await generateMetadata(itemProps("a"))).description).toBe("XenoPhobiA 最新消息與網站更新紀錄。");
+  });
+
+  it("keeps a members-only message out of its preview", async () => {
+    (fetchNews as jest.Mock).mockResolvedValue(item("s", { visibility: "members", excerpt: "內部消息" }));
+    const metadata = await generateMetadata(itemProps("s"));
+    expect(metadata.openGraph?.title).toBe("會員限定消息 | XenoPhobiA");
+    expect(JSON.stringify([metadata.openGraph, metadata.twitter, metadata.description])).not.toMatch(/消息 s|內部消息/);
+    expect(metadata.robots).toEqual({ index: false });
   });
 });

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { EditorialGrid } from "@/components/brand/editorial-grid";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
@@ -10,10 +11,11 @@ import { fetchGuide } from "@/lib/public-content-client";
 import { SteamLoginLink } from "@/components/player/steam-login-link";
 import { STEAM_ERROR_TEXT, isSteamError } from "@/lib/steam-login";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Member Login",
   description: "XenoPhobiA 會員登入。",
-};
+  path: "/member/login",
+});
 
 export default async function MemberLoginPage({ searchParams }: PageProps<"/member/login">) {
   const { steam, via } = await searchParams;

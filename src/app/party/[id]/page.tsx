@@ -15,24 +15,37 @@ import { PartyRegistration } from "@/components/party/party-registration";
 import { PartyStatusBadges } from "@/components/party/party-status-badges";
 import { SubPartyList } from "@/components/party/sub-party-list";
 import { fetchMemberRegistration, fetchRaceEvents } from "@/lib/member-session";
+import { pageMetadata } from "@/lib/page-metadata";
 import { fetchMatches, fetchPartyDetail } from "@/lib/public-content-client";
 import { cn } from "@/lib/utils";
 import { mediaUrl } from "@/utils/media";
 import { resolvePartyLifecycleStatus } from "@/utils/party-lifecycle";
 import { UNDECIDED, formatPartyTimeOfDay } from "@/utils/party-time";
 
+/** The preview of a members-only party (spec link-previews 會員限定與需登入的內容不外洩): nothing of the party. */
+const MEMBERS_ONLY_PREVIEW = {
+  title: "會員限定活動",
+  description: "這是 XenoPhobiA 的會員限定活動，登入會員後即可查看。",
+};
+
 export async function generateMetadata({ params }: PageProps<"/party/[id]">): Promise<Metadata> {
   const { id } = await params;
+  const path = `/party/${id}`;
   const party = await fetchPartyDetail(id).catch(() => null);
-  if (!party) return { title: "找不到活動" };
-  // Nothing about a members-only party leaves the backend for visitors, not even its title.
-  if ("membersOnly" in party) return { title: "會員限定活動", robots: { index: false } };
-  const description = party.summary || party.description;
-  return {
+  if (!party) return pageMetadata({ title: "找不到活動", description: "找不到這個 XenoPhobiA 活動。", path });
+  // Nothing about a members-only party goes into its preview, even when a member opens the page: the
+  // backend sends visitors nothing (membersOnly), and a member's copy is decided by the party itself.
+  if ("membersOnly" in party) return pageMetadata({ ...MEMBERS_ONLY_PREVIEW, path, robots: { index: false } });
+  if (!party.isPublic) {
+    // A member's own tab keeps the title they may see; only the preview stays fixed (design D4).
+    return { ...pageMetadata({ ...MEMBERS_ONLY_PREVIEW, path, robots: { index: false } }), title: party.title };
+  }
+  return pageMetadata({
     title: party.title,
-    description,
-    openGraph: { title: `${party.title} | XenoPhobiA`, description },
-  };
+    description: party.summary || party.description || "XenoPhobiA 的社群活動。",
+    path,
+    image: party.coverUrl ? { url: mediaUrl(party.coverUrl), alt: `${party.title} 封面` } : null,
+  });
 }
 
 /** What a visitor sees for a members-only party: the notice and a way to sign in, nothing else. */

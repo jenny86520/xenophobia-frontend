@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { fetchGuides } from "@/lib/public-content-client";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Guide",
   description: "XenoPhobiA 使用手冊：每日簽到、冰炫風等功能怎麼用。",
-};
+  path: "/guide",
+});
 
 /** Every published guide: the features' own first, then the admins' articles. Open to everyone. */
 export default async function GuidePage() {

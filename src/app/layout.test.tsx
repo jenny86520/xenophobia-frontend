@@ -24,7 +24,7 @@ jest.mock("@/lib/public-content-client", () => ({
   fetchLegalDocument: () => Promise.resolve(null),
 }));
 
-import RootLayout from "./layout";
+import RootLayout, { generateMetadata } from "./layout";
 
 const page = async () =>
   renderToString(await RootLayout({ children: <main />, params: Promise.resolve({}) } as LayoutProps<"/">));
@@ -42,5 +42,27 @@ describe("RootLayout", () => {
   it("leaves it out when signed out or the state cannot be read", async () => {
     fetchMemberQueueStatus.mockResolvedValue(null);
     expect(await page()).not.toContain("data-queue-notice");
+  });
+
+  describe("metadata (spec link-previews)", () => {
+    const saved = process.env.SITE_URL;
+    afterEach(() => {
+      if (saved === undefined) delete process.env.SITE_URL;
+      else process.env.SITE_URL = saved;
+    });
+
+    it("takes metadataBase from SITE_URL at request time", async () => {
+      process.env.SITE_URL = "https://xenophobia-official.com";
+      const metadata = await generateMetadata();
+      expect(metadata.metadataBase?.toString()).toBe("https://xenophobia-official.com/");
+      expect(metadata.title).toEqual({ default: "XenoPhobiA | Official Site", template: "%s | XenoPhobiA" });
+      expect(metadata.openGraph).toMatchObject({ siteName: "XenoPhobiA", locale: "zh_TW", url: "/" });
+      expect(metadata.twitter).toMatchObject({ card: "summary_large_image" });
+    });
+
+    it("uses local development's address without SITE_URL", async () => {
+      delete process.env.SITE_URL;
+      expect((await generateMetadata()).metadataBase?.toString()).toBe("http://localhost:3000/");
+    });
   });
 });

@@ -6,12 +6,25 @@ import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
 import { GuideMedia } from "@/components/guide/guide-media";
+import { pageMetadata } from "@/lib/page-metadata";
 import { fetchGuide } from "@/lib/public-content-client";
+import { mediaUrl } from "@/utils/media";
+
+const GUIDE_DESCRIPTION = "XenoPhobiA 使用手冊：每日簽到、冰炫風等功能怎麼用。";
 
 export async function generateMetadata({ params }: PageProps<"/guide/[ref]">): Promise<Metadata> {
   const { ref } = await params;
+  const path = `/guide/${ref}`;
   const guide = await fetchGuide(ref);
-  return guide ? { title: guide.title } : { title: "找不到這篇手冊", robots: { index: false } };
+  if (!guide) {
+    return pageMetadata({ title: "找不到這篇手冊", description: GUIDE_DESCRIPTION, path, robots: { index: false } });
+  }
+  return pageMetadata({
+    title: guide.title,
+    description: `XenoPhobiA 使用手冊：${guide.title}。`,
+    path,
+    image: guide.imageUrl ? { url: mediaUrl(guide.imageUrl), alt: guide.imageAlt || guide.title } : null,
+  });
 }
 
 /** One guide in full. Unknown and unpublished ones are a real 404. */

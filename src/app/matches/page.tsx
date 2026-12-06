@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { CtaLink } from "@/components/brand/cta-link";
 import { formatCount, MetaLabel } from "@/components/brand/meta-label";
 import { PageHeader } from "@/components/brand/page-header";
@@ -9,10 +10,11 @@ import { fetchMemberProfile } from "@/lib/member-session";
 import { fetchMatches } from "@/lib/public-content-client";
 import { GAME_PAGES } from "@/utils/game-pages";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Matches",
   description: "XenoPhobiA 的 CS2 十人內戰場次：報名、組隊與分隊結果。",
-};
+  path: "/matches",
+});
 
 /** Scrim matches, open ones first. Members who may create matches get 建立場次. */
 export default async function MatchesPage() {

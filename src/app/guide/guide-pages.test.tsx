@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { fetchGuide, fetchGuides } from "@/lib/public-content-client";
 import type { Guide } from "@/types/guide";
-import GuideItemPage from "./[ref]/page";
+import GuideItemPage, { generateMetadata } from "./[ref]/page";
 import GuidePage from "./page";
 
 jest.mock("@/lib/public-content-client", () => ({ fetchGuides: jest.fn(), fetchGuide: jest.fn() }));
@@ -93,5 +93,25 @@ describe("/guide/[ref]", () => {
   it("is a real 404 for a guide that is not published", async () => {
     (fetchGuide as jest.Mock).mockResolvedValue(null);
     await expect(GuideItemPage(itemProps("ice-cream"))).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+});
+
+describe("/guide/[ref] link preview (spec link-previews)", () => {
+  it("uses the guide's own picture and alternative text", async () => {
+    (fetchGuide as jest.Mock).mockResolvedValue(
+      guide({ imageUrl: "/media/images/checkin.png", imageAlt: "點數分頁的簽到按鈕" }),
+    );
+    expect((await generateMetadata(itemProps("checkin"))).openGraph).toMatchObject({
+      title: "每日簽到 | XenoPhobiA",
+      url: "/guide/checkin",
+      images: [{ url: "http://localhost:3001/media/images/checkin.png", alt: "點數分頁的簽到按鈕" }],
+    });
+  });
+
+  it("uses the default card for a guide without a picture", async () => {
+    (fetchGuide as jest.Mock).mockResolvedValue(guide());
+    expect((await generateMetadata(itemProps("checkin"))).openGraph?.images).toEqual([
+      expect.objectContaining({ url: "/og/default" }),
+    ]);
   });
 });

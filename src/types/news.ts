@@ -15,6 +15,8 @@ export type NewsItem = {
   /** The call-to-action button: both "" (or missing from an older backend) when there is none. */
   ctaLabel?: string;
   ctaUrl?: string;
+  /** The backend's excerpt (first block that is not a heading, 120 characters); missing from an older backend. */
+  excerpt?: string;
 };
 
 /** A list row; `unread` only comes for a signed-in member (the header count's rule, decided by the backend). */

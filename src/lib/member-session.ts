@@ -342,9 +342,10 @@ export async function fetchRaceEvents(partyId?: string): Promise<RaceEventSummar
   return (await readEvents<RaceEventSummary[]>(`/api/race-events${query}`)) ?? [];
 }
 
-export function fetchRaceEvent(id: string): Promise<RaceEventDetail | null> {
-  return readEvents(`/api/race-events/${encodeURIComponent(id)}`);
-}
+/** Cached per request: the page and its link preview (generateMetadata) read the same event. */
+export const fetchRaceEvent = cache((id: string): Promise<RaceEventDetail | null> =>
+  readEvents(`/api/race-events/${encodeURIComponent(id)}`),
+);
 
 /** The open form's choices; `denied`/`signed-out` like the profiles. */
 export function fetchRaceEventOptions(): Promise<ProfileRead<RaceEventOptions>> {

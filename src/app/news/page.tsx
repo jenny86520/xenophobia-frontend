@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { ArrowRight, CheckCheck } from "lucide-react";
 import { MetaLabel } from "@/components/brand/meta-label";
@@ -13,10 +14,11 @@ import { fetchNewsList } from "@/lib/public-content-client";
 import type { NewsCategory } from "@/types/news";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "News",
   description: "XenoPhobiA 最新消息與網站更新紀錄。",
-};
+  path: "/news",
+});
 
 const TABS: { category: NewsCategory | null; label: string }[] = [
   { category: null, label: "全部" },

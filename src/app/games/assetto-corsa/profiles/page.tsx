@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { CtaLink } from "@/components/brand/cta-link";
 import { PageHeader } from "@/components/brand/page-header";
@@ -12,10 +13,12 @@ import { fetchRaceProfileOptions, fetchRaceProfiles } from "@/lib/member-session
 import { fetchGuide } from "@/lib/public-content-client";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "賽車設定檔",
+  description: "XenoPhobiA 的 Assetto Corsa 賽車設定檔。",
+  path: "/games/assetto-corsa/profiles",
   robots: { index: false },
-};
+});
 
 /** The racing profiles a member with race.manage may see: shared ones and their own private ones. */
 export default async function RaceProfilesPage() {

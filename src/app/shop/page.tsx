@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import type { ReactNode } from "react";
 import { CalendarCheck, ChevronDown, Flame, Gift } from "lucide-react";
 import {
@@ -47,10 +48,11 @@ import {
   shownGroups,
 } from "@/utils/shop-cosmetics";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Shop",
   description: "XenoPhobiA 點數商店：限定冰炫風、每日簽到、連續簽到活動、新手任務與外觀。",
-};
+  path: "/shop",
+});
 
 const dateText = (date: string) => date.replaceAll("-", "/");
 

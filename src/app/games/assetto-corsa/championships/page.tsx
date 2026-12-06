@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
@@ -9,7 +10,11 @@ import { fetchRaceChampionships } from "@/lib/public-content-client";
 import { formatTaipeiDate } from "@/utils/datetime";
 import { GAME_PAGES } from "@/utils/game-pages";
 
-export const metadata: Metadata = { title: "Assetto Corsa 盃賽" };
+export const metadata: Metadata = pageMetadata({
+  title: "Assetto Corsa 盃賽",
+  description: "XenoPhobiA 的 Assetto Corsa 盃賽：幾場正賽串成一季，依積分表累積車手的積分。",
+  path: "/games/assetto-corsa/championships",
+});
 
 /*
  * The ⓘ hint names the free guide entry 「賽車盃賽與排行」 (spec member-guides 賽車頁面指向使用手冊); keep it in step

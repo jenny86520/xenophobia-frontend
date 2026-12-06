@@ -20,6 +20,7 @@ import {
   ReapplyProfileForm,
 } from "@/components/racing/event-forms";
 import { fetchMemberProfile, fetchRaceEvent, fetchRaceEventOptions } from "@/lib/member-session";
+import { pageMetadata } from "@/lib/page-metadata";
 import { fetchGuide } from "@/lib/public-content-client";
 import { cn } from "@/lib/utils";
 import type { Guide } from "@/types/guide";
@@ -30,6 +31,7 @@ import { mediaUrl } from "@/utils/media";
 import {
   entryChoiceOf,
   entryCards,
+  eventPreviewText,
   keepsRefreshing,
   lapTime,
   REAPPLY_STATUSES,
@@ -48,7 +50,20 @@ import {
   setRaceEventPartyAction,
 } from "../../actions";
 
-export const metadata: Metadata = { title: "Assetto Corsa 賽事" };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const path = `/games/assetto-corsa/events/${id}`;
+  const event = await fetchRaceEvent(id);
+  if (!event) {
+    return pageMetadata({ title: "找不到賽事", description: "找不到這場 Assetto Corsa 賽事。", path });
+  }
+  return pageMetadata({
+    title: `${event.code} ${event.title}`,
+    description: eventPreviewText(event),
+    path,
+    image: event.trackImageUrl ? { url: mediaUrl(event.trackImageUrl), alt: `${event.trackName} 賽道` } : null,
+  });
+}
 
 /**
  * The snapshot's rules (spec race-events「成績頁」): four groups side by side as description lists, then the cars

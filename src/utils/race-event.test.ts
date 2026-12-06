@@ -11,6 +11,7 @@ import {
   parseEntryChoice,
   ruleGroups,
   skinCell,
+  eventPreviewText,
 } from "./race-event";
 
 const rules: RaceEventDetail["rules"] = {
@@ -213,5 +214,18 @@ describe("bookingText", () => {
         endsAt: "2026-11-30T17:10:00.000Z",
       }),
     ).toBe("R3 夜跑：11/30 23:00–12/1 01:10");
+  });
+});
+
+describe("eventPreviewText", () => {
+  it("joins code, track and the Taiwan start", () => {
+    // 12:00Z is 20:00 in Taiwan.
+    expect(eventPreviewText({ code: "R12", trackName: "Spa", startsAt: "2026-12-12T12:00:00.000Z" })).toBe(
+      "R12・Spa・2026/12/12 20:00",
+    );
+  });
+
+  it("leaves the start out when there is none", () => {
+    expect(eventPreviewText({ code: "R3", trackName: "Monza", startsAt: null })).toBe("R3・Monza");
   });
 });

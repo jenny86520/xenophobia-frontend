@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import PartyDetailPage from "./page";
+import PartyDetailPage, { generateMetadata } from "./page";
 import PartyNotFound from "./not-found";
 import PartyDetailError from "./error";
 import { fetchMatches, fetchPartyDetail } from "@/lib/public-content-client";
@@ -679,5 +679,44 @@ describe("party race events block", () => {
       expect.stringContaining("/media/images/spa.jpg"),
     );
     expect(backdrop("R13 夜衝")).toBeNull();
+  });
+});
+
+describe("party link preview (spec link-previews)", () => {
+  const metadataOf = (id = "1") => generateMetadata({ params: Promise.resolve({ id }) } as PageProps<"/party/[id]">);
+
+  beforeEach(() => mockedFetchPartyDetail.mockReset());
+
+  it("shows a public party's title, summary and cover", async () => {
+    mockedFetchPartyDetail.mockResolvedValue({ ...party, coverUrl: "/media/images/a.jpg" });
+    const metadata = await metadataOf();
+    expect(metadata.openGraph).toMatchObject({
+      title: "Night of Strategy | XenoPhobiA",
+      description: "Strategy night.",
+      url: "/party/1",
+      images: [{ url: "http://localhost:3001/media/images/a.jpg", alt: "Night of Strategy 封面" }],
+    });
+  });
+
+  it("uses the default card when the party has no cover", async () => {
+    mockedFetchPartyDetail.mockResolvedValue({ ...party, coverUrl: null });
+    expect((await metadataOf()).openGraph?.images).toEqual([expect.objectContaining({ url: "/og/default" })]);
+  });
+
+  it("gives a members-only party a fixed preview, whoever opens it", async () => {
+    for (const answer of [{ membersOnly: true }, { ...party, isPublic: false, coverUrl: "/media/images/a.jpg" }]) {
+      mockedFetchPartyDetail.mockResolvedValue(answer);
+      const metadata = await metadataOf();
+      expect(metadata.openGraph?.title).toBe("會員限定活動 | XenoPhobiA");
+      expect(metadata.openGraph?.images).toEqual([expect.objectContaining({ url: "/og/default" })]);
+      const preview = JSON.stringify([metadata.openGraph, metadata.twitter, metadata.description]);
+      expect(preview).not.toContain("Night of Strategy");
+      expect(preview).not.toContain("Strategy night");
+    }
+  });
+
+  it("keeps a member's tab title for a members-only party they may see", async () => {
+    mockedFetchPartyDetail.mockResolvedValue({ ...party, isPublic: false });
+    expect((await metadataOf()).title).toBe("Night of Strategy");
   });
 });

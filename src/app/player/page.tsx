@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { MetaLabel } from "@/components/brand/meta-label";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
@@ -10,11 +11,12 @@ import { RatingHistoryList } from "@/components/match/rating-history";
 import { fetchGuestPlayer, fetchGuestRatings } from "@/lib/player-session";
 import { playerLogoutAction } from "./actions";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Player",
   description: "以 Steam 登入的訪客玩家頁。",
+  path: "/player",
   robots: { index: false },
-};
+});
 
 /**
  * A guest player's page (signed in with Steam, no member account): the nickname first, then the

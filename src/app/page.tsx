@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { HOME_TITLE, pageMetadata } from "@/lib/page-metadata";
 import {
   fetchAboutContent,
   fetchAllParties,
@@ -13,6 +15,13 @@ import { Legends } from "./_sections/legends";
 import { BrandMarquee } from "./_sections/marquee";
 import { News } from "./_sections/news";
 import { Statement } from "./_sections/statement";
+
+export const metadata: Metadata = pageMetadata({
+  title: HOME_TITLE,
+  description: "XenoPhobiA 玩家社群：派對活動、CS2 內戰、Assetto Corsa 賽車與傳奇榜。",
+  path: "/",
+  absoluteTitle: true,
+});
 
 /**
  * Brand home (design §1): Hero, the scrolling wordmark, Statement, What we play, Legends,

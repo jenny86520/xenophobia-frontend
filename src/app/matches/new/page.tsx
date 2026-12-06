@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
@@ -7,10 +8,12 @@ import { fetchMemberProfile } from "@/lib/member-session";
 import { fetchPartyList } from "@/lib/public-content-client";
 import { UNDECIDED } from "@/utils/party-time";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "建立場次",
+  description: "建立 XenoPhobiA 的 CS2 內戰場次。",
+  path: "/matches/new",
   robots: { index: false },
-};
+});
 
 /**
  * A member whose role has match.create (and the permission is not paused) creates a match here; a

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
@@ -8,7 +9,12 @@ import { fetchRaceEventOptions } from "@/lib/member-session";
 import { fetchGuide } from "@/lib/public-content-client";
 import { createRaceEventAction } from "../actions";
 
-export const metadata: Metadata = { title: "開設賽事", robots: { index: false } };
+export const metadata: Metadata = pageMetadata({
+  title: "開設賽事",
+  description: "開設 XenoPhobiA 的 Assetto Corsa 賽車賽事。",
+  path: "/games/assetto-corsa/new",
+  robots: { index: false },
+});
 
 /** Opening a racing event: members with race.host (spec race-events「開場與快照」). */
 export default async function NewRaceEventPage() {

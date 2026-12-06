@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { CtaLink } from "@/components/brand/cta-link";
 import { MetaLabel } from "@/components/brand/meta-label";
 import { PageHeader } from "@/components/brand/page-header";
@@ -14,11 +15,12 @@ import type { ClipSort } from "@/types/clip";
 import { CLIP_SORT_LABELS, clipsHref, parseClipQuery, reportBlockedReason, voteBlockedReason } from "@/utils/clips";
 import { videoTitle } from "@/utils/video-title";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Clips",
   description: "XenoPhobiA 會員的精彩片段：按讚決定首頁播哪幾支。",
+  path: "/clips",
   robots: { index: false },
-};
+});
 
 const SORTS: ClipSort[] = ["newest", "popular"];
 

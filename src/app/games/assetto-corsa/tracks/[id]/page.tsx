@@ -6,6 +6,7 @@ import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { DriverList, DriverRow, type DriverColumn } from "@/components/racing/driver-row";
 import { DownloadAction } from "@/components/racing/prepare-list";
+import { pageMetadata } from "@/lib/page-metadata";
 import { fetchRaceTrack } from "@/lib/public-content-client";
 import { cn } from "@/lib/utils";
 import type { LapBoard } from "@/types/race-leaderboard";
@@ -13,7 +14,25 @@ import { formatTaipeiDateTime } from "@/utils/datetime";
 import { lapBoardHref, queryValue } from "@/utils/lap-board";
 import { lapTime, SESSION_TEXT } from "@/utils/race-event";
 
-export const metadata: Metadata = { title: "Assetto Corsa 計時排行" };
+type LapBoardProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+/** Reads the board with the page's own filters, so the request cache serves both. */
+export async function generateMetadata({ params, searchParams }: LapBoardProps): Promise<Metadata> {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const path = `/games/assetto-corsa/tracks/${id}`;
+  const board = await fetchRaceTrack(id, queryValue(query.car), queryValue(query.driver));
+  if (!board) {
+    return pageMetadata({ title: "找不到賽道", description: "找不到這條賽道的計時排行。", path });
+  }
+  return pageMetadata({
+    title: `${board.track.name} 計時排行`,
+    description: `XenoPhobiA 的 Assetto Corsa 計時排行：${board.track.name} 每台車的最快有效圈。`,
+    path,
+  });
+}
 
 /** The board's driver-row columns (spec race-driver-display); narrow screens put them on a second line. */
 const BOARD_COLUMNS: DriverColumn[] = [
@@ -58,13 +77,7 @@ function CarFilter({ board, car, driver }: { board: LapBoard; car?: string; driv
 }
 
 /** One track's lap leaderboard (spec race-leaderboards「排行榜的列與名次」「篩選」): public. */
-export default async function LapBoardPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function LapBoardPage({ params, searchParams }: LapBoardProps) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const car = queryValue(query.car);
   const driver = queryValue(query.driver);

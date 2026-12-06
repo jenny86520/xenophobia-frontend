@@ -1,5 +1,5 @@
 import type { RaceEventDetail, RaceEventStatus, RaceRules, RuleCar } from "@/types/race-event";
-import { formatTaipeiMonthDayTime } from "@/utils/datetime";
+import { formatTaipeiDateTime, formatTaipeiMonthDayTime } from "@/utils/datetime";
 
 /** Words only: every rule (who may join, when it starts) is the backend's. */
 export const RACE_EVENT_STATUS_TEXT: Record<RaceEventStatus, string> = {
@@ -285,4 +285,14 @@ export function bookingText(booking: { code: string; title: string; startsAt: st
   const [startDay] = start.split(" ");
   const [endDay, endTime] = end.split(" ");
   return `${booking.code} ${booking.title}：${start}–${startDay === endDay ? endTime : end}`;
+}
+
+/**
+ * An event's link-preview description (spec link-previews 每頁的描述): code, track and the Taiwan start,
+ * 「R12・Spa・2026/12/12 20:00」; without a start the last part is left out.
+ */
+export function eventPreviewText(event: { code: string; trackName: string; startsAt: string | null }): string {
+  return [event.code, event.trackName, event.startsAt ? formatTaipeiDateTime(event.startsAt) : null]
+    .filter((part): part is string => Boolean(part))
+    .join("・");
 }

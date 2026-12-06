@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { BrandName } from "@/components/brand/brand-name";
 import { EditorialGrid } from "@/components/brand/editorial-grid";
 import { Eyebrow } from "@/components/brand/eyebrow";
@@ -13,11 +14,11 @@ import { fetchAboutContent } from "@/lib/public-content-client";
 import { Archive } from "../_sections/archive";
 import { Games } from "../_sections/games";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "About",
   description: "XenoPhobiA 的品牌宣言、使命、遊戲項目與里程碑。",
-  openGraph: { title: "About | XenoPhobiA", description: "XenoPhobiA 的品牌宣言、使命、遊戲項目與里程碑。" },
-};
+  path: "/about",
+});
 
 /** Brand and team: statement, mission, milestone archive, games, highlights, contact, roadmap. */
 export default async function AboutPage() {

@@ -13,7 +13,9 @@ import {
 } from "@/lib/member-session";
 import { QueueIndicator } from "@/components/queue/queue-indicator";
 import { NewsReminder } from "@/components/news/news-reminder";
+import { HOME_TITLE, pageMetadata } from "@/lib/page-metadata";
 import { fetchAboutContent, fetchLegalDocument } from "@/lib/public-content-client";
+import { siteUrl } from "@/lib/site-url";
 // Read on the server only (this layout is a Server Component), so package.json never reaches the client bundle.
 import { version } from "../../package.json";
 import "./globals.css";
@@ -37,20 +39,23 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: { default: "XenoPhobiA | Official Site", template: "%s | XenoPhobiA" },
-  description: "XPA Game players center. Include Assetto Corsa, CS2, APEX, and others.",
-  icons: {
-    icon: "/brand/xpa-logo.png",
-  },
-  openGraph: {
-    type: "website",
-    siteName: "XenoPhobiA",
-    locale: "zh_TW",
-    title: "XenoPhobiA | Official Site",
-    description: "XPA Game players center. Include Assetto Corsa, CS2, APEX, and others.",
-  },
-};
+const HOME_DESCRIPTION = "XPA Game players center. Include Assetto Corsa, CS2, APEX, and others.";
+
+/**
+ * Read per request (spec link-previews), so metadataBase comes from SITE_URL at run time and never from
+ * the build machine. The rest is the home page's preview, inherited only by pages that set none
+ * (every page sets its own through pageMetadata()).
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    ...pageMetadata({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/", absoluteTitle: true }),
+    metadataBase: new URL(siteUrl()),
+    title: { default: HOME_TITLE, template: "%s | XenoPhobiA" },
+    icons: {
+      icon: "/brand/xpa-logo.png",
+    },
+  };
+}
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Header and footer must not take the whole site down with the backend; pages that

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { CoverBackdrop } from "@/components/brand/cover-backdrop";
 import { CtaLink } from "@/components/brand/cta-link";
@@ -15,7 +16,11 @@ import { GAME_PAGES } from "@/utils/game-pages";
 import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
 import { EVENT_SECTIONS } from "@/utils/race-event";
 
-export const metadata: Metadata = { title: "Assetto Corsa 賽事" };
+export const metadata: Metadata = pageMetadata({
+  title: "Assetto Corsa 賽事",
+  description: "XenoPhobiA 的 Assetto Corsa 賽車賽事：正賽在網站報名挑車，計時賽到時間自動開服。",
+  path: "/games/assetto-corsa",
+});
 
 /** The Assetto Corsa game page's 賽事 tab (spec race-events「Assetto Corsa 遊戲頁」). */
 export default async function AssettoCorsaPage() {

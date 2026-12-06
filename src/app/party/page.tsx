@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { formatCount, MetaLabel } from "@/components/brand/meta-label";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
@@ -7,11 +8,11 @@ import { PartyRow } from "@/components/party/party-row";
 import { fetchPartyList } from "@/lib/public-content-client";
 import { parsePartyFilters } from "@/utils/party-filters";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Party",
   description: "依狀態、形式與類型瀏覽 XenoPhobiA 的社群活動。",
-  openGraph: { title: "Party | XenoPhobiA", description: "依狀態、形式與類型瀏覽 XenoPhobiA 的社群活動。" },
-};
+  path: "/party",
+});
 
 /** Party index: filters live in the URL and results are rendered on the server. */
 export default async function PartyPage({ searchParams }: PageProps<"/party">) {

@@ -18,14 +18,17 @@ import { MatchScoreboard } from "@/components/match/match-scoreboard";
 import { MatchStatusLabel } from "@/components/match/match-status";
 import { SteamLoginLink } from "@/components/player/steam-login-link";
 import { fetchManagedMatch, fetchMatchFriends, fetchMatchServers, fetchViewerMatch } from "@/lib/player-actor";
+import { pageMetadata } from "@/lib/page-metadata";
 import { fetchGuide, fetchMatchDetail } from "@/lib/public-content-client";
 import type { MatchDetail, ViewerMatch } from "@/types/match";
 import { parseScoreboardSort, type ScoreboardRow } from "@/utils/scoreboard";
 
 export async function generateMetadata({ params }: PageProps<"/matches/[id]">): Promise<Metadata> {
   const { id } = await params;
+  const path = `/matches/${id}`;
   const match = await fetchMatchDetail(id).catch(() => null);
-  return match ? { title: match.title, description: `${match.game.name} 內戰場次` } : { title: "找不到場次" };
+  if (!match) return pageMetadata({ title: "找不到場次", description: "找不到這個 XenoPhobiA 內戰場次。", path });
+  return pageMetadata({ title: match.title, description: `XenoPhobiA 的 ${match.game.name} 內戰場次`, path });
 }
 
 /*

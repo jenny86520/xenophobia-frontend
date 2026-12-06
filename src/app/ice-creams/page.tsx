@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
@@ -7,11 +8,12 @@ import { IceCreamDetailCard, IceCreamGrid } from "@/components/ice-cream/ice-cre
 import { IceCreamMembersOnly } from "@/components/ice-cream/members-only-notice";
 import { fetchIceCreamAlbum } from "@/lib/member-session";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Ice cream",
   description: "XenoPhobiA 冰炫風成長史冊：每支冰炫風從建立到功成身退的經過。",
+  path: "/ice-creams",
   robots: { index: false },
-};
+});
 
 /** The growth record as an album of tokens, newest first; members only (the backend refuses others). */
 export default async function IceCreamsPage({ searchParams }: PageProps<"/ice-creams">) {

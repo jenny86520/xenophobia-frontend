@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { RegisterForm } from "@/components/member/member-forms";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Member Sign-up",
   description: "註冊 XenoPhobiA 會員，管理員開通後即可登入並報名活動。",
-};
+  path: "/member/register",
+});
 
 export default function MemberRegisterPage() {
   return (
