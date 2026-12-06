@@ -36,3 +36,35 @@ export function pointsTabHref({ page, card }: { page?: number; card?: number }):
   if (card !== undefined) params.set("card", String(card));
   return `/member?${params}`;
 }
+
+/**
+ * The 收藏 tab's kinds (spec member-cosmetics 會員頁「收藏」分頁), in the shop's order.
+ */
+export const COLLECTION_KINDS = [
+  { value: "title", label: "稱號" },
+  { value: "frame", label: "玩家框" },
+  { value: "stamp", label: "集點卡外觀" },
+  { value: "helmet", label: "頭盔" },
+  { value: "cup", label: "冰炫風杯" },
+] as const;
+
+export type CollectionKind = (typeof COLLECTION_KINDS)[number]["value"];
+
+/**
+ * The kind named by `?kind=`; anything missing or unknown is the first kind the member owns something
+ * of (counts are display only: the lengths of what the backend sent), else 稱號.
+ */
+export function parseCollectionKind(
+  value: string | string[] | undefined,
+  counts: Partial<Record<CollectionKind, number>>,
+): CollectionKind {
+  const named = COLLECTION_KINDS.find((kind) => kind.value === value);
+  if (named) return named.value;
+  const first = COLLECTION_KINDS.find((kind) => (counts[kind.value] ?? 0) > 0);
+  return first ? first.value : COLLECTION_KINDS[0].value;
+}
+
+/** The URL of a 收藏 kind tab, landing on the tab's items. */
+export function collectionTabHref(kind: CollectionKind): string {
+  return `/member?tab=cosmetics&kind=${kind}#collection-items`;
+}

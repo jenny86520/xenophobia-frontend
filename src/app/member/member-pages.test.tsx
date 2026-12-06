@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { PhysicalArrangementNote } from "@/components/member/member-ice-creams-panel";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import {
   fetchMemberCosmetics,
   fetchMemberPendingSummary,
@@ -1202,56 +1202,117 @@ describe("/member", () => {
 
 describe("/member 收藏 tab", () => {
   const look = (text: string) => ({ template: "title.basic", params: { text, textColor: "#ffd166" }, imageUrl: null });
+  const collectionProps = (kind?: string) =>
+    ({
+      searchParams: Promise.resolve({ tab: "cosmetics", ...(kind ? { kind } : {}) }),
+      params: Promise.resolve({}),
+    }) as unknown as PageProps<"/member">;
+  const frame = {
+    id: "f1",
+    kind: "frame",
+    name: "霓虹框",
+    look: {
+      template: "frame.line",
+      params: { mainColor: "#00e5ff", borderStyle: "solid", glow: false },
+      imageUrl: null,
+    },
+    onSale: true,
+    equipped: false,
+  };
+  const collection = {
+    owned: [
+      { id: "t1", kind: "title", name: "派對常客", look: look("派對常客"), onSale: true, equipped: true },
+      { id: "t2", kind: "title", name: "內戰鐵人", look: look("內戰鐵人"), onSale: false, equipped: false },
+      frame,
+    ],
+    cups: [{ item: { id: "c1", name: "聖誕杯", template: "cup.classic", params: { lineColor: "#ffffff" } }, count: 2 }],
+  };
+  const kindTabs = () => within(screen.getByRole("navigation", { name: "收藏分類" })).getAllByRole("link");
 
-  it("lists owned looks by kind with 裝備/卸下, and the cups in stock", async () => {
+  it("shows what is worn, the kind tabs with counts, and the first kind with something in it", async () => {
     (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
-    (fetchMemberCosmetics as jest.Mock).mockResolvedValue({
-      owned: [
-        { id: "t1", kind: "title", name: "派對常客", look: look("派對常客"), onSale: true, equipped: true },
-        { id: "t2", kind: "title", name: "內戰鐵人", look: look("內戰鐵人"), onSale: false, equipped: false },
-        {
-          id: "f1",
-          kind: "frame",
-          name: "霓虹框",
-          look: {
-            template: "frame.line",
-            params: { mainColor: "#00e5ff", borderStyle: "solid", glow: false },
-            imageUrl: null,
-          },
-          onSale: true,
-          equipped: false,
-        },
-      ],
-      cups: [
-        { item: { id: "c1", name: "聖誕杯", template: "cup.classic", params: { lineColor: "#ffffff" } }, count: 2 },
-      ],
-    });
+    (fetchMemberCosmetics as jest.Mock).mockResolvedValue(collection);
 
-    render(await MemberPage(memberProps("cosmetics")));
+    render(await MemberPage(collectionProps()));
 
     expect(screen.getByRole("link", { name: "收藏" })).toHaveAttribute("aria-current", "page");
-    const titles = within(screen.getByRole("list", { name: "稱號" })).getAllByRole("listitem");
-    expect(titles[0]).toHaveTextContent("裝備中");
-    expect(within(titles[0]).getByRole("button", { name: "卸下" })).toBeInTheDocument();
-    expect(titles[1]).toHaveTextContent("已下架");
-    expect(within(titles[1]).getByRole("button", { name: "裝備" })).toBeInTheDocument();
+    const equipped = screen.getByRole("region", { name: "目前裝備" });
+    expect(within(equipped).getByRole("link", { name: "稱號：派對常客" })).toHaveAttribute(
+      "href",
+      "/member?tab=cosmetics&kind=title#collection-items",
+    );
+    expect(within(equipped).getByRole("link", { name: "玩家框：未裝備" })).toBeInTheDocument();
+    expect(within(equipped).getByRole("link", { name: "集點卡外觀：未裝備" })).toBeInTheDocument();
+    expect(within(equipped).getByRole("link", { name: "頭盔：未裝備" })).toHaveAttribute(
+      "href",
+      "/member?tab=cosmetics&kind=helmet#collection-items",
+    );
+
+    expect(kindTabs().map((link) => link.textContent)).toEqual([
+      "稱號2",
+      "玩家框1",
+      "集點卡外觀0",
+      "頭盔0",
+      "冰炫風杯1",
+    ]);
+    expect(kindTabs()[0]).toHaveAttribute("aria-current", "page");
+    expect(kindTabs()[4]).toHaveAttribute("href", "/member?tab=cosmetics&kind=cup#collection-items");
+
+    const cards = within(screen.getByRole("list", { name: "稱號" })).getAllByRole("listitem");
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toHaveTextContent("派對常客");
+    expect(cards[0]).toHaveTextContent("裝備中");
+    expect(within(cards[0]).getByRole("button", { name: "卸下" })).toBeInTheDocument();
+    expect(cards[1]).toHaveTextContent("已下架");
+    expect(within(cards[1]).getByRole("button", { name: "裝備" })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "玩家框" })).not.toBeInTheDocument();
+  });
+
+  it("opens the kind named in the URL, and the first kind with something in it for an unknown one", async () => {
+    (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
+    (fetchMemberCosmetics as jest.Mock).mockResolvedValue({ owned: [frame], cups: [] });
+
+    render(await MemberPage(collectionProps("frame")));
     const frames = screen.getByRole("list", { name: "玩家框" });
     // 玩家框 shows in the scrim room and on Assetto Corsa driver lists (spec member-cosmetics 玩家框的種類名稱).
     expect(screen.getByRole("region", { name: "玩家框" })).toHaveTextContent("內戰比賽室與 Assetto Corsa 的車手名單");
-    expect(within(frames).getByRole("button", { name: "裝備" })).toBeInTheDocument();
     expect(frames.querySelector("[data-preview-name]")).toHaveTextContent("小明");
-    expect(screen.getByText(/還沒有集點卡外觀/)).toBeInTheDocument();
-    const helmets = screen.getByRole("region", { name: "頭盔" });
-    expect(helmets).toHaveTextContent("會員頁與好友頁");
-    expect(helmets).toHaveTextContent("Assetto Corsa");
-    expect(within(helmets).getByRole("link", { name: "點數商店" })).toHaveAttribute(
-      "href",
-      "/shop?category=helmet#shelf-cosmetics",
-    );
-    expect(within(screen.getByRole("list", { name: "冰炫風杯" })).getByRole("listitem")).toHaveTextContent("聖誕杯× 2");
+    cleanup();
+
+    render(await MemberPage(collectionProps("xyz")));
+    expect(screen.getByRole("list", { name: "玩家框" })).toBeInTheDocument();
+    expect(kindTabs()[1]).toHaveAttribute("aria-current", "page");
   });
 
-  it("lists owned helmets after the stamp looks, marking the one worn", async () => {
+  it("points an empty kind to that kind in the shop", async () => {
+    (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
+    (fetchMemberCosmetics as jest.Mock).mockResolvedValue(collection);
+
+    render(await MemberPage(collectionProps("stamp")));
+
+    const stamps = screen.getByRole("region", { name: "集點卡外觀" });
+    expect(stamps).toHaveTextContent("還沒有集點卡外觀");
+    expect(within(stamps).getByRole("link", { name: "點數商店" })).toHaveAttribute(
+      "href",
+      "/shop?category=stamp#shelf-cosmetics",
+    );
+  });
+
+  it("lists the cups in stock as their own tab, pointing to the 冰炫風 tab", async () => {
+    (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
+    (fetchMemberCosmetics as jest.Mock).mockResolvedValue(collection);
+
+    render(await MemberPage(collectionProps("cup")));
+
+    const cups = within(screen.getByRole("list", { name: "冰炫風杯" })).getAllByRole("listitem");
+    expect(cups).toHaveLength(1);
+    expect(cups[0]).toHaveTextContent("聖誕杯× 2");
+    expect(within(cups[0]).queryByRole("button")).not.toBeInTheDocument();
+    const region = screen.getByRole("region", { name: "冰炫風杯" });
+    expect(within(region).getByRole("link", { name: "冰炫風分頁" })).toHaveAttribute("href", "/member?tab=ice-creams");
+  });
+
+  it("lists owned helmets with where they show, marking the one worn", async () => {
     (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
     const helmet = (template: string, params: Record<string, string>) => ({ template, params, imageUrl: null });
     (fetchMemberCosmetics as jest.Mock).mockResolvedValue({
@@ -1276,20 +1337,22 @@ describe("/member 收藏 tab", () => {
       cups: [],
     });
 
-    render(await MemberPage(memberProps("cosmetics")));
+    render(await MemberPage(collectionProps("helmet")));
 
-    const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(headings.indexOf("頭盔")).toBe(headings.indexOf("集點卡外觀") + 1);
-    const rows = within(screen.getByRole("list", { name: "頭盔" })).getAllByRole("listitem");
-    const flag = rows.find((row) => row.textContent?.includes("終點旗"))!;
-    const red = rows.find((row) => row.textContent?.includes("紅線"))!;
+    const region = screen.getByRole("region", { name: "頭盔" });
+    expect(region).toHaveTextContent("會員頁與好友頁");
+    expect(region).toHaveTextContent("Assetto Corsa");
+    const cards = within(screen.getByRole("list", { name: "頭盔" })).getAllByRole("listitem");
+    const flag = cards.find((card) => card.textContent?.includes("終點旗"))!;
+    const red = cards.find((card) => card.textContent?.includes("紅線"))!;
     expect(red).toHaveTextContent("裝備中");
     expect(within(red).getByRole("button", { name: "卸下" })).toBeInTheDocument();
     expect(within(flag).getByRole("button", { name: "裝備" })).toBeInTheDocument();
     expect(flag.querySelector("svg[data-helmet='helmet.pattern']")).not.toBeNull();
+    expect(screen.getByRole("link", { name: "頭盔：紅線" })).toBeInTheDocument();
   });
 
-  it("shows 原色 and the palettes as tabs, each panel with its preview and action", async () => {
+  it("chooses palettes with swatches, each with its preview and action, the current one chosen", async () => {
     (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
     const blue = { ...look("派對常客"), params: { text: "派對常客", textColor: "#7dd3fc" } };
     (fetchMemberCosmetics as jest.Mock).mockResolvedValue({
@@ -1306,72 +1369,62 @@ describe("/member 收藏 tab", () => {
           palettes: [
             { id: "p-blue", name: "冰藍", price: 10, onSale: false, owned: true, current: true, look: blue },
             { id: "p-lava", name: "熔岩", price: 15, onSale: true, owned: false, current: false, look: blue },
+            { id: "p-gold", name: "舊金", price: 8, onSale: false, owned: false, current: false, look: blue },
           ],
         },
+        { id: "t2", kind: "title", name: "內戰鐵人", look: look("內戰鐵人"), onSale: true, equipped: false },
       ],
       cups: [],
     });
 
-    render(await MemberPage(memberProps("cosmetics")));
+    render(await MemberPage(collectionProps()));
 
     const group = screen.getByRole("group", { name: "「派對常客」的配色" });
-    const tabs = within(group).getAllByRole("radio");
-    expect(tabs.map((tab) => tab.closest("label")?.textContent)).toEqual(["原色", "冰藍", "熔岩"]);
-    expect(tabs.map((tab) => (tab as HTMLInputElement).checked)).toEqual([false, true, false]);
-    expect(tabs.map((tab) => tab.getAttribute("data-pick-input"))).toEqual(["0", "1", "2"]);
+    const swatches = within(group).getAllByRole("radio");
+    expect(swatches.map((swatch) => swatch.closest("label")?.textContent)).toEqual([
+      "原色（已擁有）",
+      "冰藍（使用中）",
+      "熔岩（15 點）",
+    ]);
+    expect(swatches.map((swatch) => (swatch as HTMLInputElement).checked)).toEqual([false, true, false]);
+    expect(swatches.map((swatch) => swatch.getAttribute("data-pick-input"))).toEqual(["0", "1", "2"]);
 
-    const row = group.closest("li")!;
-    expect(row).toHaveTextContent("裝備中");
-    expect(row.querySelector("span.text-lead.text-ink")).toBeNull();
-    const card = document.querySelector("[data-palettes='t1']")!;
+    const card = group.closest("li")!;
     expect(card).toHaveClass("pick-scope");
-    const panels = Array.from(card.querySelectorAll("[data-pick-panel]"));
-    expect(panels).toHaveLength(3);
-    expect(within(panels[0] as HTMLElement).getByRole("button", { name: "套用" })).toBeInTheDocument();
-    expect(panels[1]).toHaveTextContent("使用中");
-    expect(within(panels[1] as HTMLElement).queryByRole("button")).not.toBeInTheDocument();
-    expect(panels[2]).toHaveTextContent("15 點");
-    const buy = within(panels[2] as HTMLElement).getByRole("button", { name: "購買" });
-    expect(buy).toHaveAttribute("popovertarget", "buy-palette-p-lava");
+    expect(card).toHaveTextContent("派對常客");
+    expect(within(card).getByRole("button", { name: "卸下" })).toBeInTheDocument();
+    // Each option has two panels: its preview and its action.
+    expect(card.querySelectorAll("[data-pick-panel='1']")).toHaveLength(2);
+    const actionPanel = (index: number) => card.querySelectorAll(`[data-pick-panel='${index}']`)[1] as HTMLElement;
+    expect(within(actionPanel(0)).getByRole("button", { name: "套用" })).toBeInTheDocument();
+    expect(actionPanel(1)).toHaveTextContent("使用中");
+    expect(within(actionPanel(1)).queryByRole("button")).not.toBeInTheDocument();
+    expect(actionPanel(2)).toHaveTextContent("15 點");
+    expect(within(actionPanel(2)).getByRole("button", { name: "購買" })).toHaveAttribute(
+      "popovertarget",
+      "buy-palette-p-lava",
+    );
     expect(document.getElementById("buy-palette-p-lava")).toHaveTextContent(
       "要用 15 點購買「派對常客」的「熔岩」配色嗎？",
     );
-  });
 
-  it("keeps the name above a frame's palette tabs, since its preview shows the nickname", async () => {
-    (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
-    const frameLook = { template: "frame.line", params: { mainColor: "#e63946" }, imageUrl: null };
-    (fetchMemberCosmetics as jest.Mock).mockResolvedValue({
-      owned: [
-        {
-          id: "f1",
-          kind: "frame",
-          name: "火焰框",
-          look: frameLook,
-          originalLook: frameLook,
-          onSale: true,
-          equipped: false,
-          paletteId: null,
-          palettes: [{ id: "p1", name: "藍焰", price: 5, onSale: true, owned: false, current: false, look: frameLook }],
-        },
-      ],
-      cups: [],
-    });
-
-    render(await MemberPage(memberProps("cosmetics")));
-
-    const row = screen.getByRole("group", { name: "「火焰框」的配色" }).closest("li")!;
-    expect(row.querySelector("span.text-lead.text-ink")).toHaveTextContent("火焰框");
+    // A card without palettes has the same structure, just no swatches.
+    const plain = screen.getByText("內戰鐵人", { selector: "span.text-lead" }).closest("li")!;
+    expect(plain).not.toHaveClass("pick-scope");
+    expect(within(plain).queryByRole("group")).not.toBeInTheDocument();
+    expect(within(plain).getByRole("button", { name: "裝備" })).toBeInTheDocument();
   });
 
   it("points to the shop when the member owns nothing", async () => {
     (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
     (fetchMemberCosmetics as jest.Mock).mockResolvedValue({ owned: [], cups: [] });
 
-    render(await MemberPage(memberProps("cosmetics")));
+    render(await MemberPage(collectionProps()));
 
     expect(screen.getByText(/還沒有任何外觀/)).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "點數商店" })[0]).toHaveAttribute("href", "/shop#shelf-cosmetics");
+    expect(screen.queryByRole("region", { name: "目前裝備" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "收藏分類" })).not.toBeInTheDocument();
   });
 });
 

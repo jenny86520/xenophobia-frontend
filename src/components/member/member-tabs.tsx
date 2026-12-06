@@ -118,3 +118,26 @@ export function MemberTabColumns({ id, eyebrow, title, titleAside, main, side }:
     </section>
   );
 }
+
+type MemberTabWideProps = {
+  /** Id of the tab heading. */
+  id: string;
+  eyebrow: string;
+  title: string;
+  children: ReactNode;
+};
+
+/** A tab with its heading on top and one full-width column below. Used by the 收藏 tab. */
+export function MemberTabWide({ id, eyebrow, title, children }: MemberTabWideProps) {
+  return (
+    <section aria-labelledby={id}>
+      <div className="mb-10 flex flex-col gap-4">
+        <Eyebrow>{eyebrow}</Eyebrow>
+        <Heading level={2} id={id}>
+          {title}
+        </Heading>
+      </div>
+      <div className="flex flex-col gap-10">{children}</div>
+    </section>
+  );
+}

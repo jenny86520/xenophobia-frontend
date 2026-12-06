@@ -114,7 +114,7 @@ export default async function MemberPage({ searchParams }: PageProps<"/member">)
         ) : (
           <>
             <MemberTabs current={tab} counts={tabCounts(await fetchMemberPendingSummary())} />
-            {await tabContent(tab, profile, query.page, query.card)}
+            {await tabContent(tab, profile, query)}
           </>
         )}
       </Section>
@@ -130,7 +130,11 @@ function positiveInteger(value: QueryValue): number | undefined {
 }
 
 /** The open tab's content; only that tab's data is fetched. */
-async function tabContent(tab: MemberTab, profile: MemberProfile, page: QueryValue, card: QueryValue) {
+async function tabContent(
+  tab: MemberTab,
+  profile: MemberProfile,
+  { page, card, kind }: { page?: QueryValue; card?: QueryValue; kind?: QueryValue },
+) {
   if (tab === "profile") {
     const details: Array<{ label: string; value: ReactNode }> = [
       { label: "會員編號", value: profile.memberCode ?? "—" },
@@ -214,7 +218,7 @@ async function tabContent(tab: MemberTab, profile: MemberProfile, page: QueryVal
 
   if (tab === "cosmetics") {
     const collection = (await fetchMemberCosmetics()) ?? { owned: [], cups: [] };
-    return <MemberCosmeticsPanel collection={collection} nickname={profile.nickname} />;
+    return <MemberCosmeticsPanel collection={collection} nickname={profile.nickname} kind={kind} />;
   }
 
   if (tab === "videos") {

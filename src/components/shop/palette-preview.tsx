@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { TextLink } from "@/components/brand/text-link";
 import { CosmeticPreview } from "@/components/cosmetics/cosmetic-preview";
+import { PaletteSwatches } from "@/components/cosmetics/palette-swatches";
 import type { CosmeticLook, ShopPalette } from "@/types/cosmetic";
-import { swatchVars } from "@/utils/cosmetics";
 
 /** The parts of a shop card that preview its palettes. */
 export type PaletteCardParts = { picture: ReactNode; pictureOverlay: ReactNode; extra: ReactNode };
@@ -51,29 +51,17 @@ export function paletteCardParts({
             </span>
           ))}
         </span>
-        <fieldset className="flex max-w-36 flex-wrap-reverse justify-end gap-1.5">
-          <legend className="sr-only">預覽「{name}」的配色</legend>
-          {options.map((option, index) => (
-            <label key={option.id} className="block size-7 cursor-pointer">
-              <input
-                type="radio"
-                name={radioName}
-                data-pick-input={index}
-                defaultChecked={index === 0}
-                className="peer sr-only"
-              />
-              <span
-                aria-hidden="true"
-                data-swatch
-                style={swatchVars(option.look.params)}
-                className="block size-full rounded-sm border border-line-strong bg-surface bg-[linear-gradient(135deg,var(--swatch-a)_50%,var(--swatch-b)_50%)] peer-checked:outline-2 peer-checked:outline-offset-2 peer-checked:outline-ink peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50"
-              />
-              <span className="sr-only">
-                {option.name}（{priceText(option.price)}）
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <PaletteSwatches
+          legend={`預覽「${name}」的配色`}
+          name={radioName}
+          className="max-w-36 flex-wrap-reverse justify-end"
+          swatches={options.map((option, index) => ({
+            key: option.id,
+            look: option.look,
+            label: `${option.name}（${priceText(option.price)}）`,
+            checked: index === 0,
+          }))}
+        />
       </>
     ),
     extra: (
