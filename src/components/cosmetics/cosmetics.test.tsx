@@ -180,6 +180,91 @@ describe("frameProps", () => {
     expect(frameRow(null, "py-2").className).toBe("py-2");
   });
 
+  it("draws a defuse frame on the shared ring with its colours, speed and switches", () => {
+    const props = frameProps(
+      look("frame.defuse", {
+        mainColor: "#3a86ff",
+        progressColor: "#00e5ff",
+        cancelColor: "#ff3b30",
+        successColor: "#34c759",
+        speed: "medium",
+        cancel: false,
+      }),
+    );
+    expect(props).toMatchObject({
+      "data-frame": "frame.defuse",
+      "data-frame-label": "on",
+      "data-frame-cancel": "off",
+    });
+    expect(props.className).toContain("frame-ring");
+    expect(props.className).toContain("frame-defuse");
+    expect(props.style).toEqual({
+      "--skin-main": "#3a86ff",
+      "--skin-progress": "#00e5ff",
+      "--skin-cancel": "#ff3b30",
+      "--skin-success": "#34c759",
+      "--skin-speed": "7.5s",
+    });
+  });
+
+  it("sets a countdown frame's start speed and burst, dropping colours that are not #rrggbb", () => {
+    const props = frameProps(
+      look("frame.countdown", {
+        mainColor: "#e63946",
+        warningColor: "red",
+        burstColor: "#ffd23f",
+        speed: "fast",
+        burst: false,
+        label: false,
+      }),
+    );
+    expect(props).toMatchObject({
+      "data-frame": "frame.countdown",
+      "data-frame-label": "off",
+      "data-frame-burst": "off",
+      "data-frame-speed": "slow",
+    });
+    expect(props.className).toContain("frame-countdown");
+    expect(props.style).toEqual({ "--skin-main": "#e63946", "--skin-burst": "#ffd23f", "--skin-speed": "10s" });
+  });
+
+  it("sends an orbit frame's comets with their count, tail and direction, unknown choices falling back", () => {
+    const props = frameProps(
+      look("frame.orbit", {
+        mainColor: "#00e5ff",
+        trailColor: "#ff3df0",
+        count: "4",
+        trailLength: "long",
+        speed: "fast",
+        direction: "counterclockwise",
+      }),
+    );
+    expect(props).toMatchObject({
+      "data-frame": "frame.orbit",
+      "data-orbit-count": "4",
+      "data-orbit-tail": "long",
+      "data-orbit-direction": "counterclockwise",
+    });
+    expect(props.className).toContain("frame-orbit");
+    expect(props.style).toEqual({ "--skin-main": "#00e5ff", "--skin-trail": "#ff3df0", "--skin-speed": "3s" });
+    expect(
+      frameProps(look("frame.orbit", { mainColor: "#00e5ff", count: "3", trailLength: "huge", direction: "up" })),
+    ).toMatchObject({ "data-orbit-count": "2", "data-orbit-tail": "medium", "data-orbit-direction": "clockwise" });
+  });
+
+  it("spaces the ring frames 12px from their neighbours and carries their attributes onto the row", () => {
+    const defuse = frameRow(look("frame.defuse", { mainColor: "#3a86ff" }), "py-2");
+    expect(defuse).toMatchObject({ "data-frame-label": "on", "data-frame-cancel": "on" });
+    expect(defuse.className).toContain("my-3");
+    const orbit = frameRow(look("frame.orbit", { mainColor: "#00e5ff", count: "1" }), "py-2");
+    expect(orbit).toMatchObject({ "data-orbit-count": "1", "data-orbit-direction": "clockwise" });
+    expect(orbit.className).toContain("my-3");
+    expect(frameRow(look("frame.countdown", { mainColor: "#e63946" }), "py-2")).toMatchObject({
+      "data-frame-burst": "on",
+      "data-frame-speed": "slow",
+    });
+  });
+
   it("draws an image frame's stored picture on the border, nothing else from the URL", () => {
     const props = frameProps(look("frame.image", { image: "x.png", mainColor: "#e63946" }, FRAME_IMAGE));
     expect(props.className).toContain("frame-image");
@@ -201,6 +286,22 @@ describe("frameProps", () => {
 });
 
 describe("CosmeticPreview", () => {
+  it("carries a ring frame's switches onto the preview, so its text and comets are drawn", () => {
+    const { container } = render(
+      <CosmeticPreview
+        kind="frame"
+        look={look("frame.defuse", { mainColor: "#3a86ff", label: true, cancel: false })}
+      />,
+    );
+    const frame = container.querySelector('[data-frame="frame.defuse"]');
+    expect(frame).toHaveAttribute("data-frame-label", "on");
+    expect(frame).toHaveAttribute("data-frame-cancel", "off");
+    const orbit = render(
+      <CosmeticPreview kind="frame" look={look("frame.orbit", { mainColor: "#00e5ff", count: "4" })} />,
+    ).container.querySelector('[data-frame="frame.orbit"]');
+    expect(orbit).toHaveAttribute("data-orbit-count", "4");
+  });
+
   const NEW_LOOKS: Array<[string, CosmeticLook, string]> = [
     [
       "title",

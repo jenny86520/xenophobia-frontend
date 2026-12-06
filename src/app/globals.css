@@ -1993,6 +1993,1284 @@
 }
 
 /*
+ * Ring frames (frame.defuse, frame.countdown, frame.orbit; spec member-cosmetics 拆彈框／C4 倒數框／
+ * 環繞流星框). The shared part every later ring frame can reuse:
+ * - The row keeps a transparent 2px border (so it is as big as other framed rows and hides the
+ *   separator); ::before lies 12px around the row and draws the border itself as four 2px edge
+ *   layers in --ring-base (background-origin: content-box, which is exactly the row's border box).
+ *   A template adds its own layers above them in --ring-layers (declared on its ::before).
+ * - The glow is ::before's drop-shadow(0 0 --ring-glow-size --ring-glow) plus a second one for a
+ *   burst (--ring-burst-size, --ring-burst). It only lights painted pixels, so the empty middle never
+ *   glows. (A mask that kept only the ring would cut the glow off: filters run before masks.)
+ * - Perimeter units: one lap is 0–100 clockwise from the top left corner, top 40, right 10,
+ *   bottom 40, left 10 (fixed, whatever the row's shape). An edge layer turns a unit u into a colour
+ *   stop: top (u − 0) × 2.5%, right (u − 40) × 10%, bottom (u − 50) × 2.5% (to left), left
+ *   (u − 90) × 10% (to top); stops past an edge are simply cut, so a line bends round each corner.
+ * - With data-frame-label="on" a mask cuts a notch of --ring-gap at the top left (8px from the
+ *   corner, through the glow above and below too) and ::after writes the template's fixed English
+ *   text there in 10px mono inside a small box (1px border, faint fill), both coloured by
+ *   --ring-text; the box always spans the notch (--ring-gap, the longest text plus 14px) less
+ *   3px either side, the text centred, so shorter texts never leave the notch half empty. The text is `content: … / ""`, empty for
+ *   assistive tech (the frame is decoration). Without mask support: a whole border and no text.
+ * A template sets --ring-base, --ring-layers, --ring-glow(-size), --ring-text, --ring-gap and the
+ * animations that drive them, all on the row (registered properties inherit into the pseudos).
+ * Reduced motion: each base animation only changes colour, glow or the text (a cosmetic exception,
+ * spec visual-design-system 減少動態效果); the moving version is swapped in under no-preference.
+ */
+@property --ring-base {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --ring-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --ring-glow-size {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --ring-burst {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --ring-burst-size {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.frame-ring {
+  --ring-base: var(--skin-main);
+  position: relative;
+}
+
+.frame-ring::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  padding: 12px;
+  pointer-events: none;
+  font: 600 10px/1 var(--font-mono, ui-monospace, monospace);
+  background:
+    var(--ring-layers, linear-gradient(transparent 0 0)),
+    linear-gradient(var(--ring-base) 0 0) 0 0 / 100% 2px,
+    linear-gradient(var(--ring-base) 0 0) 100% 0 / 2px 100%,
+    linear-gradient(var(--ring-base) 0 0) 0 100% / 100% 2px,
+    linear-gradient(var(--ring-base) 0 0) 0 0 / 2px 100%;
+  background-origin: content-box;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 var(--ring-glow-size) var(--ring-glow))
+    drop-shadow(0 0 var(--ring-burst-size) var(--ring-burst));
+}
+
+/* The text is only drawn where the notch can be cut; otherwise ::after stays out of the row. */
+.frame-ring::after {
+  display: none;
+}
+
+@supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+  .frame-ring[data-frame-label="on"]::before {
+    -webkit-mask:
+      linear-gradient(#000 0 0) 20px 0 / var(--ring-gap, 0px) 22px no-repeat,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) 20px 0 / var(--ring-gap, 0px) 22px no-repeat,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+
+  .frame-ring[data-frame-label="on"]::after {
+    display: block;
+    position: absolute;
+    top: -1px;
+    left: 9px;
+    box-sizing: border-box;
+    width: calc(var(--ring-gap, 0px) - 6px);
+    translate: 0 -50%;
+    padding: 2px 3px;
+    text-align: center;
+    border: 1px solid currentColor;
+    border-radius: 2px;
+    background: color-mix(in oklch, currentColor 12%, transparent);
+    pointer-events: none;
+    white-space: nowrap;
+    font: 600 10px/1 var(--font-mono, ui-monospace, monospace);
+    color: var(--ring-text, var(--ring-base));
+  }
+}
+
+/*
+ * Defuse frame (frame.defuse): --defuse-p (0–100, smooth) is how far the trace has gone and
+ * --defuse-step the text: 0–100 the percentage, 101 CANCELLED, 102 DEFUSED. Both are set at the same
+ * keyframes, so the number always matches the line (an integer animates by rounding). One cycle with
+ * the cancelled take (data-frame-cancel="on"): 0–35% trace to 71, 35–42% hold and turn the cancel
+ * colour, 42–50% take back to 0 (still CANCELLED), 50–85% trace to 100, 85–100% DEFUSED with a glow.
+ * Without it: 0–85% trace to 100, then DEFUSED. --skin-speed is 10s or 7.5s a cycle.
+ * Reduced motion (the base animation): no trace, the whole border fades main → progress → cancel →
+ * success while the text changes as usual.
+ * xpa-defuse-label maps each step to its text: counter() never uses a counter style's prefix or
+ * suffix, so every value is listed as its own string (system: fixed, from 0).
+ */
+@property --defuse-p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --defuse-step {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --defuse-trace {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@counter-style xpa-defuse-label {
+  system: fixed 0;
+  symbols: "DEFUSING 0%" "DEFUSING 1%" "DEFUSING 2%" "DEFUSING 3%" "DEFUSING 4%" "DEFUSING 5%" "DEFUSING 6%"
+    "DEFUSING 7%" "DEFUSING 8%" "DEFUSING 9%" "DEFUSING 10%" "DEFUSING 11%" "DEFUSING 12%" "DEFUSING 13%" "DEFUSING 14%"
+    "DEFUSING 15%" "DEFUSING 16%" "DEFUSING 17%" "DEFUSING 18%" "DEFUSING 19%" "DEFUSING 20%" "DEFUSING 21%"
+    "DEFUSING 22%" "DEFUSING 23%" "DEFUSING 24%" "DEFUSING 25%" "DEFUSING 26%" "DEFUSING 27%" "DEFUSING 28%"
+    "DEFUSING 29%" "DEFUSING 30%" "DEFUSING 31%" "DEFUSING 32%" "DEFUSING 33%" "DEFUSING 34%" "DEFUSING 35%"
+    "DEFUSING 36%" "DEFUSING 37%" "DEFUSING 38%" "DEFUSING 39%" "DEFUSING 40%" "DEFUSING 41%" "DEFUSING 42%"
+    "DEFUSING 43%" "DEFUSING 44%" "DEFUSING 45%" "DEFUSING 46%" "DEFUSING 47%" "DEFUSING 48%" "DEFUSING 49%"
+    "DEFUSING 50%" "DEFUSING 51%" "DEFUSING 52%" "DEFUSING 53%" "DEFUSING 54%" "DEFUSING 55%" "DEFUSING 56%"
+    "DEFUSING 57%" "DEFUSING 58%" "DEFUSING 59%" "DEFUSING 60%" "DEFUSING 61%" "DEFUSING 62%" "DEFUSING 63%"
+    "DEFUSING 64%" "DEFUSING 65%" "DEFUSING 66%" "DEFUSING 67%" "DEFUSING 68%" "DEFUSING 69%" "DEFUSING 70%"
+    "DEFUSING 71%" "DEFUSING 72%" "DEFUSING 73%" "DEFUSING 74%" "DEFUSING 75%" "DEFUSING 76%" "DEFUSING 77%"
+    "DEFUSING 78%" "DEFUSING 79%" "DEFUSING 80%" "DEFUSING 81%" "DEFUSING 82%" "DEFUSING 83%" "DEFUSING 84%"
+    "DEFUSING 85%" "DEFUSING 86%" "DEFUSING 87%" "DEFUSING 88%" "DEFUSING 89%" "DEFUSING 90%" "DEFUSING 91%"
+    "DEFUSING 92%" "DEFUSING 93%" "DEFUSING 94%" "DEFUSING 95%" "DEFUSING 96%" "DEFUSING 97%" "DEFUSING 98%"
+    "DEFUSING 99%" "DEFUSING 100%" "CANCELLED" "DEFUSED";
+}
+
+.frame-defuse {
+  --defuse-progress: var(--skin-progress, var(--skin-main));
+  --defuse-trace: var(--defuse-progress);
+  --ring-base: var(--defuse-trace);
+  --ring-glow: var(--defuse-trace);
+  --ring-text: var(--defuse-trace);
+  --ring-gap: calc(13ch + 14px);
+  animation: xpa-defuse-calm var(--skin-speed, 10s) linear infinite;
+}
+
+.frame-defuse[data-frame-cancel="off"] {
+  animation-name: xpa-defuse-calm-plain;
+}
+
+.frame-defuse::before {
+  --ring-layers:
+    linear-gradient(to right, var(--defuse-trace) calc((var(--defuse-p)) * 2.5%), transparent 0) 0 0 / 100% 2px,
+    linear-gradient(to bottom, var(--defuse-trace) calc((var(--defuse-p) - 40) * 10%), transparent 0) 100% 0 / 2px 100%,
+    linear-gradient(to left, var(--defuse-trace) calc((var(--defuse-p) - 50) * 2.5%), transparent 0) 0 100% / 100% 2px,
+    linear-gradient(to top, var(--defuse-trace) calc((var(--defuse-p) - 90) * 10%), transparent 0) 0 0 / 2px 100%;
+}
+
+.frame-defuse::after {
+  counter-reset: defuse-step var(--defuse-step);
+  content: counter(defuse-step, xpa-defuse-label) / "";
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .frame-defuse {
+    --ring-base: var(--skin-main);
+    animation-name: xpa-defuse-trace;
+  }
+
+  .frame-defuse[data-frame-cancel="off"] {
+    animation-name: xpa-defuse-trace-plain;
+  }
+}
+
+@keyframes xpa-defuse-calm {
+  0% {
+    --defuse-step: 0;
+    --defuse-trace: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  35% {
+    --defuse-step: 71;
+    --defuse-trace: var(--defuse-progress);
+  }
+  35.01% {
+    --defuse-step: 101;
+    --defuse-trace: var(--defuse-progress);
+  }
+  38%,
+  47% {
+    --defuse-trace: var(--skin-cancel, var(--defuse-progress));
+  }
+  49.99% {
+    --defuse-step: 101;
+  }
+  50% {
+    --defuse-step: 0;
+    --defuse-trace: var(--skin-main);
+  }
+  85% {
+    --defuse-step: 100;
+    --defuse-trace: var(--defuse-progress);
+    --ring-glow-size: 0px;
+  }
+  85.01% {
+    --defuse-step: 102;
+  }
+  88% {
+    --defuse-trace: var(--skin-success, var(--defuse-progress));
+    --ring-glow-size: 8px;
+  }
+  100% {
+    --defuse-step: 102;
+    --defuse-trace: var(--skin-success, var(--defuse-progress));
+    --ring-glow-size: 3px;
+  }
+}
+
+@keyframes xpa-defuse-calm-plain {
+  0% {
+    --defuse-step: 0;
+    --defuse-trace: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  85% {
+    --defuse-step: 100;
+    --defuse-trace: var(--defuse-progress);
+    --ring-glow-size: 0px;
+  }
+  85.01% {
+    --defuse-step: 102;
+  }
+  88% {
+    --defuse-trace: var(--skin-success, var(--defuse-progress));
+    --ring-glow-size: 8px;
+  }
+  100% {
+    --defuse-step: 102;
+    --defuse-trace: var(--skin-success, var(--defuse-progress));
+    --ring-glow-size: 3px;
+  }
+}
+
+@keyframes xpa-defuse-trace {
+  0% {
+    --defuse-p: 0;
+    --defuse-step: 0;
+    --defuse-trace: var(--defuse-progress);
+    --ring-glow-size: 0px;
+  }
+  35% {
+    --defuse-p: 71;
+    --defuse-step: 71;
+    --defuse-trace: var(--defuse-progress);
+  }
+  35.01% {
+    --defuse-step: 101;
+  }
+  37% {
+    --defuse-trace: var(--skin-cancel, var(--defuse-progress));
+  }
+  42% {
+    --defuse-p: 71;
+  }
+  49.99% {
+    --defuse-step: 101;
+    --defuse-trace: var(--skin-cancel, var(--defuse-progress));
+  }
+  50% {
+    --defuse-p: 0;
+    --defuse-step: 0;
+    --defuse-trace: var(--defuse-progress);
+  }
+  85% {
+    --defuse-p: 100;
+    --defuse-step: 100;
+    --defuse-trace: var(--defuse-progress);
+    --ring-glow-size: 0px;
+  }
+  85.01% {
+    --defuse-step: 102;
+  }
+  88% {
+    --defuse-trace: var(--skin-success, var(--defuse-progress));
+    --ring-glow-size: 8px;
+  }
+  100% {
+    --defuse-p: 100;
+    --defuse-step: 102;
+    --defuse-trace: var(--skin-success, var(--defuse-progress));
+    --ring-glow-size: 3px;
+  }
+}
+
+@keyframes xpa-defuse-trace-plain {
+  0% {
+    --defuse-p: 0;
+    --defuse-step: 0;
+    --defuse-trace: var(--defuse-progress);
+    --ring-glow-size: 0px;
+  }
+  85% {
+    --defuse-p: 100;
+    --defuse-step: 100;
+    --defuse-trace: var(--defuse-progress);
+    --ring-glow-size: 0px;
+  }
+  85.01% {
+    --defuse-step: 102;
+  }
+  88% {
+    --defuse-trace: var(--skin-success, var(--defuse-progress));
+    --ring-glow-size: 8px;
+  }
+  100% {
+    --defuse-p: 100;
+    --defuse-step: 102;
+    --defuse-trace: var(--skin-success, var(--defuse-progress));
+    --ring-glow-size: 3px;
+  }
+}
+
+/*
+ * C4 countdown frame (frame.countdown): --c4-n counts down once a second (from 5 in a 7s cycle,
+ * from 9 in a 10s one; steps, so the text ticks like a clock) and ::after writes C4 00:0N. Under
+ * no-preference the whole border flashes the warning colour, each flash sooner than the last but
+ * never closer than 0.34 s (under 3 flashes a second, WCAG 2.3.1); at 0 it stays lit, and with
+ * data-frame-burst="on" a glow in the burst colour swells to 10px and fades in the last second (glow
+ * only, nothing moves). Reduced motion (the base animation): the border breathes between the main
+ * and warning colours every 2.5 s, no burst; the count goes on.
+ */
+@property --c4-n {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 5;
+}
+
+@property --c4-line {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+.frame-countdown {
+  --c4-n: 9;
+  --c4-warn: var(--skin-warning, var(--skin-main));
+  --c4-line: var(--skin-main);
+  --ring-base: var(--c4-line);
+  --ring-glow: var(--c4-line);
+  --ring-text: var(--c4-line);
+  --ring-burst: transparent;
+  --ring-gap: calc(8ch + 14px);
+  animation:
+    xpa-c4-count-slow var(--skin-speed, 10s) linear infinite,
+    xpa-c4-breathe 2.5s ease-in-out infinite;
+}
+
+.frame-countdown[data-frame-speed="medium"] {
+  --c4-n: 5;
+  animation-name: xpa-c4-count-medium, xpa-c4-breathe;
+}
+
+.frame-countdown::after {
+  counter-reset: c4-n var(--c4-n);
+  content: "C4 00:0" counter(c4-n) / "";
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .frame-countdown {
+    animation:
+      xpa-c4-count-slow var(--skin-speed, 10s) linear infinite,
+      xpa-c4-blink-slow var(--skin-speed, 10s) linear infinite;
+  }
+
+  .frame-countdown[data-frame-speed="medium"] {
+    animation-name: xpa-c4-count-medium, xpa-c4-blink-medium;
+  }
+
+  .frame-countdown[data-frame-burst="on"] {
+    animation:
+      xpa-c4-count-slow var(--skin-speed, 10s) linear infinite,
+      xpa-c4-blink-slow var(--skin-speed, 10s) linear infinite,
+      xpa-c4-burst-slow var(--skin-speed, 10s) ease-out infinite;
+  }
+
+  .frame-countdown[data-frame-burst="on"][data-frame-speed="medium"] {
+    animation-name: xpa-c4-count-medium, xpa-c4-blink-medium, xpa-c4-burst-medium;
+  }
+}
+
+@keyframes xpa-c4-breathe {
+  0%,
+  100% {
+    --c4-line: var(--skin-main);
+  }
+  50% {
+    --c4-line: var(--c4-warn);
+  }
+}
+
+@keyframes xpa-c4-count-medium {
+  0% {
+    --c4-n: 5;
+    animation-timing-function: steps(5, end);
+  }
+  71.43%,
+  100% {
+    --c4-n: 0;
+  }
+}
+
+@keyframes xpa-c4-count-slow {
+  0% {
+    --c4-n: 9;
+    animation-timing-function: steps(9, end);
+  }
+  90%,
+  100% {
+    --c4-n: 0;
+  }
+}
+
+@keyframes xpa-c4-blink-medium {
+  0% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  1.71% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  7.86% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  14.29% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  15.74% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  20.96% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  26.43% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  27.67% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  32.1% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  36.74% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  37.8% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  41.57% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  45.51% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  46.41% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  49.62% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  52.97% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  53.73% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  56.46% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  59.31% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  59.96% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  62.28% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  64.7% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  65.28% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  67.37% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  71.41% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  71.43% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  92.86% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  100% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+}
+
+@keyframes xpa-c4-blink-slow {
+  0% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  1.2% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  5.5% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  10% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  11.1% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  15.06% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  19.2% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  20.22% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  23.85% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  27.66% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  28.59% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  31.94% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  35.44% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  36.3% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  39.38% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  42.6% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  43.39% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  46.22% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  49.19% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  49.92% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  52.52% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  55.25% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  55.92% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  58.32% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  60.83% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  61.45% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  63.65% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  65.96% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  66.53% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  68.56% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  70.68% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  71.2% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  73.07% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  75.02% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  75.5% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  77.21% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  79.01% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  79.45% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  81.03% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  82.68% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  83.09% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  84.55% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  86.08% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  86.49% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  87.95% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  89.99% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+  90% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  95% {
+    --c4-line: var(--c4-warn);
+    --ring-glow-size: 6px;
+  }
+  100% {
+    --c4-line: var(--skin-main);
+    --ring-glow-size: 0px;
+  }
+}
+
+@keyframes xpa-c4-burst-medium {
+  0%,
+  71.43% {
+    --ring-burst: var(--skin-burst, var(--c4-warn));
+    --ring-burst-size: 0px;
+  }
+  85.71% {
+    --ring-burst: var(--skin-burst, var(--c4-warn));
+    --ring-burst-size: 10px;
+  }
+  100% {
+    --ring-burst: transparent;
+    --ring-burst-size: 10px;
+  }
+}
+
+@keyframes xpa-c4-burst-slow {
+  0%,
+  90% {
+    --ring-burst: var(--skin-burst, var(--c4-warn));
+    --ring-burst-size: 0px;
+  }
+  95% {
+    --ring-burst: var(--skin-burst, var(--c4-warn));
+    --ring-burst-size: 10px;
+  }
+  100% {
+    --ring-burst: transparent;
+    --ring-burst-size: 10px;
+  }
+}
+
+/*
+ * Orbit frame (frame.orbit): 1, 2 or 4 comets run round the border, each its own --orbit-pK going
+ * 0 → 100 once per --skin-speed (6s/4s/3s, never faster), the k-th delayed by −(k − 1)/count of a
+ * lap so they spread evenly (no mod() needed). A comet is six edge layers in the perimeter units
+ * above: the four edges plus the left edge at −10–0 and the top edge at 100–140, so a tail crossing
+ * the start of the lap stays visible. Its head is --orbit-pK, its tail --orbit-tail units (10/20/35)
+ * behind it, fading from transparent to the trail colour; counterclockwise runs the lap backwards
+ * and puts the tail ahead in units (--orbit-back/--orbit-ahead, --orbit-a/--orbit-b swap). Reduced
+ * motion (the base animation): no comets, the border breathes between the main and trail colours
+ * every 2.5 s. The glow stays at 3px.
+ */
+@property --orbit-p1 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --orbit-p2 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --orbit-p3 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --orbit-p4 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.frame-orbit {
+  --orbit-trail: var(--skin-trail, var(--skin-main));
+  --orbit-tail: 20;
+  --orbit-back: var(--orbit-tail);
+  --orbit-ahead: 0;
+  --orbit-a: transparent;
+  --orbit-b: var(--orbit-trail);
+  --ring-glow: color-mix(in oklch, var(--skin-main) 60%, transparent);
+  --ring-glow-size: 3px;
+  animation: xpa-orbit-breathe 2.5s ease-in-out infinite;
+}
+
+.frame-orbit[data-orbit-tail="short"] {
+  --orbit-tail: 10;
+}
+
+.frame-orbit[data-orbit-tail="long"] {
+  --orbit-tail: 35;
+}
+
+.frame-orbit[data-orbit-direction="counterclockwise"] {
+  --orbit-back: 0;
+  --orbit-ahead: var(--orbit-tail);
+  --orbit-a: var(--orbit-trail);
+  --orbit-b: transparent;
+}
+
+@keyframes xpa-orbit-breathe {
+  0%,
+  100% {
+    --ring-base: var(--skin-main);
+  }
+  50% {
+    --ring-base: var(--orbit-trail);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .frame-orbit {
+    --ring-base: var(--skin-main);
+    animation: xpa-orbit-p1 var(--skin-speed, 4s) linear infinite;
+  }
+
+  .frame-orbit[data-orbit-count="2"] {
+    animation:
+      xpa-orbit-p1 var(--skin-speed, 4s) linear infinite,
+      xpa-orbit-p2 var(--skin-speed, 4s) linear calc(var(--skin-speed, 4s) / -2) infinite;
+  }
+
+  .frame-orbit[data-orbit-count="4"] {
+    animation:
+      xpa-orbit-p1 var(--skin-speed, 4s) linear infinite,
+      xpa-orbit-p2 var(--skin-speed, 4s) linear calc(var(--skin-speed, 4s) / -4) infinite,
+      xpa-orbit-p3 var(--skin-speed, 4s) linear calc(var(--skin-speed, 4s) / -2) infinite,
+      xpa-orbit-p4 var(--skin-speed, 4s) linear calc(var(--skin-speed, 4s) * -0.75) infinite;
+  }
+
+  .frame-orbit[data-orbit-direction="counterclockwise"] {
+    animation-direction: reverse;
+  }
+
+  .frame-orbit::before {
+    --ring-layers:
+      linear-gradient(
+          to right,
+          transparent calc((var(--orbit-p1) - var(--orbit-back)) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back)) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead)) * 2.5%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead)) * 2.5%)
+        )
+        0 0 / 100% 2px,
+      linear-gradient(
+          to bottom,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) - 40) * 10%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) - 40) * 10%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) - 40) * 10%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) - 40) * 10%)
+        )
+        100% 0 / 2px 100%,
+      linear-gradient(
+          to left,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) - 50) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) - 50) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) - 50) * 2.5%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) - 50) * 2.5%)
+        )
+        0 100% / 100% 2px,
+      linear-gradient(
+          to top,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) - 90) * 10%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) - 90) * 10%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) - 90) * 10%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) - 90) * 10%)
+        )
+        0 0 / 2px 100%,
+      linear-gradient(
+          to top,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) + 10) * 10%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) + 10) * 10%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) + 10) * 10%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) + 10) * 10%)
+        )
+        0 0 / 2px 100%,
+      linear-gradient(
+          to right,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) - 100) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) - 100) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) - 100) * 2.5%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) - 100) * 2.5%)
+        )
+        0 0 / 100% 2px;
+  }
+
+  .frame-orbit[data-orbit-count="2"]::before {
+    --ring-layers:
+      linear-gradient(
+          to right,
+          transparent calc((var(--orbit-p1) - var(--orbit-back)) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back)) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead)) * 2.5%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead)) * 2.5%)
+        )
+        0 0 / 100% 2px,
+      linear-gradient(
+          to bottom,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) - 40) * 10%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) - 40) * 10%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) - 40) * 10%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) - 40) * 10%)
+        )
+        100% 0 / 2px 100%,
+      linear-gradient(
+          to left,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) - 50) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) - 50) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) - 50) * 2.5%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) - 50) * 2.5%)
+        )
+        0 100% / 100% 2px,
+      linear-gradient(
+          to top,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) - 90) * 10%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) - 90) * 10%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) - 90) * 10%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) - 90) * 10%)
+        )
+        0 0 / 2px 100%,
+      linear-gradient(
+          to top,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) + 10) * 10%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) + 10) * 10%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) + 10) * 10%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) + 10) * 10%)
+        )
+        0 0 / 2px 100%,
+      linear-gradient(
+          to right,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) - 100) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) - 100) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) - 100) * 2.5%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) - 100) * 2.5%)
+        )
+        0 0 / 100% 2px,
+      linear-gradient(
+          to right,
+          transparent calc((var(--orbit-p2) - var(--orbit-back)) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p2) - var(--orbit-back)) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p2) + var(--orbit-ahead)) * 2.5%),
+          transparent calc((var(--orbit-p2) + var(--orbit-ahead)) * 2.5%)
+        )
+        0 0 / 100% 2px,
+      linear-gradient(
+          to bottom,
+          transparent calc((var(--orbit-p2) - var(--orbit-back) - 40) * 10%),
+          var(--orbit-a) calc((var(--orbit-p2) - var(--orbit-back) - 40) * 10%),
+          var(--orbit-b) calc((var(--orbit-p2) + var(--orbit-ahead) - 40) * 10%),
+          transparent calc((var(--orbit-p2) + var(--orbit-ahead) - 40) * 10%)
+        )
+        100% 0 / 2px 100%,
+      linear-gradient(
+          to left,
+          transparent calc((var(--orbit-p2) - var(--orbit-back) - 50) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p2) - var(--orbit-back) - 50) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p2) + var(--orbit-ahead) - 50) * 2.5%),
+          transparent calc((var(--orbit-p2) + var(--orbit-ahead) - 50) * 2.5%)
+        )
+        0 100% / 100% 2px,
+      linear-gradient(
+          to top,
+          transparent calc((var(--orbit-p2) - var(--orbit-back) - 90) * 10%),
+          var(--orbit-a) calc((var(--orbit-p2) - var(--orbit-back) - 90) * 10%),
+          var(--orbit-b) calc((var(--orbit-p2) + var(--orbit-ahead) - 90) * 10%),
+          transparent calc((var(--orbit-p2) + var(--orbit-ahead) - 90) * 10%)
+        )
+        0 0 / 2px 100%,
+      linear-gradient(
+          to top,
+          transparent calc((var(--orbit-p2) - var(--orbit-back) + 10) * 10%),
+          var(--orbit-a) calc((var(--orbit-p2) - var(--orbit-back) + 10) * 10%),
+          var(--orbit-b) calc((var(--orbit-p2) + var(--orbit-ahead) + 10) * 10%),
+          transparent calc((var(--orbit-p2) + var(--orbit-ahead) + 10) * 10%)
+        )
+        0 0 / 2px 100%,
+      linear-gradient(
+          to right,
+          transparent calc((var(--orbit-p2) - var(--orbit-back) - 100) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p2) - var(--orbit-back) - 100) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p2) + var(--orbit-ahead) - 100) * 2.5%),
+          transparent calc((var(--orbit-p2) + var(--orbit-ahead) - 100) * 2.5%)
+        )
+        0 0 / 100% 2px;
+  }
+
+  .frame-orbit[data-orbit-count="4"]::before {
+    --ring-layers:
+      linear-gradient(
+          to right,
+          transparent calc((var(--orbit-p1) - var(--orbit-back)) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back)) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead)) * 2.5%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead)) * 2.5%)
+        )
+        0 0 / 100% 2px,
+      linear-gradient(
+          to bottom,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) - 40) * 10%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) - 40) * 10%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) - 40) * 10%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) - 40) * 10%)
+        )
+        100% 0 / 2px 100%,
+      linear-gradient(
+          to left,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) - 50) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) - 50) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) - 50) * 2.5%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) - 50) * 2.5%)
+        )
+        0 100% / 100% 2px,
+      linear-gradient(
+          to top,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) - 90) * 10%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) - 90) * 10%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) - 90) * 10%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) - 90) * 10%)
+        )
+        0 0 / 2px 100%,
+      linear-gradient(
+          to top,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) + 10) * 10%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) + 10) * 10%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) + 10) * 10%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) + 10) * 10%)
+        )
+        0 0 / 2px 100%,
+      linear-gradient(
+          to right,
+          transparent calc((var(--orbit-p1) - var(--orbit-back) - 100) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p1) - var(--orbit-back) - 100) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p1) + var(--orbit-ahead) - 100) * 2.5%),
+          transparent calc((var(--orbit-p1) + var(--orbit-ahead) - 100) * 2.5%)
+        )
+        0 0 / 100% 2px,
+      linear-gradient(
+          to right,
+          transparent calc((var(--orbit-p2) - var(--orbit-back)) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p2) - var(--orbit-back)) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p2) + var(--orbit-ahead)) * 2.5%),
+          transparent calc((var(--orbit-p2) + var(--orbit-ahead)) * 2.5%)
+        )
+        0 0 / 100% 2px,
+      linear-gradient(
+          to bottom,
+          transparent calc((var(--orbit-p2) - var(--orbit-back) - 40) * 10%),
+          var(--orbit-a) calc((var(--orbit-p2) - var(--orbit-back) - 40) * 10%),
+          var(--orbit-b) calc((var(--orbit-p2) + var(--orbit-ahead) - 40) * 10%),
+          transparent calc((var(--orbit-p2) + var(--orbit-ahead) - 40) * 10%)
+        )
+        100% 0 / 2px 100%,
+      linear-gradient(
+          to left,
+          transparent calc((var(--orbit-p2) - var(--orbit-back) - 50) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p2) - var(--orbit-back) - 50) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p2) + var(--orbit-ahead) - 50) * 2.5%),
+          transparent calc((var(--orbit-p2) + var(--orbit-ahead) - 50) * 2.5%)
+        )
+        0 100% / 100% 2px,
+      linear-gradient(
+          to top,
+          transparent calc((var(--orbit-p2) - var(--orbit-back) - 90) * 10%),
+          var(--orbit-a) calc((var(--orbit-p2) - var(--orbit-back) - 90) * 10%),
+          var(--orbit-b) calc((var(--orbit-p2) + var(--orbit-ahead) - 90) * 10%),
+          transparent calc((var(--orbit-p2) + var(--orbit-ahead) - 90) * 10%)
+        )
+        0 0 / 2px 100%,
+      linear-gradient(
+          to top,
+          transparent calc((var(--orbit-p2) - var(--orbit-back) + 10) * 10%),
+          var(--orbit-a) calc((var(--orbit-p2) - var(--orbit-back) + 10) * 10%),
+          var(--orbit-b) calc((var(--orbit-p2) + var(--orbit-ahead) + 10) * 10%),
+          transparent calc((var(--orbit-p2) + var(--orbit-ahead) + 10) * 10%)
+        )
+        0 0 / 2px 100%,
+      linear-gradient(
+          to right,
+          transparent calc((var(--orbit-p2) - var(--orbit-back) - 100) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p2) - var(--orbit-back) - 100) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p2) + var(--orbit-ahead) - 100) * 2.5%),
+          transparent calc((var(--orbit-p2) + var(--orbit-ahead) - 100) * 2.5%)
+        )
+        0 0 / 100% 2px,
+      linear-gradient(
+          to right,
+          transparent calc((var(--orbit-p3) - var(--orbit-back)) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p3) - var(--orbit-back)) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p3) + var(--orbit-ahead)) * 2.5%),
+          transparent calc((var(--orbit-p3) + var(--orbit-ahead)) * 2.5%)
+        )
+        0 0 / 100% 2px,
+      linear-gradient(
+          to bottom,
+          transparent calc((var(--orbit-p3) - var(--orbit-back) - 40) * 10%),
+          var(--orbit-a) calc((var(--orbit-p3) - var(--orbit-back) - 40) * 10%),
+          var(--orbit-b) calc((var(--orbit-p3) + var(--orbit-ahead) - 40) * 10%),
+          transparent calc((var(--orbit-p3) + var(--orbit-ahead) - 40) * 10%)
+        )
+        100% 0 / 2px 100%,
+      linear-gradient(
+          to left,
+          transparent calc((var(--orbit-p3) - var(--orbit-back) - 50) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p3) - var(--orbit-back) - 50) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p3) + var(--orbit-ahead) - 50) * 2.5%),
+          transparent calc((var(--orbit-p3) + var(--orbit-ahead) - 50) * 2.5%)
+        )
+        0 100% / 100% 2px,
+      linear-gradient(
+          to top,
+          transparent calc((var(--orbit-p3) - var(--orbit-back) - 90) * 10%),
+          var(--orbit-a) calc((var(--orbit-p3) - var(--orbit-back) - 90) * 10%),
+          var(--orbit-b) calc((var(--orbit-p3) + var(--orbit-ahead) - 90) * 10%),
+          transparent calc((var(--orbit-p3) + var(--orbit-ahead) - 90) * 10%)
+        )
+        0 0 / 2px 100%,
+      linear-gradient(
+          to top,
+          transparent calc((var(--orbit-p3) - var(--orbit-back) + 10) * 10%),
+          var(--orbit-a) calc((var(--orbit-p3) - var(--orbit-back) + 10) * 10%),
+          var(--orbit-b) calc((var(--orbit-p3) + var(--orbit-ahead) + 10) * 10%),
+          transparent calc((var(--orbit-p3) + var(--orbit-ahead) + 10) * 10%)
+        )
+        0 0 / 2px 100%,
+      linear-gradient(
+          to right,
+          transparent calc((var(--orbit-p3) - var(--orbit-back) - 100) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p3) - var(--orbit-back) - 100) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p3) + var(--orbit-ahead) - 100) * 2.5%),
+          transparent calc((var(--orbit-p3) + var(--orbit-ahead) - 100) * 2.5%)
+        )
+        0 0 / 100% 2px,
+      linear-gradient(
+          to right,
+          transparent calc((var(--orbit-p4) - var(--orbit-back)) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p4) - var(--orbit-back)) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p4) + var(--orbit-ahead)) * 2.5%),
+          transparent calc((var(--orbit-p4) + var(--orbit-ahead)) * 2.5%)
+        )
+        0 0 / 100% 2px,
+      linear-gradient(
+          to bottom,
+          transparent calc((var(--orbit-p4) - var(--orbit-back) - 40) * 10%),
+          var(--orbit-a) calc((var(--orbit-p4) - var(--orbit-back) - 40) * 10%),
+          var(--orbit-b) calc((var(--orbit-p4) + var(--orbit-ahead) - 40) * 10%),
+          transparent calc((var(--orbit-p4) + var(--orbit-ahead) - 40) * 10%)
+        )
+        100% 0 / 2px 100%,
+      linear-gradient(
+          to left,
+          transparent calc((var(--orbit-p4) - var(--orbit-back) - 50) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p4) - var(--orbit-back) - 50) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p4) + var(--orbit-ahead) - 50) * 2.5%),
+          transparent calc((var(--orbit-p4) + var(--orbit-ahead) - 50) * 2.5%)
+        )
+        0 100% / 100% 2px,
+      linear-gradient(
+          to top,
+          transparent calc((var(--orbit-p4) - var(--orbit-back) - 90) * 10%),
+          var(--orbit-a) calc((var(--orbit-p4) - var(--orbit-back) - 90) * 10%),
+          var(--orbit-b) calc((var(--orbit-p4) + var(--orbit-ahead) - 90) * 10%),
+          transparent calc((var(--orbit-p4) + var(--orbit-ahead) - 90) * 10%)
+        )
+        0 0 / 2px 100%,
+      linear-gradient(
+          to top,
+          transparent calc((var(--orbit-p4) - var(--orbit-back) + 10) * 10%),
+          var(--orbit-a) calc((var(--orbit-p4) - var(--orbit-back) + 10) * 10%),
+          var(--orbit-b) calc((var(--orbit-p4) + var(--orbit-ahead) + 10) * 10%),
+          transparent calc((var(--orbit-p4) + var(--orbit-ahead) + 10) * 10%)
+        )
+        0 0 / 2px 100%,
+      linear-gradient(
+          to right,
+          transparent calc((var(--orbit-p4) - var(--orbit-back) - 100) * 2.5%),
+          var(--orbit-a) calc((var(--orbit-p4) - var(--orbit-back) - 100) * 2.5%),
+          var(--orbit-b) calc((var(--orbit-p4) + var(--orbit-ahead) - 100) * 2.5%),
+          transparent calc((var(--orbit-p4) + var(--orbit-ahead) - 100) * 2.5%)
+        )
+        0 0 / 100% 2px;
+  }
+}
+
+@keyframes xpa-orbit-p1 {
+  from {
+    --orbit-p1: 0;
+  }
+  to {
+    --orbit-p1: 100;
+  }
+}
+
+@keyframes xpa-orbit-p2 {
+  from {
+    --orbit-p2: 0;
+  }
+  to {
+    --orbit-p2: 100;
+  }
+}
+
+@keyframes xpa-orbit-p3 {
+  from {
+    --orbit-p3: 0;
+  }
+  to {
+    --orbit-p3: 100;
+  }
+}
+
+@keyframes xpa-orbit-p4 {
+  from {
+    --orbit-p4: 0;
+  }
+  to {
+    --orbit-p4: 100;
+  }
+}
+
+/*
  * Shine titles (title.shine): the text in --skin-text with a band of --skin-shine sweeping left to
  * right in 1.2 s, then 1.8 s of rest (3 s a cycle, never flashing; both colours passed 4.5:1 and so
  * did their midpoint). With reduced motion (a cosmetic exception, spec visual-design-system 減少動態
@@ -2294,7 +3572,7 @@
     scroll-behavior: auto !important;
   }
 
-  *:not(.frame-pulse, .frame-flame, .title-shine, .stamp-mark, .stamp-bonus),
+  *:not(.frame-pulse, .frame-flame, .frame-ring, .title-shine, .stamp-mark, .stamp-bonus),
   *:not(.frame-flame)::before,
   *:not(.frame-flame)::after {
     animation-duration: 0.01ms !important;
