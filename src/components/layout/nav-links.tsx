@@ -105,8 +105,7 @@ type NavGroupMenuProps = {
 
 /**
  * A group in the header: a button opening its links in a native popover, so it opens without
- * JavaScript, closes on Esc or a click outside, and lives in the top layer (the home header's
- * clip-path reveal cannot cut it off). Placed under the button with CSS anchor positioning
+ * JavaScript, closes on Esc or a click outside, and lives in the top layer. Placed under the button with CSS anchor positioning
  * (.nav-group-menu in globals.css, with a fixed fallback). It opens only on a click, never on hover.
  */
 function NavGroupMenu({ group, pathname, count, className, renderLink }: NavGroupMenuProps) {

@@ -19,14 +19,11 @@ type SiteHeaderProps = {
 /**
  * Brand, primary navigation and CTA (design §1). Below 1280px (xl) nav and CTA move into MobileMenu:
  * the five items with their counts fit at 1024px only beside a short CTA, and the CTA's label is
- * whatever the admins type (measured in nav-regroup).
- * On the home page `.site-header` (globals.css) is hidden over the hero and fades in fixed at
- * the top once the hero scrolls away (a mouse at the top of the hero unrolls it at once); without
- * support for that it stays an ordinary header.
+ * whatever the admins type (measured in nav-regroup). The home page shows it like every other page.
  */
 export function SiteHeader({ brandName, cta, memberIceCreams = 0, newsUnread = 0 }: SiteHeaderProps) {
   return (
-    <header className="site-header border-b border-line-subtle">
+    <header className="border-b border-line-subtle">
       <Container className="flex min-h-16 items-center justify-between gap-6 py-3">
         <Link
           href="/"

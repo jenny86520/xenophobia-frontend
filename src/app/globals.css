@@ -732,8 +732,7 @@
   }
 
   /*
-   * A header nav group's links (NavGroupMenu): a native popover, so it sits in the top layer above
-   * the home header's clip-path reveal. Anchored under its button where CSS anchor positioning is
+   * A header nav group's links (NavGroupMenu): a native popover, so it sits in the top layer. Anchored under its button where CSS anchor positioning is
    * supported, else pinned under the header at the right gutter. Same surface as the dialogs.
    */
   .nav-group-menu {
@@ -1225,118 +1224,6 @@
     color-mix(in oklab, var(--xpa-signal) 35%, var(--xpa-surface-elevated)) 0%,
     var(--xpa-surface-elevated) 70%
   );
-}
-
-/*
- * Home header: hidden over the hero, then fixed at the top and fading in as the hero
- * scrolls out (a view timeline on #hero, shared through timeline-scope). Only opacity
- * and pointer-events animate: a transform would make the header the containing block
- * of the fixed full-screen MobileMenu panel. Keyboard focus inside shows it at once; with a
- * mouse, hovering the top of the hero unrolls it from the top (clip-path). Without
- * support, with reduced motion or on other pages, it stays the ordinary header.
- */
-@supports (animation-timeline: view()) and (timeline-scope: --hero) and selector(:has(*)) {
-  @media (prefers-reduced-motion: no-preference) {
-    body:has(#hero) {
-      timeline-scope: --hero;
-      /* --header-shown turns 1 where the scroll fade-in begins (read by the hover rule below). */
-      animation: xpa-header-shown linear both;
-      animation-timeline: --hero;
-      animation-range: exit 40% exit 41%;
-    }
-    #hero {
-      view-timeline: --hero block;
-    }
-    body:has(#hero) .site-header {
-      position: fixed;
-      inset-inline: 0;
-      top: 0;
-      z-index: 30;
-      background-color: var(--background);
-      animation: xpa-header-reveal linear both;
-      animation-timeline: --hero;
-      animation-range: exit 40% exit 90%;
-    }
-    /* Mouse and trackpad: the hidden header keeps receiving the pointer (only opacity is
-       animated), so moving to the top of the hero hovers it and it unrolls from the top. A
-       click always comes after that hover, so no invisible link is ever clicked. Touch has no
-       hover, so there the hidden header stays unclickable. Once the hero starts to leave (where
-       the scroll fade-in begins) a hovered header simply shows with no animation: replaying the
-       unroll there (even with its clip overridden) made Chrome hit-test the pressed button as
-       clipped, drop the hover and send a quick click to the page behind (measured in
-       nav-regroup). Without style queries it keeps unrolling on every hover. */
-    @media (hover: hover) and (pointer: fine) {
-      body:has(#hero) .site-header {
-        animation-name: xpa-header-reveal-opacity;
-      }
-      body:has(#hero) .site-header:hover {
-        animation: xpa-header-drop 200ms ease-out both;
-      }
-      @container style(--header-shown: 1) {
-        body:has(#hero) .site-header:hover {
-          animation: none;
-        }
-      }
-    }
-    /* Keyboard focus only: after clicking the logo to return home, focus stays on that
-       link (not :focus-visible), and the header must start hidden like a fresh visit. */
-    body:has(#hero) .site-header:has(:focus-visible) {
-      animation: none;
-    }
-    /* Anchored sections are not hidden under the fixed header. */
-    body:has(#hero) main section[id] {
-      scroll-margin-top: 5rem;
-    }
-  }
-}
-
-@keyframes xpa-header-reveal {
-  from {
-    opacity: 0;
-    pointer-events: none;
-  }
-  to {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-
-@keyframes xpa-header-reveal-opacity {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Unrolls from the top, then ends at none so nothing stays clipped (a clip also limits hit testing). */
-@keyframes xpa-header-drop {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  99% {
-    clip-path: inset(0);
-  }
-  to {
-    clip-path: none;
-  }
-}
-
-/* 0 while the hero still covers the top, 1 from where the header's scroll fade-in begins. */
-@property --header-shown {
-  syntax: "<integer>";
-  inherits: true;
-  initial-value: 0;
-}
-
-@keyframes xpa-header-shown {
-  from {
-    --header-shown: 0;
-  }
-  to {
-    --header-shown: 1;
-  }
 }
 
 /*
