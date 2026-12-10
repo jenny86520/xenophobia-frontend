@@ -4,7 +4,8 @@ import { formatCount, MetaLabel } from "@/components/brand/meta-label";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { PartyFilters } from "@/components/party/party-filters";
-import { PartyRow } from "@/components/party/party-row";
+import { CardGrid } from "@/components/brand/card-grid";
+import { PartyCard } from "@/components/party/party-card";
 import { fetchPartyList } from "@/lib/public-content-client";
 import { parsePartyFilters } from "@/utils/party-filters";
 
@@ -37,17 +38,11 @@ export default async function PartyPage({ searchParams }: PageProps<"/party">) {
         {parties.length === 0 ? (
           <p className="mt-6 border-t border-line pt-8 text-lead text-ink-secondary">沒有符合目前篩選條件的活動。</p>
         ) : (
-          <ul className="mt-6 border-b border-line">
+          <CardGrid className="mt-6">
             {parties.map((party) => (
-              <PartyRow
-                key={party.id}
-                party={party}
-                showLifecycleBadge={true}
-                metaFields="date-category"
-                titleAs="h2"
-              />
+              <PartyCard key={party.id} party={party} showLifecycleBadge={true} titleAs="h2" />
             ))}
-          </ul>
+          </CardGrid>
         )}
       </Section>
     </main>

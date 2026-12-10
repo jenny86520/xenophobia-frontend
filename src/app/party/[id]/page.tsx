@@ -8,8 +8,9 @@ import { PlainText } from "@/components/brand/plain-text";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
-import { MatchRow } from "@/components/match/match-row";
-import { RaceEventRow } from "@/components/racing/race-event-row";
+import { CardGrid } from "@/components/brand/card-grid";
+import { MatchCard } from "@/components/match/match-card";
+import { RaceEventCard } from "@/components/racing/race-event-card";
 import { LocationValue } from "@/components/party/location-value";
 import { PartyRegistration } from "@/components/party/party-registration";
 import { PartyStatusBadges } from "@/components/party/party-status-badges";
@@ -223,11 +224,11 @@ export default async function PartyDetailPage({ params }: PageProps<"/party/[id]
                 內戰場次
               </Heading>
             </div>
-            <ul className="col-span-4 border-b border-line md:col-span-8 lg:col-span-8 lg:col-start-5">
+            <CardGrid className="col-span-4 md:col-span-8 lg:col-span-12">
               {matches.items.map((match) => (
-                <MatchRow key={match.id} match={match} />
+                <MatchCard key={match.id} match={match} />
               ))}
-            </ul>
+            </CardGrid>
           </EditorialGrid>
         </Section>
       )}
@@ -241,11 +242,11 @@ export default async function PartyDetailPage({ params }: PageProps<"/party/[id]
                 賽車賽事
               </Heading>
             </div>
-            <ul className="col-span-4 border-b border-line md:col-span-8 lg:col-span-8 lg:col-start-5">
+            <CardGrid className="col-span-4 md:col-span-8 lg:col-span-12">
               {raceEvents.map((event) => (
-                <RaceEventRow key={event.id} event={event} />
+                <RaceEventCard key={event.id} event={event} />
               ))}
-            </ul>
+            </CardGrid>
           </EditorialGrid>
         </Section>
       )}

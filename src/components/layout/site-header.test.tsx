@@ -17,6 +17,13 @@ describe("SiteHeader", () => {
     expect(screen.getByRole("link", { name: "About" })).not.toHaveAttribute("aria-current");
   });
 
+  it("offers the menu button only from 768px to 1279px (phones use the bottom tab bar)", () => {
+    const { container } = render(<SiteHeader brandName="XenoPhobiA" cta={null} />);
+    expect(screen.getByRole("button", { name: "Menu" })).toHaveClass("hidden", "md:inline-flex", "xl:hidden");
+    // The home page floats this header over the Hero through `.site-header` (globals.css).
+    expect(container.querySelector("header")).toHaveClass("site-header");
+  });
+
   it("marks Shop on the point shop", () => {
     mockPathname.mockReturnValue("/shop");
     render(<SiteHeader brandName="XenoPhobiA" cta={null} />);

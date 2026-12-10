@@ -11,16 +11,22 @@ import type { Legends as LegendsData } from "@/types/legends";
 export const HOME_LEGEND_PLACES = 3;
 
 /**
- * 3 · Legends (in place of the old gallery, right after the games): the top three of the overall ranking as a podium
+ * Legends: the top three of the overall ranking as a podium
  * of gold, silver and bronze trophies (LegendPodium), with a link to /legends. Places come from the backend, ties included.
  */
-export function Legends({ legends }: { legends: LegendsData }) {
+export function Legends({
+  legends,
+  index,
+}: {
+  legends: LegendsData;
+  /** Chapter number in the page's eyebrow sequence. */ index: number;
+}) {
   const top = legends.overall.entries.filter((entry) => entry.rank <= HOME_LEGEND_PLACES);
   return (
     <Section labelledBy="legends-title" ruled className="reveal" id="legends">
       <EditorialGrid className="gap-y-8">
         <div className="col-span-4 flex flex-col gap-4 md:col-span-8 lg:col-span-4">
-          <Eyebrow index={3}>Legends</Eyebrow>
+          <Eyebrow index={index}>Legends</Eyebrow>
           <Heading level={2} id="legends-title">
             傳奇榜
           </Heading>

@@ -9,7 +9,8 @@ import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
 import { LocationValue } from "@/components/party/location-value";
 import { PartyCoverBackdrop } from "@/components/party/party-cover-backdrop";
-import { PartyRow } from "@/components/party/party-row";
+import { CardGrid } from "@/components/brand/card-grid";
+import { PartyCard } from "@/components/party/party-card";
 import { PartyStatusBadges } from "@/components/party/party-status-badges";
 import type { NextParty, PartySummary } from "@/types/party";
 import { cn } from "@/lib/utils";
@@ -18,19 +19,21 @@ import { formatPartyTime, UNDECIDED } from "@/utils/party-time";
 type EventsProps = {
   nextParty: NextParty | null;
   recentParties: PartySummary[];
+  /** Chapter number in the page's eyebrow sequence. */
+  index: number;
 };
 
 /**
- * 4 · Events: the next party as this issue's cover story, then recent issues. The whole
+ * Events: the next party as this issue's cover story, then recent issues. The whole
  * next-party block is clickable through its one title link (stretched with ::after); any
  * other interactive element added inside must sit above it (`relative z-10`).
  */
-export function Events({ nextParty, recentParties }: EventsProps) {
+export function Events({ nextParty, recentParties, index }: EventsProps) {
   return (
     <Section labelledBy="events-title" ruled className="reveal" id="events">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-4">
-          <Eyebrow index={4}>Events</Eyebrow>
+          <Eyebrow index={index}>Events</Eyebrow>
           <Heading level={2} id="events-title">
             活動
           </Heading>
@@ -121,11 +124,11 @@ export function Events({ nextParty, recentParties }: EventsProps) {
       {recentParties.length > 0 && (
         <div className="mt-section-tight">
           <MetaLabel>Recent</MetaLabel>
-          <ul className="mt-4 border-b border-line">
+          <CardGrid className="mt-4">
             {recentParties.map((party) => (
-              <PartyRow key={party.id} party={party} showLifecycleBadge={false} metaFields="date-time" />
+              <PartyCard key={party.id} party={party} showLifecycleBadge={false} />
             ))}
-          </ul>
+          </CardGrid>
         </div>
       )}
     </Section>

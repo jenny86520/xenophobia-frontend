@@ -36,6 +36,10 @@ describe("/guide", () => {
       ["每日簽到", "/guide/checkin"],
       ["新手入門", "/guide/f1"],
     ]);
+    // Each card leads with a hidden icon: the slot's own, a book for free entries.
+    expect(links.map((a) => a.querySelector("svg")?.getAttribute("aria-hidden"))).toEqual(["true", "true"]);
+    expect(links[0].querySelector("svg")).toHaveClass("lucide-calendar-check");
+    expect(links[1].querySelector("svg")).toHaveClass("lucide-book-open");
   });
 
   it("says when nothing is published yet", async () => {

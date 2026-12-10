@@ -659,26 +659,21 @@ describe("party race events block", () => {
 
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings.indexOf("內戰場次")).toBeLessThan(headings.indexOf("賽車賽事"));
-    expect(screen.getByRole("link", { name: "R12 週五 GT3" })).toHaveAttribute(
-      "href",
-      "/games/assetto-corsa/events/e12",
-    );
-    expect(screen.getByRole("link", { name: "冬季盃・第 1 站" })).toHaveAttribute(
-      "href",
-      "/games/assetto-corsa/championships/winter",
-    );
+    // Each race is one card linking to its event; the championship round is text only.
+    const card = (name: RegExp) => screen.getByRole("link", { name });
+    expect(card(/R12 週五 GT3/)).toHaveAttribute("href", "/games/assetto-corsa/events/e12");
+    expect(card(/R12 週五 GT3/)).toHaveTextContent("冬季盃・第 1 站");
+    expect(screen.queryByRole("link", { name: "冬季盃・第 1 站" })).not.toBeInTheDocument();
     const races = within(screen.getByRole("region", { name: "賽車賽事" }));
     expect(races.getByText("報名中")).toBeInTheDocument();
     expect(races.getByText("已完賽")).toBeInTheDocument();
-    // The track's photo sits behind R12's row as decoration; R13's track has none.
-    const backdrop = (name: string) =>
-      screen.getByRole("link", { name }).closest("li")!.querySelector("[data-cover-backdrop]");
-    expect(backdrop("R12 週五 GT3")).toHaveAttribute("aria-hidden", "true");
-    expect(backdrop("R12 週五 GT3")!.querySelector("img")).toHaveAttribute(
+    // The track's photo leads R12's card as decoration; R13's track has none.
+    expect(card(/R12 週五 GT3/).querySelector("img")).toHaveAttribute(
       "src",
       expect.stringContaining("/media/images/spa.jpg"),
     );
-    expect(backdrop("R13 夜衝")).toBeNull();
+    expect(card(/R12 週五 GT3/).querySelector("img")).toHaveAttribute("alt", "");
+    expect(card(/R13 夜衝/).querySelector("img")).toBeNull();
   });
 });
 

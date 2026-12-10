@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { BrandName } from "@/components/brand/brand-name";
 import { Container } from "@/components/brand/container";
-import { CtaLink } from "@/components/brand/cta-link";
 import { EditorialGrid } from "@/components/brand/editorial-grid";
 import { MetaLabel } from "@/components/brand/meta-label";
 import { Placeholder } from "@/components/brand/placeholder";
@@ -90,18 +89,6 @@ export function Hero({ profile, nextParty }: HeroProps) {
             {profile.introduction && (
               <p className="max-w-[45ch] text-lead whitespace-pre-line text-ink-secondary">{profile.introduction}</p>
             )}
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-              {profile.primaryCtaLabel && profile.primaryCtaUrl ? (
-                <CtaLink href={profile.primaryCtaUrl} label={profile.primaryCtaLabel} />
-              ) : (
-                <Placeholder name="brand.primary-cta" label="主要 CTA" inline />
-              )}
-              {profile.secondaryCtaLabel && profile.secondaryCtaUrl ? (
-                <CtaLink href={profile.secondaryCtaUrl} label={profile.secondaryCtaLabel} variant="secondary" />
-              ) : (
-                <Placeholder name="brand.secondary-cta" label="次要 CTA" inline />
-              )}
-            </div>
           </div>
 
           {nextParty && (

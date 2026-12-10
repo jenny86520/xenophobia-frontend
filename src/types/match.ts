@@ -153,6 +153,11 @@ export type MatchSummary = {
   createdAt: string;
   /** Who created it: 管理員 for matches made in the admin, else the member's nickname at the time. */
   createdBy: string;
+  /**
+   * The map the veto decided (imageUrl: its image when the veto started, a backend path for mediaUrl, or null);
+   * null before that. Missing from an older backend, which means the same as null.
+   */
+  finalMap?: { name: string; imageUrl: string | null } | null;
 };
 
 export type MatchPlayer = {

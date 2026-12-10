@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
-import Link from "next/link";
-import { CoverBackdrop } from "@/components/brand/cover-backdrop";
+import { CardGrid } from "@/components/brand/card-grid";
 import { CtaLink } from "@/components/brand/cta-link";
 import { Heading } from "@/components/brand/typography";
 import { PageHeader } from "@/components/brand/page-header";
@@ -10,10 +9,8 @@ import { GameTabs } from "@/components/games/game-tabs";
 import { GuideButton } from "@/components/guide/guide-button";
 import { fetchMemberProfile, fetchRaceEvents } from "@/lib/member-session";
 import { fetchGuide } from "@/lib/public-content-client";
-import { cn } from "@/lib/utils";
-import { formatTaipeiDateTime } from "@/utils/datetime";
 import { GAME_PAGES } from "@/utils/game-pages";
-import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
+import { RaceEventCard } from "@/components/racing/race-event-card";
 import { EVENT_SECTIONS } from "@/utils/race-event";
 
 export const metadata: Metadata = pageMetadata({
@@ -60,52 +57,11 @@ export default async function AssettoCorsaPage() {
               <Heading level={2} id={`events-${section.title}`}>
                 {section.title}
               </Heading>
-              <ul className="mt-4 divide-y divide-line-subtle border-y border-line-subtle">
+              <CardGrid className="mt-4">
                 {items.map((event) => (
-                  <li
-                    key={event.id}
-                    className={cn(
-                      "relative isolate flex flex-col gap-1 overflow-hidden py-4 sm:flex-row sm:items-baseline sm:justify-between",
-                      event.trackImageUrl && "px-3",
-                    )}
-                  >
-                    <CoverBackdrop src={event.trackImageUrl} />
-                    <div className="flex flex-col gap-1">
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <RaceEventStatusBadge status={event.status} />
-                        <Link
-                          href={`/games/assetto-corsa/events/${event.id}`}
-                          className="text-lead text-ink underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                        >
-                          <span className="font-mono text-ink-muted">{event.code}</span> {event.title}
-                        </Link>
-                      </div>
-                      <p className="text-caption text-ink-secondary">
-                        {event.kind === "timed" ? "計時賽" : "正賽"}・{event.trackName}
-                        {event.kind === "race" ? `・${event.entryCount} 人報名` : ""}
-                        {event.party && (
-                          <>
-                            ・
-                            <Link
-                              href={`/party/${event.party.id}`}
-                              className="underline underline-offset-4 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                            >
-                              {event.party.title}
-                            </Link>
-                          </>
-                        )}
-                      </p>
-                    </div>
-                    <p className="text-caption text-ink-muted">
-                      {event.kind === "timed" && event.startsAt && event.endsAt
-                        ? `${formatTaipeiDateTime(event.startsAt)} – ${formatTaipeiDateTime(event.endsAt)}`
-                        : event.startsAt
-                          ? formatTaipeiDateTime(event.startsAt)
-                          : `開場者：${event.hostName}`}
-                    </p>
-                  </li>
+                  <RaceEventCard key={event.id} event={event} />
                 ))}
-              </ul>
+              </CardGrid>
             </section>
           );
         })}

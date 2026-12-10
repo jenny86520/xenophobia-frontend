@@ -40,3 +40,23 @@ describe("Hero wordmark", () => {
     expect(heading.className).not.toContain("whitespace-nowrap");
   });
 });
+
+describe("Hero buttons", () => {
+  it("has no call-to-action buttons: the header above it and the closing section carry them", () => {
+    render(
+      <Hero
+        profile={{
+          ...profile("XenoPhobiA"),
+          primaryCtaLabel: "Youtube",
+          primaryCtaUrl: "https://www.youtube.com/@xpa_game",
+          secondaryCtaLabel: "Party",
+          secondaryCtaUrl: "/party",
+        }}
+        nextParty={null}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: /Youtube/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Party/ })).not.toBeInTheDocument();
+    expect(document.querySelector('[data-placeholder$="-cta"]')).toBeNull();
+  });
+});

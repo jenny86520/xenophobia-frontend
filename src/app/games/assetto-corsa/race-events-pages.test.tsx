@@ -259,29 +259,24 @@ describe("/games/assetto-corsa", () => {
     expect(screen.getByRole("link", { name: "設定檔" })).toBeInTheDocument();
   });
 
-  it("puts the track's photo behind a row that has one, as decoration (spec race-events 賽事的賽道照片)", async () => {
+  it("leads a card with the track's photo, as decoration (spec race-events 賽事的賽道照片)", async () => {
     (fetchRaceEvents as jest.Mock).mockResolvedValue([
       { ...summary, trackImageUrl: "/media/images/vallelunga.jpg" },
       { ...summary, id: "e2", code: "R11", title: "上週", status: "finished", trackImageUrl: null },
     ]);
     render(await AssettoCorsaPage());
-    const row = (name: RegExp) => screen.getByRole("link", { name }).closest("li")!;
-    const backdrop = row(/R12 週五 GT3/).querySelector("[data-cover-backdrop]");
-    expect(backdrop).toHaveAttribute("aria-hidden", "true");
-    expect(backdrop!.querySelector("img")).toHaveAttribute("alt", "");
-    expect(backdrop!.querySelector("img")).toHaveAttribute(
-      "src",
-      expect.stringContaining("/media/images/vallelunga.jpg"),
-    );
-    expect(row(/R12 週五 GT3/)).toHaveClass("relative", "isolate", "overflow-hidden", "px-3");
-    expect(row(/R11 上週/).querySelector("[data-cover-backdrop]")).toBeNull();
-    expect(row(/R11 上週/)).not.toHaveClass("px-3");
+    const card = (name: RegExp) => screen.getByRole("link", { name });
+    const photo = card(/R12 週五 GT3/).querySelector("img");
+    expect(photo).toHaveAttribute("alt", "");
+    expect(photo).toHaveAttribute("src", expect.stringContaining("/media/images/vallelunga.jpg"));
+    expect(card(/R11 上週/).querySelector("img")).toBeNull();
   });
 
-  it("links each event's party", async () => {
+  it("names each event's party as text on its card", async () => {
     (fetchRaceEvents as jest.Mock).mockResolvedValue([{ ...summary, party: { id: "night", title: "11/8 賽車夜" } }]);
     render(await AssettoCorsaPage());
-    expect(screen.getByRole("link", { name: "11/8 賽車夜" })).toHaveAttribute("href", "/party/night");
+    expect(screen.getByRole("link", { name: /R12 週五 GT3/ })).toHaveTextContent("11/8 賽車夜");
+    expect(screen.queryByRole("link", { name: "11/8 賽車夜" })).not.toBeInTheDocument();
   });
 });
 

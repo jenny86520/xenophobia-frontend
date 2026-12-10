@@ -9,11 +9,13 @@ import {
 } from "@/lib/public-content-client";
 import { Closing } from "./_sections/closing";
 import { Events } from "./_sections/events";
+import { GameCards } from "./_sections/game-cards";
 import { Games } from "./_sections/games";
 import { Hero } from "./_sections/hero";
 import { Legends } from "./_sections/legends";
 import { BrandMarquee } from "./_sections/marquee";
 import { News } from "./_sections/news";
+import { Start } from "./_sections/start";
 import { Statement } from "./_sections/statement";
 
 export const metadata: Metadata = pageMetadata({
@@ -24,8 +26,9 @@ export const metadata: Metadata = pageMetadata({
 });
 
 /**
- * Brand home (design §1): Hero, the scrolling wordmark, Statement, What we play, Legends,
- * Events, News (最新消息 only; the milestones live on /about), Closing. Rendered on the server per request; Countdown is the only client island.
+ * Brand home (spec party-catalog 首頁): Hero, Start (three ways in), Games (game cards, then the carousel), Events,
+ * News (最新消息 only; the milestones live on /about), Legends, the scrolling wordmark, the brand statement and
+ * Closing. Chapter numbers are given here, in that order. Rendered on the server per request.
  */
 export default async function HomePage() {
   const [about, upcoming, parties, legends, news] = await Promise.all([
@@ -40,15 +43,17 @@ export default async function HomePage() {
   return (
     <main id="main">
       <Hero profile={teamProfile} nextParty={upcoming.nextParty} />
+      <Start index={1} />
+      <Games games={games} index={2} lead={<GameCards />} />
+      <Events nextParty={upcoming.nextParty} recentParties={upcoming.recentParties} index={3} />
+      <News items={news} index={4} />
+      <Legends legends={legends} index={5} />
       <BrandMarquee name={teamProfile.name} />
       <Statement
         profile={teamProfile}
         stats={{ members: stats.members, parties: parties.length, games: games.length }}
+        index={6}
       />
-      <Games games={games} index={2} />
-      <Legends legends={legends} />
-      <Events nextParty={upcoming.nextParty} recentParties={upcoming.recentParties} />
-      <News items={news} index={5} />
       <Closing profile={teamProfile} contacts={contactInfo} />
     </main>
   );

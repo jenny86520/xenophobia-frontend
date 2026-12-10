@@ -12,16 +12,19 @@ type StatementProps = {
   profile: TeamProfile;
   /** Figures derived from real data only (spec: founded year, members, parties, games). */
   stats: { members: number; parties: number; games: number };
+  /** Chapter number in the page's eyebrow sequence. */
+  index: number;
 };
 
-/** 2 · Statement: what do we believe? Manifesto, mission, data-derived figures and a link to /about. */
-export function Statement({ profile, stats }: StatementProps) {
-  const paragraphs = profile.mission.split(/\n\s*\n/).filter(Boolean);
-
+/**
+ * Who we are: the brand statement, data-derived figures and a link to /about. The mission is only on /about
+ * (spec party-catalog 品牌宣言不再有使命全文).
+ */
+export function Statement({ profile, stats, index }: StatementProps) {
   return (
     <Section labelledBy="statement-title" ruled className="reveal" id="statement">
       <EditorialGrid className="gap-y-10">
-        <Eyebrow index={1} className="col-span-4 md:col-span-8 lg:col-span-2">
+        <Eyebrow index={index} className="col-span-4 md:col-span-8 lg:col-span-2">
           Who we are
         </Eyebrow>
         <div className="col-span-4 md:col-span-8 lg:col-span-9 lg:col-start-3">
@@ -40,11 +43,6 @@ export function Statement({ profile, stats }: StatementProps) {
         </div>
 
         <div className="col-span-4 flex flex-col gap-6 md:col-span-8 lg:col-span-5 lg:col-start-3">
-          {paragraphs.map((text, i) => (
-            <p key={i} className="max-w-[65ch] text-body text-ink-secondary">
-              {text}
-            </p>
-          ))}
           <CtaLink href="/about" label="About us" variant="secondary" className="self-start text-body" />
         </div>
 

@@ -1021,10 +1021,33 @@
     color: var(--xpa-signal);
   }
 
+  /*
+   * Cards on a card wall (PartyCard, MatchCard, guide, home start and game cards; spec 品牌特效 卡片聚焦): a hairline
+   * border that turns signal red on hover, on focus inside and when a link in it is keyboard-focused (a card that is
+   * one link draws its focus ring with utilities). The picture zooms and the arrow slides only without reduced motion (below);
+   * otherwise only the border changes. Idle colours live here so the hover rules (same layer) win.
+   */
+  .link-card {
+    border-color: var(--xpa-line);
+    transition: border-color 200ms ease-out;
+  }
+  .link-card-arrow {
+    color: var(--xpa-ink-muted);
+  }
+  .link-card:hover,
+  .link-card:focus-within,
+  .link-card:has(a:focus-visible) {
+    border-color: var(--xpa-signal);
+  }
+  .link-card:hover .link-card-arrow,
+  .link-card:focus-within .link-card-arrow {
+    color: var(--xpa-signal);
+  }
   @media (prefers-reduced-motion: no-preference) {
     .cta-arrow,
     .list-row-arrow,
-    .next-party-arrow {
+    .next-party-arrow,
+    .link-card-arrow {
       transition:
         translate 160ms ease-out,
         color 160ms ease-out;
@@ -1032,6 +1055,17 @@
     .next-party:hover .next-party-arrow,
     .next-party:has(a:focus-visible) .next-party-arrow {
       translate: 4px 0;
+    }
+    .link-card:hover .link-card-arrow,
+    .link-card:focus-within .link-card-arrow {
+      translate: 4px 0;
+    }
+    .link-card-media img {
+      transition: scale 300ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .link-card:hover .link-card-media img,
+    .link-card:focus-within .link-card-media img {
+      scale: 1.03;
     }
     .cta-primary:hover .cta-arrow,
     .cta-primary:focus-visible .cta-arrow,
@@ -1217,8 +1251,8 @@
   );
 }
 
-/* A map without an image: a diagonal brand-red wash on the elevated surface. */
-.map-card-fallback {
+/* A picture that is missing (veto map cards, CardMedia): a diagonal brand-red wash on the elevated surface. */
+.card-fallback {
   background: linear-gradient(
     135deg,
     color-mix(in oklab, var(--xpa-signal) 35%, var(--xpa-surface-elevated)) 0%,
@@ -3478,4 +3512,66 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/*
+ * Phone bottom navigation (MobileTabBar; spec visual-design-system 手機底部導覽列). Below 768px the bar takes
+ * --tab-bar-space at the bottom of the screen: the body leaves that much room so the footer's last line stays
+ * visible, and BackToTop and the queue notice sit above it. From 768px it is 0 and the bar is hidden.
+ */
+:root {
+  --tab-bar-space: calc(3.5rem + 1px + env(safe-area-inset-bottom, 0px));
+}
+@media (width >= 48rem) {
+  :root {
+    --tab-bar-space: 0px;
+  }
+}
+body {
+  padding-bottom: var(--tab-bar-space);
+}
+.tab-bar {
+  border-top: 1px solid var(--xpa-line);
+  background-color: color-mix(in oklab, var(--xpa-surface-elevated) 96%, transparent);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+/* The current tab: a signal rule on top, besides the brighter text (never colour alone). */
+.tab-bar-item[data-current]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 25%;
+  right: 25%;
+  height: 2px;
+  background-color: var(--xpa-signal);
+}
+/* Games' links: a native popover just above the bar, across the gutter. */
+.tab-bar-menu {
+  inset: auto;
+  bottom: calc(var(--tab-bar-space) + 0.5rem);
+  left: var(--container-gutter);
+  right: var(--container-gutter);
+  margin: 0;
+  padding: 0.5rem 1rem;
+  flex-direction: column;
+  border: 1px solid var(--xpa-line);
+  border-radius: var(--radius);
+  background-color: var(--xpa-surface-elevated);
+  color: var(--xpa-ink);
+}
+.tab-bar-menu:popover-open {
+  display: flex;
+}
+
+/*
+ * The home page's header (spec visual-design-system 品牌 Header 與導覽分組): it floats over the Hero, transparent
+ * and without its rule, so the Hero fills the whole first screen while the nav stays where it always is and
+ * clickable; it scrolls away with the page. Decided by CSS alone (the Hero is only on the home page).
+ */
+body:has(#hero) .site-header {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 30;
+  border-bottom-color: transparent;
 }

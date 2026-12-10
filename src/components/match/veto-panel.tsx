@@ -116,7 +116,7 @@ export function VetoPanel({
                             )}
                           />
                         ) : (
-                          <div data-map-fallback className="map-card-fallback size-full" />
+                          <div data-map-fallback className="card-fallback size-full" />
                         )}
                         <div className="map-card-scrim absolute inset-0" />
                       </div>

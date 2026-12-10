@@ -17,6 +17,8 @@ export type GamePage = {
   href: string;
   /** The words of the home carousel's link after the name, e.g. 「場次與排行」. */
   linkLabel: string;
+  /** One sentence on what the site offers for the game, for its home card. */
+  summary: string;
   /** Every path prefix that belongs to this game, so the nav marks it as current there. */
   sections: readonly string[];
   /** The tabs at the top of the game's pages, in order. */
@@ -28,6 +30,7 @@ export const GAME_PAGES = {
     name: "Counter-Strike 2",
     href: "/matches",
     linkLabel: "場次與排行",
+    summary: "五對五內戰：報名或排隊成局，系統分隊、Ban 圖、開服，賽後看成績與評分。",
     sections: ["/matches", "/games/cs2"],
     tabs: [
       { href: "/matches", label: "場次" },
@@ -39,6 +42,7 @@ export const GAME_PAGES = {
     name: "Assetto Corsa",
     href: "/games/assetto-corsa",
     linkLabel: "賽事",
+    summary: "模擬賽車：報名正賽與計時賽，累積盃賽積分，挑戰各賽道的圈速排行。",
     sections: ["/games/assetto-corsa"],
     tabs: [
       { href: "/games/assetto-corsa", label: "賽事" },

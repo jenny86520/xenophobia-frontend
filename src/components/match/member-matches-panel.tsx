@@ -4,7 +4,8 @@ import { MemberTabPanel } from "@/components/member/member-tabs";
 import type { MemberMatches } from "@/types/match";
 import { Heading } from "@/components/brand/typography";
 import { signedPoints } from "@/utils/rating";
-import { MatchRow } from "./match-row";
+import { CardGrid } from "@/components/brand/card-grid";
+import { MatchCard } from "./match-card";
 import { RatingHistoryList } from "./rating-history";
 
 /** Beside a match: the member's team and, once rated, their change ("A 隊・隊長・評分 +28"), or 未記錄比分. */
@@ -48,11 +49,11 @@ export function MemberMatchesPanel({ matches }: { matches: MemberMatches }) {
           {matches.items.length === 0 ? (
             <p className="text-body text-ink-secondary">還沒有參加任何內戰場次。</p>
           ) : (
-            <ul aria-label="參加的內戰場次" className="border-b border-line">
+            <CardGrid aria-label="參加的內戰場次" className="lg:grid-cols-2">
               {matches.items.map((match) => (
-                <MatchRow key={match.id} match={match} note={noteOf(match)} />
+                <MatchCard key={match.id} match={match} note={noteOf(match)} />
               ))}
-            </ul>
+            </CardGrid>
           )}
           {matches.adjustments.length > 0 && (
             <div className="flex flex-col gap-3">

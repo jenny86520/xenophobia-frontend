@@ -5,7 +5,8 @@ import { formatCount, MetaLabel } from "@/components/brand/meta-label";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { GameTabs } from "@/components/games/game-tabs";
-import { MatchRow } from "@/components/match/match-row";
+import { CardGrid } from "@/components/brand/card-grid";
+import { MatchCard } from "@/components/match/match-card";
 import { fetchMemberProfile } from "@/lib/member-session";
 import { fetchMatches } from "@/lib/public-content-client";
 import { GAME_PAGES } from "@/utils/game-pages";
@@ -39,11 +40,11 @@ export default async function MatchesPage() {
         {matches.items.length === 0 ? (
           <p className="mt-6 border-t border-line pt-8 text-lead text-ink-secondary">目前還沒有場次。</p>
         ) : (
-          <ul className="mt-6 border-b border-line">
+          <CardGrid className="mt-6">
             {matches.items.map((match) => (
-              <MatchRow key={match.id} match={match} titleAs="h2" />
+              <MatchCard key={match.id} match={match} titleAs="h2" />
             ))}
-          </ul>
+          </CardGrid>
         )}
       </Section>
     </main>

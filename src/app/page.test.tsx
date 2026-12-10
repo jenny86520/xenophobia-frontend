@@ -180,11 +180,13 @@ describe("HomePage", () => {
     expect(members.querySelector("[data-placeholder]")).toBeNull();
   });
 
-  it("links the Who we are section to the about page", async () => {
+  it("links the Who we are section to the about page and leaves the mission to it", async () => {
     const { container } = await renderHome();
 
     const statement = container.querySelector("#statement") as HTMLElement;
     expect(within(statement).getByRole("link", { name: /About us/ })).toHaveAttribute("href", "/about");
+    expect(statement).not.toHaveTextContent("First paragraph.");
+    expect(statement).not.toHaveTextContent("Second paragraph.");
   });
 
   it("fills at least the first viewport with the hero and shows no key visual", async () => {
@@ -212,12 +214,38 @@ describe("HomePage", () => {
     expect(grain[0]).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("puts the scrolling wordmark between the hero and the statement", async () => {
+  it("puts the scrolling wordmark between the legends and the statement", async () => {
     const { container } = await renderHome();
 
     const marquee = container.querySelector("[data-brand-marquee]") as HTMLElement;
-    expect(marquee.previousElementSibling).toHaveAttribute("id", "hero");
+    expect(marquee.previousElementSibling).toHaveAttribute("id", "legends");
     expect(marquee.nextElementSibling).toHaveAttribute("id", "statement");
+  });
+
+  it("numbers the chapters in page order", async () => {
+    const { container } = await renderHome();
+
+    const chapter = (id: string) => container.querySelector(`#${id}`)?.textContent ?? "";
+    expect(chapter("start")).toContain("01");
+    expect(chapter("games")).toContain("02");
+    expect(chapter("events")).toContain("03");
+    expect(chapter("news")).toContain("04");
+    expect(chapter("legends")).toContain("05");
+    expect(chapter("statement")).toContain("06");
+  });
+
+  it("opens with the three ways in and puts the game cards before the carousel", async () => {
+    const { container } = await renderHome();
+
+    const start = container.querySelector("#start") as HTMLElement;
+    expect(
+      within(start)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual(["/games/cs2/queue", "/party", "/shop"]);
+    const games = container.querySelector("#games") as HTMLElement;
+    expect(within(games).getByRole("list", { name: "遊戲" })).toBeInTheDocument();
+    expect(within(games).getByRole("link", { name: "Counter-Strike 2" })).toHaveAttribute("href", "/matches");
   });
 
   it("lists the newest 最新消息 instead of the milestones", async () => {
@@ -236,7 +264,7 @@ describe("HomePage", () => {
     const order = Array.from(container.querySelectorAll("main > section")).map(
       (section) => section.getAttribute("id") ?? section.getAttribute("data-section"),
     );
-    expect(order).toEqual(["hero", "statement", "games", "legends", "events", "news", "closing"]);
+    expect(order).toEqual(["hero", "start", "games", "events", "news", "legends", "statement", "closing"]);
   });
 
   it("shows the tagline placeholder when the tagline is empty", async () => {
@@ -347,7 +375,7 @@ describe("HomePage", () => {
     expect(within(closing).getByRole("img", { name: "XenoPhobiA LOGO" })).toBeInTheDocument();
   });
 
-  it("puts each party's cover behind the next-party block and its recent row, and none without one", async () => {
+  it("puts the next party's cover behind its block and each recent card's cover on top of it", async () => {
     const { container } = await renderHome({
       nextParty: { ...upcoming.nextParty!, coverUrl: "/media/images/next.webp" },
       recentParties: [
@@ -361,8 +389,9 @@ describe("HomePage", () => {
       /\/media\/images\/next\.webp$/,
     );
 
-    const rows = Array.from(container.querySelectorAll("#events li"));
-    expect(rows[0].querySelector("[data-cover-backdrop] img")?.getAttribute("src")).toMatch(/recent\.jpg$/);
-    expect(rows[1].querySelector("[data-cover-backdrop]")).toBeNull();
+    const cards = Array.from(container.querySelectorAll("#events li"));
+    expect(cards[0].querySelector("[data-card-media] img")?.getAttribute("src")).toMatch(/recent\.jpg$/);
+    expect(cards[0].querySelector("[data-cover-backdrop]")).toBeNull();
+    expect(cards[1].querySelector("[data-card-fallback]")).not.toBeNull();
   });
 });

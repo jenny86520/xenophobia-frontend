@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Serif_TC } from "next/font/google";
 import { LegalDialog } from "@/components/legal/legal-dialog";
 import { BackToTop } from "@/components/layout/back-to-top";
+import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { FriendsSidebar } from "@/components/friends/friends-sidebar";
@@ -107,6 +108,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {friends && <FriendsSidebar overview={friends} pending={pending.friends} />}
         {queue && <QueueIndicator initial={queue} />}
         <BackToTop />
+        <MobileTabBar memberIceCreams={pending.iceCreams} />
       </body>
     </html>
   );

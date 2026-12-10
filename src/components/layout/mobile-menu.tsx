@@ -30,7 +30,7 @@ export function MobileMenu({ cta, memberIceCreams = 0, newsUnread = 0 }: MobileM
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-mono text-meta tracking-[0.08em] text-ink uppercase focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none xl:hidden">
+      <SheetTrigger className="hidden min-h-11 min-w-11 items-center justify-center px-2 font-mono text-meta tracking-[0.08em] text-ink uppercase focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none md:inline-flex xl:hidden">
         Menu
       </SheetTrigger>
       <SheetContent

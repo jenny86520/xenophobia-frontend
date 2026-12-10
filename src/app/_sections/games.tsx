@@ -6,19 +6,22 @@ import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
 import { GameCarousel } from "@/components/games/game-carousel";
+import type { ReactNode } from "react";
 import type { Game } from "@/types/about";
 
 type GamesProps = {
   games: Game[];
   /** Chapter number in the page's eyebrow sequence. */
   index: number;
+  /** Shown above the carousel in the right column (the home page's game cards); /about leaves it out. */
+  lead?: ReactNode;
 };
 
 /**
- * 3 · What we play: a carousel of the games, each playing its home picks (the backend ranks them by
+ * What we play: an optional lead (the home page's game cards), then a carousel of the games, each playing its home picks (the backend ranks them by
  * members' likes), and a link to every clip on /clips.
  */
-export function Games({ games, index }: GamesProps) {
+export function Games({ games, index, lead }: GamesProps) {
   return (
     <Section labelledBy="games-title" ruled className="reveal" id="games">
       <EditorialGrid className="gap-y-8">
@@ -32,7 +35,8 @@ export function Games({ games, index }: GamesProps) {
             All clips <span aria-hidden="true">→</span>
           </TextLink>
         </div>
-        <div className="col-span-4 md:col-span-8 lg:col-span-8 lg:col-start-5">
+        <div className="col-span-4 flex flex-col gap-8 md:col-span-8 lg:col-span-8 lg:col-start-5">
+          {lead}
           {games.length > 0 ? (
             <GameCarousel games={games} />
           ) : (
