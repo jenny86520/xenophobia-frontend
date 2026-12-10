@@ -1239,6 +1239,10 @@
   @media (prefers-reduced-motion: no-preference) {
     body:has(#hero) {
       timeline-scope: --hero;
+      /* --header-shown turns 1 where the scroll fade-in begins (read by the hover rule below). */
+      animation: xpa-header-shown linear both;
+      animation-timeline: --hero;
+      animation-range: exit 40% exit 41%;
     }
     #hero {
       view-timeline: --hero block;
@@ -1257,20 +1261,21 @@
        animated), so moving to the top of the hero hovers it and it unrolls from the top. A
        click always comes after that hover, so no invisible link is ever clicked. Touch has no
        hover, so there the hidden header stays unclickable. Once the hero starts to leave (where
-       the scroll fade-in begins) the second animation keeps the clip off, so hovering a header
-       that is already showing never replays the unroll. */
+       the scroll fade-in begins) a hovered header simply shows with no animation: replaying the
+       unroll there (even with its clip overridden) made Chrome hit-test the pressed button as
+       clipped, drop the hover and send a quick click to the page behind (measured in
+       nav-regroup). Without style queries it keeps unrolling on every hover. */
     @media (hover: hover) and (pointer: fine) {
       body:has(#hero) .site-header {
         animation-name: xpa-header-reveal-opacity;
       }
       body:has(#hero) .site-header:hover {
-        animation:
-          xpa-header-drop 200ms ease-out both,
-          xpa-header-unclipped linear forwards;
-        animation-timeline: auto, --hero;
-        animation-range:
-          normal,
-          exit 40% exit 41%;
+        animation: xpa-header-drop 200ms ease-out both;
+      }
+      @container style(--header-shown: 1) {
+        body:has(#hero) .site-header:hover {
+          animation: none;
+        }
       }
     }
     /* Keyboard focus only: after clicking the logo to return home, focus stays on that
@@ -1318,11 +1323,19 @@
   }
 }
 
-/* Holds the hovered header unclipped once the hero is leaving (listed after the drop, so it wins). */
-@keyframes xpa-header-unclipped {
-  from,
+/* 0 while the hero still covers the top, 1 from where the header's scroll fade-in begins. */
+@property --header-shown {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes xpa-header-shown {
+  from {
+    --header-shown: 0;
+  }
   to {
-    clip-path: none;
+    --header-shown: 1;
   }
 }
 
