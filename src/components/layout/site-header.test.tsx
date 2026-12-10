@@ -39,26 +39,26 @@ describe("SiteHeader", () => {
     const nav = screen.getByRole("navigation", { name: "主要導覽" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["Party", "/party"],
-      ["Legends", "/legends"],
-      ["Shop", "/shop"],
-      ["Clips", "/clips"],
       ["Counter-Strike 2", "/matches"],
       ["Assetto Corsa", "/games/assetto-corsa"],
-      ["About", "/about"],
+      ["Party", "/party"],
+      ["Legends", "/legends"],
+      ["Clips", "/clips"],
       ["News", "/news"],
       ["Guide", "/guide"],
+      ["About", "/about"],
+      ["Shop", "/shop"],
       ["Member", "/member"],
     ]);
     links.forEach((a) => expect(a).toHaveAttribute("lang", "en"));
   });
 
-  it("puts each game behind a Games button, before Info", () => {
+  it("puts each game behind a Games button, the first of two groups", () => {
     render(<SiteHeader brandName="XenoPhobiA" cta={null} />);
 
     const nav = screen.getByRole("navigation", { name: "主要導覽" });
     const buttons = within(nav).getAllByRole("button");
-    expect(buttons.map((b) => b.textContent?.trim())).toEqual(["Games", "Info"]);
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(["Games", "Community"]);
     const menu = document.getElementById(buttons[0].getAttribute("popovertarget") ?? "");
     expect(menu).toHaveAttribute("popover", "auto");
     const links = within(menu!).getAllByRole("link");
@@ -76,39 +76,59 @@ describe("SiteHeader", () => {
     const nav = screen.getByRole("navigation", { name: "主要導覽" });
     expect(within(nav).getByRole("button", { name: "Games" })).toHaveAttribute("data-current");
     expect(within(nav).getByRole("link", { name: "Counter-Strike 2" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("button", { name: "Info" })).not.toHaveAttribute("data-current");
+    expect(within(nav).getByRole("button", { name: "Community" })).not.toHaveAttribute("data-current");
   });
 
-  it("puts About, News and Guide behind an Info button that opens a popover", () => {
+  it("marks Games and Assetto Corsa current on a racing page", () => {
+    mockPathname.mockReturnValue("/games/assetto-corsa/championships");
     render(<SiteHeader brandName="XenoPhobiA" cta={null} />);
 
     const nav = screen.getByRole("navigation", { name: "主要導覽" });
-    const info = within(nav).getByRole("button", { name: "Info" });
-    const menu = document.getElementById(info.getAttribute("popovertarget") ?? "");
+    expect(within(nav).getByRole("button", { name: "Games" })).toHaveAttribute("data-current");
+    expect(within(nav).getByRole("link", { name: "Assetto Corsa" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Counter-Strike 2" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("puts Legends, Clips, News, Guide and About behind a Community button that opens a popover", () => {
+    render(<SiteHeader brandName="XenoPhobiA" cta={null} />);
+
+    const nav = screen.getByRole("navigation", { name: "主要導覽" });
+    const community = within(nav).getByRole("button", { name: "Community" });
+    const menu = document.getElementById(community.getAttribute("popovertarget") ?? "");
     expect(menu).toHaveAttribute("popover", "auto");
     expect(
       within(menu!)
         .getAllByRole("link")
-        .map((a) => a.textContent),
-    ).toEqual(["About", "News", "Guide"]);
-    expect(info.querySelector("[lang=en]")).toHaveTextContent("Info");
-    expect(info).not.toHaveAttribute("data-current");
+        .map((a) => [a.textContent, a.getAttribute("href")]),
+    ).toEqual([
+      ["Legends", "/legends"],
+      ["Clips", "/clips"],
+      ["News", "/news"],
+      ["Guide", "/guide"],
+      ["About", "/about"],
+    ]);
+    expect(community.querySelector("[lang=en]")).toHaveTextContent("Community");
+    expect(community).not.toHaveAttribute("data-current");
   });
 
-  it("marks the Info button current on a page inside it, and the page's own link", () => {
-    mockPathname.mockReturnValue("/news/abc");
+  it.each([
+    ["/legends", "Legends"],
+    ["/news/abc", "News"],
+  ])("marks the Community button current on %s, and the page's own link", (path, name) => {
+    mockPathname.mockReturnValue(path);
     render(<SiteHeader brandName="XenoPhobiA" cta={null} />);
 
     const nav = screen.getByRole("navigation", { name: "主要導覽" });
-    expect(within(nav).getByRole("button", { name: "Info" })).toHaveAttribute("data-current");
-    expect(within(nav).getByRole("link", { name: "News" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("button", { name: "Community" })).toHaveAttribute("data-current");
+    expect(within(nav).getByRole("link", { name })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("button", { name: "Games" })).not.toHaveAttribute("data-current");
   });
 
-  it("shows unread news beside the Info button and News", () => {
+  it("shows unread news beside the Community button and News", () => {
     render(<SiteHeader brandName="XenoPhobiA" cta={null} newsUnread={2} />);
 
     const nav = screen.getByRole("navigation", { name: "主要導覽" });
-    expect(within(nav).getByRole("button", { name: /Info/ })).toHaveTextContent("（2 則未讀）");
+    expect(within(nav).getByRole("button", { name: /Community/ })).toHaveTextContent("（2 則未讀）");
     expect(within(nav).getByRole("link", { name: /News/ })).toHaveTextContent("（2 則未讀）");
   });
 
@@ -162,7 +182,9 @@ describe("SiteHeader", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "true");
 
     const dialog = screen.getByRole("dialog");
-    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("link", { name: "Party" })));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(dialog).getByRole("link", { name: "Counter-Strike 2" })),
+    );
 
     await act(async () => {
       fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
@@ -205,7 +227,7 @@ describe("SiteHeader", () => {
       fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     });
     const dialog = screen.getByRole("dialog");
-    for (const name of ["Party", "Counter-Strike 2", "About"]) {
+    for (const name of ["Counter-Strike 2", "Party", "Legends", "About", "Shop"]) {
       const link = within(dialog).getByRole("link", { name });
       expect(link).toHaveClass("text-h2");
       expect(link).not.toHaveClass("text-h1");

@@ -17,8 +17,9 @@ type SiteHeaderProps = {
 };
 
 /**
- * Brand, primary navigation and CTA (design §1). Below 1280px (xl; seven nav items with their
- * counts and the CTA need that much) nav and CTA move into MobileMenu.
+ * Brand, primary navigation and CTA (design §1). Below 1280px (xl) nav and CTA move into MobileMenu:
+ * the five items with their counts fit at 1024px only beside a short CTA, and the CTA's label is
+ * whatever the admins type (measured in nav-regroup).
  * On the home page `.site-header` (globals.css) is hidden over the hero and fades in fixed at
  * the top once the hero scrolls away (a mouse at the top of the hero unrolls it at once); without
  * support for that it stays an ordinary header.

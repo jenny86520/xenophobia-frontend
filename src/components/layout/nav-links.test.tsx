@@ -10,18 +10,18 @@ describe("NavLinks as headings (the full-screen menu)", () => {
 
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getAllByRole("link").map((a) => a.textContent?.replace(/（.*）|(?<=News)\d+/g, ""))).toEqual([
-      "Party",
-      "Legends",
-      "Shop",
-      "Clips",
       "Counter-Strike 2",
       "Assetto Corsa",
-      "About",
+      "Party",
+      "Legends",
+      "Clips",
       "News",
       "Guide",
+      "About",
+      "Shop",
       "Member",
     ]);
-    const heading = screen.getByText("Info");
+    const heading = screen.getByText("Community");
     expect(heading).toHaveAttribute("lang", "en");
     expect(heading.closest("a")).toBeNull();
     const group = heading.closest("li") as HTMLElement;
@@ -37,18 +37,35 @@ describe("NavLinks as headings (the full-screen menu)", () => {
   });
 });
 
+describe("NavLinks icons in the full-screen menu", () => {
+  it("puts a decorative icon before both group headings and every link", () => {
+    render(<NavLinks groups="heading" />);
+
+    for (const name of ["Games", "Community"]) {
+      const label = screen.getByText(name);
+      expect(label.parentElement?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    }
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(10);
+    for (const link of links) {
+      expect(link.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+      expect(link.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    }
+  });
+});
+
 describe("flatNavLinks", () => {
   it("opens the groups up in order", () => {
     expect(flatNavLinks().map((item) => item.href)).toEqual([
-      "/party",
-      "/legends",
-      "/shop",
-      "/clips",
       "/matches",
       "/games/assetto-corsa",
-      "/about",
+      "/party",
+      "/legends",
+      "/clips",
       "/news",
       "/guide",
+      "/about",
+      "/shop",
       "/member",
     ]);
   });

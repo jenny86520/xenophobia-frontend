@@ -42,15 +42,11 @@ export type NavGroup = {
 /**
  * Primary navigation. Kept outside the "use client" NavLinks module so Server Components can
  * read it. Labels are English on a zh-Hant page, so each carries lang for screen readers. The
- * icon is decorative (header and mobile menu); the label stays the link's name. Everyday pages stay
- * side by side; the "Games" group has one item per game (its tabs are on the game's pages), the
- * "Info" group holds the ones about the site.
+ * icon is decorative (header and mobile menu); the label stays the link's name. Five items:
+ * "Games" first (one item per game, its tabs are on the game's pages), Party, the "Community"
+ * group (rankings, clips and the pages about the site), Shop and Member.
  */
 export const NAV_ITEMS: readonly (NavLink | NavGroup)[] = [
-  { kind: "link", href: "/party", label: "Party", lang: "en", icon: PartyPopper },
-  { kind: "link", href: "/legends", label: "Legends", lang: "en", icon: Crown },
-  { kind: "link", href: "/shop", label: "Shop", lang: "en", icon: Store },
-  { kind: "link", href: "/clips", label: "Clips", lang: "en", icon: Clapperboard },
   {
     kind: "group",
     id: "nav-games",
@@ -76,18 +72,22 @@ export const NAV_ITEMS: readonly (NavLink | NavGroup)[] = [
       },
     ],
   },
+  { kind: "link", href: "/party", label: "Party", lang: "en", icon: PartyPopper },
   {
     kind: "group",
-    id: "nav-info",
-    label: "Info",
+    id: "nav-community",
+    label: "Community",
     lang: "en",
-    icon: Info,
+    icon: UsersRound,
     items: [
-      { kind: "link", href: "/about", label: "About", lang: "en", icon: UsersRound },
+      { kind: "link", href: "/legends", label: "Legends", lang: "en", icon: Crown },
+      { kind: "link", href: "/clips", label: "Clips", lang: "en", icon: Clapperboard },
       { kind: "link", href: "/news", label: "News", lang: "en", icon: Newspaper, count: "news" },
       { kind: "link", href: "/guide", label: "Guide", lang: "en", icon: BookOpen },
+      { kind: "link", href: "/about", label: "About", lang: "en", icon: Info },
     ],
   },
+  { kind: "link", href: "/shop", label: "Shop", lang: "en", icon: Store },
   { kind: "link", href: "/member", label: "Member", lang: "en", icon: UserRound, count: "iceCreams" },
 ];
 

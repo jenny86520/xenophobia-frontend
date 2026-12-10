@@ -31,21 +31,21 @@ const about = (
 });
 
 describe("SiteFooter", () => {
-  it("lists Home, Party, Legends, Shop, Clips, Counter-Strike 2, Assetto Corsa, About, News, Guide and Member in English, marked as English", () => {
+  it("lists Home, Counter-Strike 2, Assetto Corsa, Party, Legends, Clips, News, Guide, About, Shop and Member in English, marked as English", () => {
     render(<SiteFooter brandName="XenoPhobiA" version="0.1.0" about={about([])} />);
 
     const links = within(screen.getByRole("navigation", { name: "Index" })).getAllByRole("link");
     expect(links.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("lang")])).toEqual([
       ["Home", "/", "en"],
-      ["Party", "/party", "en"],
-      ["Legends", "/legends", "en"],
-      ["Shop", "/shop", "en"],
-      ["Clips", "/clips", "en"],
       ["Counter-Strike 2", "/matches", "en"],
       ["Assetto Corsa", "/games/assetto-corsa", "en"],
-      ["About", "/about", "en"],
+      ["Party", "/party", "en"],
+      ["Legends", "/legends", "en"],
+      ["Clips", "/clips", "en"],
       ["News", "/news", "en"],
       ["Guide", "/guide", "en"],
+      ["About", "/about", "en"],
+      ["Shop", "/shop", "en"],
       ["Member", "/member", "en"],
     ]);
   });
