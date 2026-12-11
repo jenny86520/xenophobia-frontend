@@ -6,12 +6,13 @@ import type { ClipList } from "@/types/clip";
 import type { CosmeticCollection } from "@/types/cosmetic";
 import type { FriendProfile, FriendsOverview } from "@/types/friends";
 import type { IceAlbumPage, IceCreamHistory, MemberIceCreams } from "@/types/ice-cream";
+import type { MemberLegendStanding } from "@/types/legends";
 import type { MemberMatches } from "@/types/match";
 import type { NewsSummary } from "@/types/news";
 import type { Quest } from "@/types/quest";
 import type { QueueStatus, QueueView } from "@/types/queue";
 import type { ProfileOptions, RaceProfileDetail, RaceProfileSummary } from "@/types/race-profile";
-import type { RaceEventDetail, RaceEventOptions, RaceEventSummary } from "@/types/race-event";
+import type { MemberRaceEntry, RaceEventDetail, RaceEventOptions, RaceEventSummary } from "@/types/race-event";
 import type { MemberRaceLaps } from "@/types/race-leaderboard";
 import type {
   LegalConsentChanges,
@@ -120,6 +121,24 @@ export async function fetchMemberQueue(): Promise<QueueView | null> {
 export async function fetchMemberQuests(): Promise<Quest[] | null> {
   try {
     return (await memberGetJson<{ quests: Quest[] }>("/api/member/quests"))?.quests ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The member's own places on the Legends boards; null when signed out or on any failure (the block says so). */
+export async function fetchMemberLegends(): Promise<MemberLegendStanding | null> {
+  try {
+    return await memberGetJson<MemberLegendStanding>("/api/member/legends");
+  } catch {
+    return null;
+  }
+}
+
+/** The member's race sign-ups that are not over; null when signed out or on any failure. */
+export async function fetchMemberRaceEntries(): Promise<MemberRaceEntry[] | null> {
+  try {
+    return (await memberGetJson<{ items: MemberRaceEntry[] }>("/api/member/race-entries"))?.items ?? null;
   } catch {
     return null;
   }

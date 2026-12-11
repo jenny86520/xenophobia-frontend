@@ -290,6 +290,11 @@ export type MemberMatches = {
     ratingChange: RatingChange | null;
     /** Completed without a score (shown as 「未記錄比分」). */
     unscored: boolean;
+    /** The result once completed; null before that or without a score. Missing from an older backend. */
+    scoreA?: number | null;
+    scoreB?: number | null;
+    /** null for a draw or no result. */
+    winner?: "A" | "B" | null;
   })[];
   /** Admins' adjustments of the member's rating, newest first. */
   adjustments: { before: number; after: number; delta: number; at: string }[];

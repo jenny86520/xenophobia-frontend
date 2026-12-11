@@ -42,10 +42,19 @@ const PICTURE_CLASSES = "flex min-h-28 items-center justify-center rounded-sm bg
  * each a link to its kind's tab, named 「頭盔：紅線」 or 「玩家框：未裝備」. An empty helmet slot shows
  * the grey default helmet (like the avatar); the others a dashed 未裝備 box.
  */
-function EquippedStrip({ owned, nickname }: { owned: OwnedCosmetic[]; nickname: string }) {
+export function EquippedStrip({
+  owned,
+  nickname,
+  headingLevel = 3,
+}: {
+  owned: OwnedCosmetic[];
+  nickname: string;
+  /** 2 on the overview, which has no tab title above it. */
+  headingLevel?: 2 | 3;
+}) {
   return (
     <section aria-labelledby="collection-equipped" className="flex flex-col gap-4">
-      <Heading level={3} id="collection-equipped">
+      <Heading level={headingLevel} size={3} id="collection-equipped">
         目前裝備
       </Heading>
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">

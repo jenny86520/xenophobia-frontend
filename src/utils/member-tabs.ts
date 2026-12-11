@@ -1,8 +1,9 @@
-import { CalendarCheck, Clapperboard, Coins, Sparkles, Swords, Timer, UserRound } from "lucide-react";
+import { CalendarCheck, Clapperboard, Coins, LayoutDashboard, Sparkles, Swords, Timer, UserRound } from "lucide-react";
 import { IceCreamIcon } from "@/components/brand/ice-cream-icon";
 
 /** The member page's tabs, in display order; the first is the default. The icon is decorative. */
 export const MEMBER_TABS = [
+  { value: "overview", label: "總覽", icon: LayoutDashboard },
   { value: "profile", label: "個人資料", icon: UserRound },
   { value: "parties", label: "參加的活動", icon: CalendarCheck },
   { value: "matches", label: "內戰場次", icon: Swords },

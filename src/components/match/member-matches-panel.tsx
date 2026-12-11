@@ -3,15 +3,20 @@ import { TextLink } from "@/components/brand/text-link";
 import { MemberTabPanel } from "@/components/member/member-tabs";
 import type { MemberMatches } from "@/types/match";
 import { Heading } from "@/components/brand/typography";
+import { matchResultText } from "@/utils/match-result";
 import { signedPoints } from "@/utils/rating";
 import { CardGrid } from "@/components/brand/card-grid";
 import { MatchCard } from "./match-card";
 import { RatingHistoryList } from "./rating-history";
 
-/** Beside a match: the member's team and, once rated, their change ("A 隊・隊長・評分 +28"), or 未記錄比分. */
-function noteOf(match: MemberMatches["items"][number]): string | undefined {
+/**
+ * Beside a match: the member's team, the score from their side once finished, and their change once
+ * rated ("A 隊・隊長・13 : 8・勝・評分 +28"), or 未記錄比分.
+ */
+export function noteOf(match: MemberMatches["items"][number]): string | undefined {
   const parts = [
     match.team && `${match.team} 隊${match.isCaptain ? "・隊長" : ""}`,
+    matchResultText(match),
     match.ratingChange && `評分 ${signedPoints(match.ratingChange.delta)}`,
     match.unscored && "未記錄比分",
   ].filter(Boolean);

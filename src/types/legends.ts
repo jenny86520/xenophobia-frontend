@@ -29,3 +29,23 @@ export type Legends = {
   };
   boards: LegendBoard[];
 };
+
+/** GET /api/member/legends: the member's own places, never anyone else's. */
+export type MemberLegendStanding = {
+  /** false when an admin took the member off the boards (then overall is null and boards empty). */
+  inLegends: boolean;
+  overall: { title: string; rank: number | null; points: number; gapToPrevious: number | null } | null;
+  /** Boards where the member has a value, in the admins' order, counting toward the overall or not. */
+  boards: {
+    code: string;
+    title: string;
+    metric: string;
+    unit: string;
+    countsTowardOverall: boolean;
+    /** The full place, not cut at 10th. */
+    rank: number;
+    value: number;
+    /** How much more reaches the first 10 places; null when already there. */
+    gapToTop: number | null;
+  }[];
+};

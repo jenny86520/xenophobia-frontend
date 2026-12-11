@@ -180,3 +180,18 @@ export interface EventDownloads {
   track: { name: string; download: DownloadView | null };
   cars: { carId: string; name: string; download: DownloadView | null }[];
 }
+
+/** One of the member's own race sign-ups that is not over (GET /api/member/race-entries). */
+export type MemberRaceEntry = {
+  eventId: string;
+  code: string;
+  title: string;
+  kind: string;
+  status: RaceEventStatus;
+  startsAt: string | null;
+  trackName: string;
+  car: { id: string; name: string };
+  /** null = the driver's own choice (自選). */
+  skinName: string | null;
+  party: { id: string; title: string } | null;
+};

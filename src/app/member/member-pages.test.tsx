@@ -6,7 +6,11 @@ import {
   fetchMemberPendingSummary,
   fetchMemberIceCreams,
   fetchMemberLegalChanges,
+  fetchMemberLegends,
   fetchMemberMatches,
+  fetchMemberNewsSummary,
+  fetchMemberQueueStatus,
+  fetchMemberRaceEntries,
   fetchMemberRaceLaps,
   fetchMemberPoints,
   fetchMemberProfile,
@@ -32,6 +36,10 @@ jest.mock("@/lib/member-session", () => ({
   fetchMemberCosmetics: jest.fn(),
   fetchMemberPendingSummary: jest.fn(),
   fetchMemberLegalChanges: jest.fn(),
+  fetchMemberNewsSummary: jest.fn(),
+  fetchMemberQueueStatus: jest.fn(),
+  fetchMemberLegends: jest.fn(),
+  fetchMemberRaceEntries: jest.fn(),
 }));
 jest.mock("@/lib/public-content-client", () => ({
   fetchAboutContent: jest.fn(),
@@ -125,6 +133,14 @@ beforeEach(() => {
   jest.clearAllMocks();
   (fetchAboutContent as jest.Mock).mockResolvedValue({ games: [{ id: "g1", name: "CS2", summary: "", videos: [] }] });
   (fetchMemberPendingSummary as jest.Mock).mockResolvedValue({ pending: 0, friends: 0, iceCreams: 0 });
+  // The overview (the default tab) reads these; each test that cares sets its own answer.
+  (fetchMemberNewsSummary as jest.Mock).mockResolvedValue({ unread: 0, reminders: [] });
+  (fetchMemberQueueStatus as jest.Mock).mockResolvedValue(null);
+  (fetchMemberLegends as jest.Mock).mockResolvedValue(null);
+  (fetchMemberRaceEntries as jest.Mock).mockResolvedValue(null);
+  (fetchMemberPoints as jest.Mock).mockResolvedValue(null);
+  (fetchMemberMatches as jest.Mock).mockResolvedValue(null);
+  (fetchMemberCosmetics as jest.Mock).mockResolvedValue(null);
 });
 
 const profile: MemberProfile = {
@@ -301,21 +317,21 @@ describe("/member", () => {
       ...profile,
       memberTitle: { template: "title.basic", params: { text: "派對常客", textColor: "#ffd166" }, imageUrl: null },
     });
-    const { unmount } = render(await MemberPage(memberProps()));
+    const { unmount } = render(await MemberPage(memberProps("profile")));
     const title = screen.getByText("稱號", { selector: "dt *" }).closest("div") as HTMLElement;
     expect(title).toHaveTextContent("稱號：派對常客");
     unmount();
 
     (fetchMemberProfile as jest.Mock).mockResolvedValue({ ...profile, memberTitle: null });
-    render(await MemberPage(memberProps()));
+    render(await MemberPage(memberProps("profile")));
     const none = screen.getByText("稱號", { selector: "dt *" }).closest("div") as HTMLElement;
     expect(none).toHaveTextContent("還沒有裝備稱號");
     expect(within(none).getByRole("link", { name: "收藏" })).toHaveAttribute("href", "/member?tab=cosmetics");
   });
 
-  it("opens the 個人資料 tab by default: the details and the 稱呼/nickname form", async () => {
+  it("opens 個人資料 at ?tab=profile: the details and the 稱呼/nickname form", async () => {
     (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
-    render(await MemberPage(memberProps()));
+    render(await MemberPage(memberProps("profile")));
     expect(fetchMemberLegalChanges).not.toHaveBeenCalled();
 
     const details = screen.getByRole("region", { name: "個人資料" });
@@ -330,7 +346,8 @@ describe("/member", () => {
         .getAllByRole("link")
         .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
-      ["個人資料", "/member"],
+      ["總覽", "/member"],
+      ["個人資料", "/member?tab=profile"],
       ["參加的活動", "/member?tab=parties"],
       ["內戰場次", "/member?tab=matches"],
       ["我的最佳圈", "/member?tab=laps"],
@@ -415,11 +432,16 @@ describe("/member", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/已被其他會員使用/);
   });
 
-  it("falls back to 個人資料 for an unknown tab", async () => {
+  it("opens 總覽 by default and for an unknown tab", async () => {
     (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
-    render(await MemberPage(memberProps("abc")));
+    const { unmount } = render(await MemberPage(memberProps()));
+    expect(screen.getByRole("region", { name: "總覽" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "總覽" })).toHaveAttribute("aria-current", "page");
+    unmount();
 
-    expect(screen.getByRole("region", { name: "個人資料" })).toBeInTheDocument();
+    render(await MemberPage(memberProps("abc")));
+    expect(screen.getByRole("region", { name: "總覽" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "個人資料" })).not.toBeInTheDocument();
   });
 
   it("lists the joined parties on their tab", async () => {
@@ -546,6 +568,60 @@ describe("/member", () => {
           ratingChange: null,
           unscored: true,
         },
+        {
+          id: "m-won",
+          title: "贏的場",
+          status: "completed",
+          game: { id: "cs2", name: "Counter-Strike 2" },
+          party: null,
+          playerCount: 10,
+          capacity: 10,
+          createdAt: "2026-09-20T00:00:00.000Z",
+          createdBy: "小華",
+          team: "B",
+          isCaptain: false,
+          ratingChange: { delta: 12, teamPart: 10, personalPart: 2, note: null },
+          unscored: false,
+          scoreA: 8,
+          scoreB: 13,
+          winner: "B",
+        },
+        {
+          id: "m-lost",
+          title: "輸的場",
+          status: "completed",
+          game: { id: "cs2", name: "Counter-Strike 2" },
+          party: null,
+          playerCount: 10,
+          capacity: 10,
+          createdAt: "2026-09-10T00:00:00.000Z",
+          createdBy: "小華",
+          team: "A",
+          isCaptain: false,
+          ratingChange: null,
+          unscored: false,
+          scoreA: 10,
+          scoreB: 13,
+          winner: "B",
+        },
+        {
+          id: "m-draw",
+          title: "平手的場",
+          status: "completed",
+          game: { id: "cs2", name: "Counter-Strike 2" },
+          party: null,
+          playerCount: 10,
+          capacity: 10,
+          createdAt: "2026-09-01T00:00:00.000Z",
+          createdBy: "小華",
+          team: "A",
+          isCaptain: false,
+          ratingChange: null,
+          unscored: false,
+          scoreA: 12,
+          scoreB: 12,
+          winner: null,
+        },
       ],
       adjustments: [{ before: 1206, after: 1234, delta: 28, at: "2026-11-07T04:00:00.000Z" }],
     });
@@ -561,6 +637,10 @@ describe("/member", () => {
     expect(within(row).getByText("小華・2026/10/25 08:00")).toBeInTheDocument();
     // A match an admin closed without a score says so.
     expect(within(panel).getByRole("link", { name: /十月舊場次/ })).toHaveTextContent("B 隊・未記錄比分");
+    // A finished match shows the score from the member's side and the outcome.
+    expect(within(panel).getByRole("link", { name: /贏的場/ })).toHaveTextContent("B 隊・13 : 8・勝・評分 +12");
+    expect(within(panel).getByRole("link", { name: /輸的場/ })).toHaveTextContent("A 隊・10 : 13・負");
+    expect(within(panel).getByRole("link", { name: /平手的場/ })).toHaveTextContent("A 隊・12 : 12・平手");
     expect(within(panel).getByRole("link", { name: "查看所有內戰場次" })).toHaveAttribute("href", "/matches");
     expect(within(panel).getByRole("link", { name: "排行與戰績" })).toHaveAttribute("href", "/games/cs2");
     // Admins' adjustments are listed apart.
@@ -583,14 +663,14 @@ describe("/member", () => {
   });
 
   describe("好友 (moved to the sidebar)", () => {
-    it("treats the old ?tab=friends as unknown: the profile, with no 好友 tab", async () => {
+    it("treats the old ?tab=friends as unknown: the overview, with no 好友 tab", async () => {
       (fetchMemberProfile as jest.Mock).mockResolvedValue(profile);
       render(await MemberPage(memberProps("friends")));
 
       const tabs = screen.getByRole("navigation", { name: "會員專區" });
       expect(within(tabs).queryByRole("link", { name: /好友/ })).not.toBeInTheDocument();
-      expect(within(tabs).getByRole("link", { name: "個人資料" })).toHaveAttribute("aria-current", "page");
-      expect(screen.getByRole("region", { name: "個人資料" })).toBeInTheDocument();
+      expect(within(tabs).getByRole("link", { name: "總覽" })).toHaveAttribute("aria-current", "page");
+      expect(screen.getByRole("region", { name: "總覽" })).toBeInTheDocument();
     });
 
     it("counts only the ice creams beside their tab; friends are counted on the sidebar's handle", async () => {

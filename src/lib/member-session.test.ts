@@ -11,9 +11,11 @@ import {
   MEMBER_COOKIE,
   fetchMemberFriends,
   fetchMemberLegalChanges,
+  fetchMemberLegends,
   fetchMemberProfile,
   fetchMemberQueue,
   fetchMemberQueueStatus,
+  fetchMemberRaceEntries,
   fetchMemberVideoSubmissions,
   memberCookieOptions,
   memberFetch,
@@ -227,5 +229,31 @@ describe("fetchMemberVideoSubmissions", () => {
     const [url, init] = (global.fetch as jest.Mock).mock.calls[0] as [string, RequestInit];
     expect(url).toMatch(/\/api\/member\/video-submissions$/);
     expect(new Headers(init.headers).get("Authorization")).toBe("Bearer jwt");
+  });
+});
+
+describe("fetchMemberLegends and fetchMemberRaceEntries", () => {
+  it("return the member's own places and race sign-ups with their token", async () => {
+    cookieStore.get.mockReturnValue({ value: "jwt" });
+    respond(200, { inLegends: true, overall: null, boards: [] });
+    await expect(fetchMemberLegends()).resolves.toEqual({ inLegends: true, overall: null, boards: [] });
+    expect((global.fetch as jest.Mock).mock.calls[0][0]).toMatch(/\/api\/member\/legends$/);
+
+    respond(200, { items: [{ eventId: "e1", code: "R12" }] });
+    await expect(fetchMemberRaceEntries()).resolves.toEqual([{ eventId: "e1", code: "R12" }]);
+    const [url, init] = (global.fetch as jest.Mock).mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/api\/member\/race-entries$/);
+    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer jwt");
+  });
+
+  it("are null without a session, when refused or on any failure, never throwing", async () => {
+    await expect(fetchMemberLegends()).resolves.toBeNull();
+    await expect(fetchMemberRaceEntries()).resolves.toBeNull();
+    cookieStore.get.mockReturnValue({ value: "jwt" });
+    for (const status of [401, 500]) {
+      respond(status);
+      await expect(fetchMemberLegends()).resolves.toBeNull();
+      await expect(fetchMemberRaceEntries()).resolves.toBeNull();
+    }
   });
 });

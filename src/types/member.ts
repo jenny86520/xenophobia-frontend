@@ -12,6 +12,8 @@ export type MemberPartySummary = {
   endDate: string;
   endTime: string;
   status: string;
+  /** Not over yet, decided by the backend (Taiwan time); the overview lists only these. Missing from an older backend. */
+  upcoming?: boolean;
   registeredAt: string;
   /** The sub-parties of this party the member signed up for, in start order. */
   subParties: { id: string; title: string; startDateTime: string; endDateTime: string }[];

@@ -17,7 +17,7 @@ import { QuestList } from "./quest-list";
 import { StampCard } from "./stamp-card";
 
 /** The running campaign: name and end, the rules behind an ⓘ, and the stamp card. */
-function CampaignCard({
+export function CampaignCard({
   campaign,
   checkedInToday,
   requestedCard,

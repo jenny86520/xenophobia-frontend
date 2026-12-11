@@ -14,6 +14,7 @@ import { MemberLapsPanel } from "@/components/racing/member-laps-panel";
 import { MemberTabPanel, MemberTabs } from "@/components/member/member-tabs";
 import { LegalConsentPanel } from "@/components/member/legal-consent-panel";
 import { MemberCosmeticsPanel } from "@/components/member/member-cosmetics-panel";
+import { MemberOverviewPanel } from "@/components/member/member-overview-panel";
 import { MemberIceCreamsPanel } from "@/components/member/member-ice-creams-panel";
 import { MemberPointsPanel } from "@/components/member/member-points-panel";
 import { MemberVideosPanel } from "@/components/member/member-videos-panel";
@@ -22,6 +23,10 @@ import {
   fetchMemberCosmetics,
   fetchMemberIceCreams,
   fetchMemberLegalChanges,
+  fetchMemberLegends,
+  fetchMemberNewsSummary,
+  fetchMemberQueueStatus,
+  fetchMemberRaceEntries,
   fetchMemberMatches,
   fetchMemberRaceLaps,
   fetchMemberPendingSummary,
@@ -44,9 +49,10 @@ export const metadata: Metadata = pageMetadata({
 });
 
 /**
- * Members-only: the nickname, sign-out and Steam row, then tabs (?tab=) for the profile (details and
- * nickname form, the default), joined parties, scrims, video submissions, points, ice creams and
- * cosmetics; friends live in the sidebar every page has, so ?tab=friends is unknown (the profile).
+ * Members-only: the nickname, sign-out and Steam row, then tabs (?tab=) for the overview (the default:
+ * what waits, check-in, quests, what is next, record, Legends places, looks), the profile (details and
+ * nickname form), joined parties, scrims, video submissions, points, ice creams and
+ * cosmetics; friends live in the sidebar every page has, so ?tab=friends is unknown (the overview).
  * Everyone else sees how to become a member. Only the open tab's data is fetched.
  * While the member must agree to renewed terms, the consent panel (with what changed) replaces the tabs.
  */
@@ -135,6 +141,36 @@ async function tabContent(
   profile: MemberProfile,
   { page, card, kind }: { page?: QueryValue; card?: QueryValue; kind?: QueryValue },
 ) {
+  if (tab === "overview") {
+    // Every block reads in parallel; the summaries are cached from the layout. A failed read (null)
+    // only affects its own block.
+    const [pending, news, queue, points, quests, raceEntries, matches, legends, cosmetics] = await Promise.all([
+      fetchMemberPendingSummary(),
+      fetchMemberNewsSummary(),
+      fetchMemberQueueStatus(),
+      fetchMemberPoints(1).catch(() => null),
+      fetchMemberQuests(),
+      fetchMemberRaceEntries(),
+      fetchMemberMatches().catch(() => null),
+      fetchMemberLegends(),
+      fetchMemberCosmetics().catch(() => null),
+    ]);
+    return (
+      <MemberOverviewPanel
+        data={{
+          profile,
+          pending: { iceCreams: pending.iceCreams, friends: pending.friends, newsUnread: news.unread, queue },
+          points,
+          quests,
+          raceEntries,
+          matches,
+          legends,
+          cosmetics: cosmetics?.owned ?? null,
+        }}
+      />
+    );
+  }
+
   if (tab === "profile") {
     const details: Array<{ label: string; value: ReactNode }> = [
       { label: "會員編號", value: profile.memberCode ?? "—" },

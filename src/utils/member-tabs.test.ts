@@ -1,21 +1,23 @@
 import { collectionTabHref, memberTabHref, parseCollectionKind, parseMemberTab, pointsTabHref } from "./member-tabs";
 
 describe("parseMemberTab", () => {
-  it("reads a known tab and falls back to the profile", () => {
+  it("reads a known tab and falls back to the overview", () => {
     expect(parseMemberTab("videos")).toBe("videos");
+    expect(parseMemberTab("profile")).toBe("profile");
     expect(parseMemberTab("parties")).toBe("parties");
     // Friends moved to the sidebar every page has; the old tab is unknown now.
-    expect(parseMemberTab("friends")).toBe("profile");
+    expect(parseMemberTab("friends")).toBe("overview");
     expect(parseMemberTab("points")).toBe("points");
-    expect(parseMemberTab(undefined)).toBe("profile");
-    expect(parseMemberTab("abc")).toBe("profile");
-    expect(parseMemberTab(["videos", "parties"])).toBe("profile");
+    expect(parseMemberTab(undefined)).toBe("overview");
+    expect(parseMemberTab("abc")).toBe("overview");
+    expect(parseMemberTab(["videos", "parties"])).toBe("overview");
   });
 });
 
 describe("memberTabHref", () => {
   it("keeps the default tab on plain /member", () => {
-    expect(memberTabHref("profile")).toBe("/member");
+    expect(memberTabHref("overview")).toBe("/member");
+    expect(memberTabHref("profile")).toBe("/member?tab=profile");
     expect(memberTabHref("parties")).toBe("/member?tab=parties");
     expect(memberTabHref("videos")).toBe("/member?tab=videos");
     expect(memberTabHref("points")).toBe("/member?tab=points");
