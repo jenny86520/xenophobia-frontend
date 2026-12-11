@@ -222,11 +222,16 @@ export type MatchDetail = MatchSummary & {
   /** Every player's numbers from the server or an applied demo (public). */
   stats: MatchPlayerStats[];
   statsDetail: StatsDetail;
+  /** The match's MVP: highest SWING over both teams (ties all count); empty before that. Missing from an older backend. */
+  mvp?: MatchMvp[];
   /** Made by the matchmaking queue (spec scrim-matchmaking). */
   fromQueue?: boolean;
   /** The system moves the match on by itself while on (spec scrim-auto-advance). */
   autoAdvance?: AutoAdvance;
 };
+
+/** One MVP of a completed, scored match (spec scrim-match-server 場次 MVP). */
+export type MatchMvp = { playerId: string; name: string; team: "A" | "B"; swing: number };
 
 /** Why auto-advance went off, as the backend's code. */
 export type AutoStopReason = "admin" | "admin-off" | "server-failed" | "no-server";
@@ -298,22 +303,27 @@ export type MemberMatches = {
   })[];
   /** Admins' adjustments of the member's rating, newest first. */
   adjustments: { before: number; after: number; delta: number; at: string }[];
+  /** Every rating change, newest first, like a guest's (for the trend). Missing from an older backend. */
+  history?: RatingHistoryChange[];
 };
 
 /** A guest's own rating history: GET /api/player/me/ratings. */
 export type RatingHistory = {
   rating: number;
-  changes: {
-    kind: "match" | "manual";
-    before: number;
-    after: number;
-    delta: number;
-    teamPart: number | null;
-    personalPart: number | null;
-    note: string | null;
-    at: string;
-    match: { id: string; title: string } | null;
-  }[];
+  changes: RatingHistoryChange[];
+};
+
+/** One rating change in a history, newest first. */
+export type RatingHistoryChange = {
+  kind: "match" | "manual";
+  before: number;
+  after: number;
+  delta: number;
+  teamPart: number | null;
+  personalPart: number | null;
+  note: string | null;
+  at: string;
+  match: { id: string; title: string } | null;
 };
 
 /** A map of the pool as anyone sees it: GET /api/maps (enabled ones, in order). */

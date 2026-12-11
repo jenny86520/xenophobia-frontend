@@ -117,6 +117,7 @@ describe("/player", () => {
     expect(manual).toHaveTextContent("+751028 → 1103");
     expect(within(match).getByRole("link", { name: "週五晚場" })).toHaveAttribute("href", "/matches/m1");
     expect(match).toHaveTextContent("勝負 +25・個人 +3");
+    expect(screen.getByRole("figure")).toHaveTextContent("最近 2 次變動：1000 → 1103，最高 1103，最低 1000");
   });
 
   it("says when there is nothing rated yet", async () => {
@@ -124,6 +125,7 @@ describe("/player", () => {
     fetchGuestRatings.mockResolvedValue({ rating: 1000, changes: [] });
     render(await PlayerPage());
     expect(screen.getByText(/還沒有評分變動/)).toBeInTheDocument();
+    expect(screen.queryByRole("figure")).toBeNull();
   });
 });
 

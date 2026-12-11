@@ -1,5 +1,7 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import Link from "next/link";
+import { InfoDialog } from "@/components/brand/info-dialog";
+import { TextLink } from "@/components/brand/text-link";
 import { Heading } from "@/components/brand/typography";
 import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
 import { cn } from "@/lib/utils";
@@ -9,8 +11,10 @@ import {
   cellValue,
   scoreboardHref,
   sortRows,
+  statsToggleHref,
   swingTier,
   visibleColumns,
+  type ScoreboardColumn,
   type ScoreboardRow,
   type ScoreboardSort,
   type SwingTier,
@@ -28,6 +32,11 @@ const SWING_TIER_CLASS: Record<SwingTier, string> = {
 const SWING_COLUMN = "border-x border-line bg-surface";
 
 type Side = "A" | "B";
+
+/** A non-core column is left out below md unless the viewer asked for every column (`stats=all`). */
+function narrowHidden(column: ScoreboardColumn, showAll: boolean): string | false {
+  return !column.core && !showAll && "hidden md:table-cell";
+}
 
 function resultText(server: MatchServer, side: Side): string {
   if (server.winner === null) return "平手";
@@ -48,6 +57,8 @@ function TeamTable({
   players,
   detail,
   sorts,
+  showAll,
+  mvpIds,
 }: {
   matchId: string;
   side: Side;
@@ -57,6 +68,8 @@ function TeamTable({
   players: Map<string, MatchPlayer>;
   detail: StatsDetail;
   sorts: Record<Side, ScoreboardSort>;
+  showAll: boolean;
+  mvpIds: ReadonlySet<string>;
 }) {
   const sort = sorts[side];
   const columns = visibleColumns();
@@ -97,10 +110,11 @@ function TeamTable({
                     className={cn(
                       "px-3 py-2 text-right text-label font-normal whitespace-nowrap",
                       column.key === "swing" && cn(SWING_COLUMN, "px-4"),
+                      narrowHidden(column, showAll),
                     )}
                   >
                     <Link
-                      href={scoreboardHref(matchId, side, column.key, sorts)}
+                      href={scoreboardHref(matchId, side, column.key, sorts, showAll)}
                       scroll={false}
                       className={cn(
                         "inline-flex items-center gap-1 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
@@ -130,6 +144,15 @@ function TeamTable({
                   <th scope="row" className="sticky left-0 z-10 bg-background py-3 pr-6 text-left font-normal">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-ink">
                       {player?.name ?? row.name}
+                      {mvpIds.has(row.playerId) && (
+                        <span
+                          lang="en"
+                          data-mvp
+                          className="rounded-sm border border-gold px-1.5 text-label font-semibold text-gold"
+                        >
+                          MVP
+                        </span>
+                      )}
                       {player?.memberTitle && <MemberTitleTag look={player.memberTitle} />}
                     </span>
                   </th>
@@ -146,6 +169,7 @@ function TeamTable({
                           sort.key === column.key ? "text-ink" : "text-ink-secondary",
                           swing && cn(SWING_COLUMN, "px-4 text-lead font-semibold"),
                           tier && SWING_TIER_CLASS[tier],
+                          narrowHidden(column, showAll),
                         )}
                       >
                         {value === null ? (
@@ -181,6 +205,8 @@ export function MatchScoreboard({
   players,
   detail,
   sorts,
+  showAll = false,
+  mvpIds = new Set<string>(),
 }: {
   matchId: string;
   server: MatchServer;
@@ -189,9 +215,38 @@ export function MatchScoreboard({
   players: Map<string, MatchPlayer>;
   detail: StatsDetail;
   sorts: Record<Side, ScoreboardSort>;
+  /** `stats=all`: narrow screens show every column too. */
+  showAll?: boolean;
+  /** The match's MVPs, marked on their rows. */
+  mvpIds?: ReadonlySet<string>;
 }) {
   return (
     <div className="flex flex-col gap-10">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <InfoDialog id="scoreboard-help" title="數據說明" label="數據說明">
+          <dl className="flex flex-col gap-3 text-body">
+            {visibleColumns().map((column) => (
+              <div key={column.key} className="flex flex-col gap-0.5">
+                <dt className="text-ink">
+                  {column.longLabel && column.longLabel !== column.label
+                    ? `${column.label}（${column.longLabel}）`
+                    : column.label}
+                </dt>
+                <dd className="text-ink-secondary">{column.description}</dd>
+              </div>
+            ))}
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-ink">MVP</dt>
+              <dd className="text-ink-secondary">兩隊中 SWING 最高的玩家，同分時都算。</dd>
+            </div>
+          </dl>
+        </InfoDialog>
+        <span className="md:hidden">
+          <TextLink href={statsToggleHref(matchId, sorts, showAll)}>
+            {showAll ? "只看核心數據" : "顯示全部數據"}
+          </TextLink>
+        </span>
+      </div>
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-ink-muted">
         <span>SWING 是每回合讓隊伍勝率平均提高多少，評分的個人部分看的就是它。</span>
         {SWING_TIER_LEGEND.map(({ tier, label }) => (
@@ -216,6 +271,8 @@ export function MatchScoreboard({
           players={players}
           detail={detail}
           sorts={sorts}
+          showAll={showAll}
+          mvpIds={mvpIds}
         />
       ))}
     </div>

@@ -8,6 +8,7 @@ import { signedPoints } from "@/utils/rating";
 import { CardGrid } from "@/components/brand/card-grid";
 import { MatchCard } from "./match-card";
 import { RatingHistoryList } from "./rating-history";
+import { RatingTrend } from "./rating-trend";
 
 /**
  * Beside a match: the member's team, the score from their side once finished, and their change once
@@ -41,6 +42,9 @@ export function MemberMatchesPanel({ matches }: { matches: MemberMatches }) {
               <MetaLabel>我的評分</MetaLabel>
             </dt>
             <dd className="font-mono text-h2 text-ink tabular-nums">{matches.rating}</dd>
+            <dd className="mt-3">
+              <RatingTrend changes={matches.history ?? []} />
+            </dd>
           </dl>
         )
       }

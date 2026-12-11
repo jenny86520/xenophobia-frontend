@@ -8,6 +8,7 @@ import { Heading } from "@/components/brand/typography";
 import { PlayerNicknameForm } from "@/components/player/player-nickname-form";
 import { SteamLoginLink } from "@/components/player/steam-login-link";
 import { RatingHistoryList } from "@/components/match/rating-history";
+import { RatingTrend } from "@/components/match/rating-trend";
 import { fetchGuestPlayer, fetchGuestRatings } from "@/lib/player-session";
 import { playerLogoutAction } from "./actions";
 
@@ -108,6 +109,7 @@ export default async function PlayerPage() {
           <Heading level={2} id="player-ratings-title">
             評分紀錄
           </Heading>
+          <RatingTrend changes={ratings?.changes ?? []} />
           <RatingHistoryList label="評分紀錄" changes={ratings?.changes ?? []} />
         </div>
       </Section>

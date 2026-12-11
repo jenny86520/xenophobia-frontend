@@ -2,7 +2,8 @@ import { Download, Gamepad2 } from "lucide-react";
 import { ctaPrimaryClasses } from "@/components/brand/cta-link";
 import { MetaLabel } from "@/components/brand/meta-label";
 import { cn } from "@/lib/utils";
-import type { MatchConnect, MatchServer, MatchStatus } from "@/types/match";
+import type { MatchConnect, MatchMvp, MatchServer, MatchStatus } from "@/types/match";
+import { swingText } from "@/utils/rating";
 
 /** Statuses in which the server moves on its own, so the match room refreshes itself. */
 export const SERVER_LIVE_STATUSES: readonly MatchStatus[] = ["server_starting", "server_ready", "in_game"];
@@ -69,6 +70,15 @@ function Score({
   );
 }
 
+/**
+ * 「MVP：甲、乙（SWING +8.0%）」 under the final score (spec scrim-match-server 場次 MVP): the backend
+ * decides who; ties share the line and the value.
+ */
+export function mvpText(mvp: readonly MatchMvp[]): string | null {
+  if (mvp.length === 0) return null;
+  return `MVP：${mvp.map((m) => m.name).join("、")}（SWING ${swingText(mvp[0].swing)}）`;
+}
+
 /** One team in the score: its name (wrapping, at most three lines) over its number. */
 function ScoreSide({ name, score, won }: { name: string; score: number; won: boolean }) {
   return (
@@ -125,6 +135,7 @@ export function MatchServerPanel({
   connect,
   teamNames,
   demoHref = null,
+  mvp = [],
 }: {
   status: MatchStatus;
   server: MatchServer;
@@ -132,6 +143,8 @@ export function MatchServerPanel({
   teamNames: { A: string; B: string };
   /** Where this viewer downloads the demo (a finished match's players and creator), else null. */
   demoHref?: string | null;
+  /** The completed match's MVPs (missing from an older backend). */
+  mvp?: readonly MatchMvp[];
 }) {
   const completed = status === "completed";
   const text = statusText(status, server);
@@ -146,6 +159,11 @@ export function MatchServerPanel({
         {server.serverName && <MetaLabel>{`伺服器：${server.serverName}`}</MetaLabel>}
       </div>
       <Score server={server} completed={completed} teamNames={teamNames} />
+      {completed && mvpText(mvp) && (
+        <p data-match-mvp className="text-lead text-gold">
+          {mvpText(mvp)}
+        </p>
+      )}
       {connect && <Connect connect={connect} />}
       {completed && server.resultSource === "manual" && (
         <p className="text-body text-ink-secondary">手動輸入比分的場次沒有玩家數據。</p>

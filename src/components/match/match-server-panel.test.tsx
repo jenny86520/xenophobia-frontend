@@ -51,3 +51,40 @@ describe("MatchServerPanel", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/伺服器已就緒/);
   });
 });
+
+describe("the match MVP", () => {
+  const done = { ...server(), scoreA: 13, scoreB: 8, winner: "A" as const, resultSource: "server" as const };
+
+  it("names every MVP under the final score", () => {
+    render(
+      <MatchServerPanel
+        status="completed"
+        server={done}
+        connect={null}
+        teamNames={teamNames}
+        mvp={[
+          { playerId: "p1", name: "甲", team: "A", swing: 8 },
+          { playerId: "p2", name: "乙", team: "B", swing: 8 },
+        ]}
+      />,
+    );
+    expect(screen.getByText("MVP：甲、乙（SWING +8.0%）")).toBeInTheDocument();
+  });
+
+  it("says nothing without an MVP or before the match is over", () => {
+    const { rerender } = render(
+      <MatchServerPanel status="completed" server={done} connect={null} teamNames={teamNames} />,
+    );
+    expect(screen.queryByText(/MVP/)).toBeNull();
+    rerender(
+      <MatchServerPanel
+        status="in_game"
+        server={done}
+        connect={null}
+        teamNames={teamNames}
+        mvp={[{ playerId: "p1", name: "甲", team: "A", swing: 8 }]}
+      />,
+    );
+    expect(screen.queryByText(/MVP/)).toBeNull();
+  });
+});

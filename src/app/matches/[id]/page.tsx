@@ -21,7 +21,7 @@ import { fetchManagedMatch, fetchMatchFriends, fetchMatchServers, fetchViewerMat
 import { pageMetadata } from "@/lib/page-metadata";
 import { fetchGuide, fetchMatchDetail } from "@/lib/public-content-client";
 import type { MatchDetail, ViewerMatch } from "@/types/match";
-import { parseScoreboardSort, type ScoreboardRow } from "@/utils/scoreboard";
+import { parseScoreboardSort, parseShowAllStats, type ScoreboardRow } from "@/utils/scoreboard";
 
 export async function generateMetadata({ params }: PageProps<"/matches/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -254,6 +254,8 @@ function ScoreboardSection({
             A: parseScoreboardSort(query, "A", sideRows("A")),
             B: parseScoreboardSort(query, "B", sideRows("B")),
           }}
+          showAll={parseShowAllStats(query)}
+          mvpIds={new Set((match.mvp ?? []).map((m) => m.playerId))}
         />
       </Container>
     </Section>

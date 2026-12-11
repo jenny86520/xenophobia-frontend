@@ -3,7 +3,9 @@ import {
   defaultSort,
   parseScoreboardSort,
   SCOREBOARD_COLUMNS,
+  parseShowAllStats,
   scoreboardHref,
+  statsToggleHref,
   sortRows,
   swingTier,
   visibleColumns,
@@ -122,6 +124,42 @@ describe("scoreboardHref", () => {
     );
     expect(scoreboardHref("m1", "B", "kills", current)).toBe(
       "/matches/m1?sortA=adr&dirA=desc&sortB=kills&dirB=desc#scoreboard-B",
+    );
+  });
+});
+
+describe("core columns and stats=all", () => {
+  it("keeps SWING, K, D, A and ADR on narrow screens", () => {
+    expect(
+      visibleColumns()
+        .filter((c) => c.core)
+        .map((c) => c.key),
+    ).toEqual(["swing", "kills", "deaths", "assists", "adr"]);
+  });
+
+  it("explains every column", () => {
+    for (const c of visibleColumns()) expect(c.description.length).toBeGreaterThan(0);
+  });
+
+  it("reads stats=all only", () => {
+    expect(parseShowAllStats({ stats: "all" })).toBe(true);
+    expect(parseShowAllStats({ stats: "core" })).toBe(false);
+    expect(parseShowAllStats({})).toBe(false);
+  });
+
+  const current = { A: { key: "adr", direction: "desc" as const }, B: { key: "swing", direction: "asc" as const } };
+  it("keeps stats=all on sort links", () => {
+    expect(scoreboardHref("m1", "A", "kills", current, true)).toBe(
+      "/matches/m1?sortA=kills&dirA=desc&sortB=swing&dirB=asc&stats=all#scoreboard-A",
+    );
+  });
+
+  it("switches stats=all and keeps both sorts", () => {
+    expect(statsToggleHref("m1", current, false)).toBe(
+      "/matches/m1?sortA=adr&dirA=desc&sortB=swing&dirB=asc&stats=all#scoreboard-title",
+    );
+    expect(statsToggleHref("m1", current, true)).toBe(
+      "/matches/m1?sortA=adr&dirA=desc&sortB=swing&dirB=asc#scoreboard-title",
     );
   });
 });

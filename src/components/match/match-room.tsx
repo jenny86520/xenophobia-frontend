@@ -155,6 +155,7 @@ function MatchStage({
             connect={connect}
             teamNames={teamNames}
             demoHref={demoHref}
+            mvp={match.mvp}
           />
         </section>
       )}
