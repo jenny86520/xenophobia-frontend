@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { KonamiEasterEgg } from "@/components/easter-eggs/konami-easter-egg";
 import { HOME_TITLE, pageMetadata } from "@/lib/page-metadata";
 import {
   fetchAboutContent,
@@ -55,6 +56,7 @@ export default async function HomePage() {
         index={6}
       />
       <Closing profile={teamProfile} contacts={contactInfo} />
+      <KonamiEasterEgg />
     </main>
   );
 }

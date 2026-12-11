@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Serif_TC } from "next/font/google";
+import { ConsoleGreeting } from "@/components/easter-eggs/console-greeting";
 import { LegalDialog } from "@/components/legal/legal-dialog";
 import { BackToTop } from "@/components/layout/back-to-top";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
@@ -118,6 +119,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {queue && <QueueIndicator initial={queue} />}
         <BackToTop />
         <MobileTabBar memberIceCreams={pending.iceCreams} />
+        <ConsoleGreeting />
       </body>
     </html>
   );

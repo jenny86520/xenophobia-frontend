@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/racing/profiles", destination: "/games/assetto-corsa/profiles", permanent: true },
       { source: "/racing/profiles/:path*", destination: "/games/assetto-corsa/profiles/:path*", permanent: true },
+      // The other spelling of the /admin joke letter (spec site-easter-eggs); temporary so it is easy to drop.
+      { source: "/administrator", destination: "/admin", permanent: false },
     ];
   },
 };
