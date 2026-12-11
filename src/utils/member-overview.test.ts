@@ -1,6 +1,14 @@
 import type { MemberPartySummary } from "@/types/member";
 import type { MemberRaceEntry } from "@/types/race-event";
-import { gapToTopText, overallText, placeText, upcomingItems, valueText } from "./member-overview";
+import {
+  gapToTopText,
+  myBoardText,
+  overallGapText,
+  overallText,
+  placeText,
+  upcomingItems,
+  valueText,
+} from "./member-overview";
 
 const party = (id: string, startDate: string, startTime: string, upcoming = true): MemberPartySummary => ({
   id,
@@ -67,5 +75,24 @@ describe("legends wording", () => {
     expect(overallText({ ...base, rank: 12, gapToPrevious: 3 })).toBe("第 12 名・距上一名 3 分");
     expect(overallText({ ...base, rank: 1, gapToPrevious: null })).toBe("第 1 名");
     expect(overallText({ ...base, rank: null, points: 0, gapToPrevious: null })).toBe("尚未進總排行");
+  });
+
+  it("words the Legends page's own line under a board", () => {
+    const board = {
+      code: "scrim-matches",
+      title: "內戰鐵人",
+      metric: "參加內戰次數",
+      unit: "場",
+      countsTowardOverall: true,
+    };
+    expect(myBoardText({ ...board, rank: 14, value: 8, gapToTop: 2 })).toBe("你：第 14 名・8 場・再 2 場進前 10");
+    expect(myBoardText({ ...board, rank: 4, value: 12, gapToTop: null })).toBe("你：第 4 名・12 場");
+  });
+
+  it("words the 我的排名 card's gap", () => {
+    const base = { title: "傳奇總榜", points: 9 };
+    expect(overallGapText({ ...base, rank: 12, gapToPrevious: 3 })).toBe("距上一名 3 分");
+    expect(overallGapText({ ...base, rank: 1, gapToPrevious: null })).toBe("目前第一");
+    expect(overallGapText({ ...base, rank: null, points: 0, gapToPrevious: null })).toBeUndefined();
   });
 });

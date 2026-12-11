@@ -1,9 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
+import { fetchMemberLegends } from "@/lib/member-session";
 import { fetchLegends } from "@/lib/public-content-client";
-import type { Legends } from "@/types/legends";
+import type { Legends, MemberLegendStanding } from "@/types/legends";
 import LegendsPage from "./page";
 
 jest.mock("@/lib/public-content-client", () => ({ fetchLegends: jest.fn() }));
+// Visitors by default (null); the member's own places are set per test.
+jest.mock("@/lib/member-session", () => ({ fetchMemberLegends: jest.fn() }));
 
 const legends: Legends = {
   overall: {
@@ -59,8 +62,9 @@ const legends: Legends = {
   ],
 };
 
-async function renderPage(data: Legends = legends, tab?: string) {
+async function renderPage(data: Legends = legends, tab?: string, standing: MemberLegendStanding | null = null) {
   (fetchLegends as jest.Mock).mockResolvedValue(data);
+  (fetchMemberLegends as jest.Mock).mockResolvedValue(standing);
   const props = { params: Promise.resolve({}), searchParams: Promise.resolve(tab ? { tab } : {}) };
   return render(await LegendsPage(props as unknown as PageProps<"/legends">));
 }
@@ -375,5 +379,83 @@ describe("LegendsPage", () => {
     expect(streak).not.toHaveTextContent("不計入總排行");
     expect(within(screen.getByRole("list", { name: "全勤之王" })).getByText("21 天")).toBeInTheDocument();
     expect(document.getElementById("legend-rules-checkin-streak")).toHaveTextContent("只有漏簽一天才重新計算");
+  });
+
+  describe("the member's own places", () => {
+    const scrim = {
+      code: "scrim-matches",
+      title: "內戰鐵人",
+      metric: "參加內戰次數",
+      unit: "場",
+      countsTowardOverall: true,
+    };
+    const party = {
+      code: "party-attendance",
+      title: "派對常客",
+      metric: "參加活動次數",
+      unit: "次",
+      countsTowardOverall: true,
+    };
+    const standing = (overrides: Partial<MemberLegendStanding> = {}): MemberLegendStanding => ({
+      inLegends: true,
+      overall: { title: "傳奇總榜", rank: 12, points: 9, gapToPrevious: 3 },
+      boards: [{ ...scrim, rank: 14, value: 8, gapToTop: 2 }],
+      ...overrides,
+    });
+
+    it("puts 我的排名 above the podium on 總排行", async () => {
+      await renderPage(legends, undefined, standing());
+      const card = screen.getByRole("region", { name: "我的排名" });
+      expect(card).toHaveTextContent("第 12 名");
+      expect(card).toHaveTextContent("9 分");
+      expect(card).toHaveTextContent("距上一名 3 分");
+      const podium = screen.getByRole("list", { name: "傳奇總榜前三名" });
+      expect(card.compareDocumentPosition(podium) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("says 目前第一 for the first place and explains scoring without a place", async () => {
+      const { unmount } = await renderPage(
+        legends,
+        undefined,
+        standing({ overall: { title: "傳奇總榜", rank: 1, points: 29, gapToPrevious: null } }),
+      );
+      expect(screen.getByRole("region", { name: "我的排名" })).toHaveTextContent("目前第一");
+      unmount();
+      await renderPage(
+        legends,
+        undefined,
+        standing({ overall: { title: "傳奇總榜", rank: null, points: 0, gapToPrevious: null }, boards: [] }),
+      );
+      expect(screen.getByRole("region", { name: "我的排名" })).toHaveTextContent("還沒有總積分");
+    });
+
+    it("adds the member's line under the boards they have a value on, and none elsewhere", async () => {
+      await renderPage(legends, "scrim", standing({ boards: [{ ...scrim, rank: 14, value: 8, gapToTop: 2 }] }));
+      const board = screen.getByRole("region", { name: /內戰鐵人/ });
+      expect(within(board).getByText("你：第 14 名・8 場・再 2 場進前 10")).toBeInTheDocument();
+      const cancelled = screen.getByRole("region", { name: /放鳥大師/ });
+      expect(cancelled.querySelector("[data-my-standing]")).toBeNull();
+    });
+
+    it("leaves the gap out within the first 10", async () => {
+      await renderPage(legends, "party", standing({ boards: [{ ...party, rank: 4, value: 3, gapToTop: null }] }));
+      expect(screen.getByText("你：第 4 名・3 次")).toBeInTheDocument();
+    });
+
+    it("shows nothing of the kind to visitors, members off the boards, or on a failed read", async () => {
+      for (const mine of [null, { inLegends: false, overall: null, boards: [] }]) {
+        const { unmount } = await renderPage(legends, undefined, mine);
+        expect(screen.queryByRole("region", { name: "我的排名" })).toBeNull();
+        expect(document.querySelector("[data-my-standing]")).toBeNull();
+        unmount();
+      }
+    });
+  });
+
+  it("says the overall points are not shop points", async () => {
+    await renderPage();
+    expect(document.getElementById("legend-rules-overall")).toHaveTextContent(
+      "總排行的分數只用來排名，和點數商店使用的點數無關。",
+    );
   });
 });

@@ -47,6 +47,22 @@ export function gapToTopText(gapToTop: number | null, unit: string): string | un
   return gapToTop === null ? undefined : `再 ${gapToTop} ${unit}進前 10`;
 }
 
+/** The Legends page's own line under a board: 「你：第 14 名・8 場・再 2 場進前 10」 (no gap within the first 10). */
+export function myBoardText(board: MemberLegendStanding["boards"][number]): string {
+  const parts = [
+    `你：${placeText(board.rank)}`,
+    valueText(board.value, board.unit),
+    gapToTopText(board.gapToTop, board.unit),
+  ];
+  return parts.filter(Boolean).join("・");
+}
+
+/** The 我的排名 card's second line: 「距上一名 3 分」, 「目前第一」, or nothing without an overall place. */
+export function overallGapText(overall: NonNullable<MemberLegendStanding["overall"]>): string | undefined {
+  if (overall.rank === null) return undefined;
+  return overall.gapToPrevious === null ? "目前第一" : `距上一名 ${overall.gapToPrevious} 分`;
+}
+
 /** The overall line: 「第 12 名・距上一名 3 分」, 「第 1 名」, or 「尚未進總排行」. */
 export function overallText(overall: NonNullable<MemberLegendStanding["overall"]>): string {
   if (overall.rank === null) return "尚未進總排行";

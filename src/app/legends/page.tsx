@@ -15,9 +15,11 @@ import {
 import { LegendLeaders } from "@/components/legends/legend-leaders";
 import { LegendPodium } from "@/components/legends/legend-podium";
 import { LegendTabs } from "@/components/legends/legend-tabs";
+import { MyLegendStanding } from "@/components/legends/my-legend-standing";
 import { MEDAL_PLACES } from "@/components/legends/medals";
+import { fetchMemberLegends } from "@/lib/member-session";
 import { fetchLegends } from "@/lib/public-content-client";
-import type { Legends } from "@/types/legends";
+import type { Legends, MemberLegendStanding } from "@/types/legends";
 import { boardsIn, parseLegendTab, visibleTabs, type LegendTab } from "@/utils/legend-tabs";
 
 export const metadata: Metadata = pageMetadata({
@@ -32,7 +34,7 @@ type BoardCopy = { tagline: string; rules: string };
 const OVERALL_COPY: BoardCopy = {
   tagline: "各榜表現一次看，最全面的 XPA 傳奇。",
   rules:
-    "每個計入總排行的排行榜，前 10 名依名次得分：第 1 名 10 分、第 2 名 9 分，依此類推到第 10 名 1 分，各榜得分加總就是總積分。標示「不計入總排行」的排行榜不加分。",
+    "每個計入總排行的排行榜，前 10 名依名次得分：第 1 名 10 分、第 2 名 9 分，依此類推到第 10 名 1 分，各榜得分加總就是總積分。標示「不計入總排行」的排行榜不加分。總排行的分數只用來排名，和點數商店使用的點數無關。",
 };
 
 /** Boards the backend adds later simply have no copy. */
@@ -107,7 +109,7 @@ const BOARD_COPY: Record<string, BoardCopy> = {
  * 總排行: the podium for places 1 to 3 (ties share a step), the places after them as rows, and beside
  * it (below on narrow screens) every board's first place.
  */
-function OverallTab({ legends }: { legends: Legends }) {
+function OverallTab({ legends, standing }: { legends: Legends; standing: MemberLegendStanding | null }) {
   const { title, entries } = legends.overall;
   const podium = entries.filter((entry) => entry.rank <= MEDAL_PLACES);
   const rest = entries
@@ -127,6 +129,7 @@ function OverallTab({ legends }: { legends: Legends }) {
           countsTowardOverall
           {...OVERALL_COPY}
         />
+        {standing?.overall && <MyLegendStanding overall={standing.overall} />}
         {entries.length === 0 ? (
           <EmptyBoard />
         ) : (
@@ -144,7 +147,15 @@ function OverallTab({ legends }: { legends: Legends }) {
 }
 
 /** One category: its boards in the admins' order, side by side on wide screens. */
-function BoardsTab({ tab, legends }: { tab: LegendTab; legends: Legends }) {
+function BoardsTab({
+  tab,
+  legends,
+  standing,
+}: {
+  tab: LegendTab;
+  legends: Legends;
+  standing: MemberLegendStanding | null;
+}) {
   return (
     <div className="grid grid-cols-1 gap-x-12 gap-y-16 lg:grid-cols-2 2xl:grid-cols-3">
       {tab === "racing" && (
@@ -153,7 +164,12 @@ function BoardsTab({ tab, legends }: { tab: LegendTab; legends: Legends }) {
         </p>
       )}
       {boardsIn(tab, legends.boards).map((board) => (
-        <LegendBoard key={board.code} {...board} {...BOARD_COPY[board.code]} />
+        <LegendBoard
+          key={board.code}
+          {...board}
+          {...BOARD_COPY[board.code]}
+          mine={standing?.boards.find((mine) => mine.code === board.code)}
+        />
       ))}
     </div>
   );
@@ -165,7 +181,10 @@ function BoardsTab({ tab, legends }: { tab: LegendTab; legends: Legends }) {
  * decides which tab a board sits in. Counting rules sit behind ⓘ popovers.
  */
 export default async function LegendsPage({ searchParams }: PageProps<"/legends">) {
-  const [legends, query] = await Promise.all([fetchLegends(), searchParams]);
+  // The member's own places (spec legends 傳奇榜頁的自己名次): null for visitors, Steam guests and
+  // failures, and nothing is shown for members off the boards, so the page stays as everyone sees it.
+  const [legends, query, mine] = await Promise.all([fetchLegends(), searchParams, fetchMemberLegends()]);
+  const standing = mine?.inLegends ? mine : null;
   const tab = parseLegendTab(query.tab, legends.boards);
 
   return (
@@ -187,7 +206,11 @@ export default async function LegendsPage({ searchParams }: PageProps<"/legends"
       </Section>
       <Section spacing="tight" className="pt-0">
         <LegendTabs current={tab} tabs={visibleTabs(legends.boards)} />
-        {tab === "overall" ? <OverallTab legends={legends} /> : <BoardsTab tab={tab} legends={legends} />}
+        {tab === "overall" ? (
+          <OverallTab legends={legends} standing={standing} />
+        ) : (
+          <BoardsTab tab={tab} legends={legends} standing={standing} />
+        )}
       </Section>
     </main>
   );

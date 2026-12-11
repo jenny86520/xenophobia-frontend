@@ -20,10 +20,11 @@ import {
 import { formatCount, MetaLabel } from "@/components/brand/meta-label";
 import { InfoDialog } from "@/components/brand/info-dialog";
 import { Heading } from "@/components/brand/typography";
+import { MyBoardStanding } from "./my-legend-standing";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { MemberTitleTag } from "@/components/cosmetics/member-title-tag";
-import type { LegendEntry } from "@/types/legends";
+import type { LegendEntry, MemberLegendStanding } from "@/types/legends";
 import { MEDAL_PLACES, MEDALS } from "./medals";
 
 /** Decorative icon per board code; a code added later on the backend gets the trophy. */
@@ -142,7 +143,14 @@ export function LegendBoardHeader({
  * One Legends board, stacked so it fits a column of a tab's grid: the header, then its rows (or
  * 「還沒有會員上榜」).
  */
-export function LegendBoard(props: LegendBoardHeaderProps & { entries: LegendEntry[] }) {
+export function LegendBoard({
+  mine,
+  ...props
+}: LegendBoardHeaderProps & {
+  entries: LegendEntry[];
+  /** The signed-in member's own place on this board (GET /api/member/legends); none for visitors. */
+  mine?: MemberLegendStanding["boards"][number];
+}) {
   return (
     <section aria-labelledby={boardHeadingId(props.code)} className="flex min-w-0 flex-col gap-6">
       <LegendBoardHeader {...props} />
@@ -151,6 +159,7 @@ export function LegendBoard(props: LegendBoardHeaderProps & { entries: LegendEnt
       ) : (
         <EmptyBoard />
       )}
+      {mine && <MyBoardStanding board={mine} />}
     </section>
   );
 }
