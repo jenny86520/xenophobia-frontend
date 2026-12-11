@@ -1,8 +1,10 @@
 import {
   backendBaseUrl,
   fetchAboutContent,
+  fetchCsMaps,
   fetchHomeNews,
   fetchLegalDocument,
+  fetchLiveScrims,
   fetchPartyDetail,
   fetchPartyList,
 } from "./public-content-client";
@@ -180,5 +182,21 @@ describe("fetchHomeNews", () => {
   it("throws when the backend fails", async () => {
     mockFetchResponse(500, {});
     await expect(fetchHomeNews()).rejects.toThrow("HTTP 500");
+  });
+});
+
+describe("queue lobby reads", () => {
+  it("reads the live matches with the member token and the map pool", async () => {
+    mockFetchResponse(200, [{ id: "m1" }]);
+    expect(await fetchLiveScrims()).toEqual([{ id: "m1" }]);
+    expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toContain("/api/games/cs2/live");
+
+    mockFetchResponse(200, [{ key: "de_mirage", name: "Mirage", imageUrl: null }]);
+    expect(await fetchCsMaps()).toEqual([{ key: "de_mirage", name: "Mirage", imageUrl: null }]);
+  });
+
+  it("treats a failed map read as no maps", async () => {
+    mockFetchResponse(500, { statusCode: 500, error: "INTERNAL_SERVER_ERROR", message: "boom" });
+    expect(await fetchCsMaps()).toEqual([]);
   });
 });

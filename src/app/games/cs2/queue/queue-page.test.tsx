@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { fetchMemberQueue } from "@/lib/member-session";
-import { fetchPublicQueue } from "@/lib/public-content-client";
+import { fetchCsMaps, fetchLiveScrims, fetchPublicQueue, fetchRecentScrims } from "@/lib/public-content-client";
 import type { QueueView } from "@/types/queue";
 import QueuePage from "./page";
 
@@ -8,7 +8,12 @@ const mockRefresh = jest.fn();
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mockRefresh, push: mockPush }) }));
 jest.mock("@/lib/member-session", () => ({ fetchMemberQueue: jest.fn() }));
-jest.mock("@/lib/public-content-client", () => ({ fetchPublicQueue: jest.fn() }));
+jest.mock("@/lib/public-content-client", () => ({
+  fetchPublicQueue: jest.fn(),
+  fetchCsMaps: jest.fn(),
+  fetchLiveScrims: jest.fn(),
+  fetchRecentScrims: jest.fn(),
+}));
 // match-forms (ActionButton) imports the match actions, which need a Next request scope.
 jest.mock("@/app/matches/actions", () => ({ createMatchAction: jest.fn() }));
 // The forms post to Server Actions; the page only needs them to exist.
@@ -34,6 +39,8 @@ const base: QueueView = {
   enabled: true,
   access: "allowed",
   pool: { players: 3, parties: 2 },
+  needed: 7,
+  servers: { state: "available", available: 1 },
   waitingForServer: false,
   serversDown: false,
   party: null,
@@ -45,14 +52,26 @@ const base: QueueView = {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  (fetchPublicQueue as jest.Mock).mockResolvedValue({ enabled: true, players: 7 });
+  (fetchPublicQueue as jest.Mock).mockResolvedValue({
+    enabled: true,
+    players: 7,
+    needed: 3,
+    servers: { state: "available", available: 1 },
+  });
+  (fetchCsMaps as jest.Mock).mockResolvedValue([]);
+  (fetchLiveScrims as jest.Mock).mockResolvedValue([]);
+  (fetchRecentScrims as jest.Mock).mockResolvedValue([]);
 });
 
 describe("/games/cs2/queue", () => {
   it("shows visitors the count and a sign-in link, never a name, under the CS2 tabs", async () => {
     (fetchMemberQueue as jest.Mock).mockResolvedValue(null);
     render(await QueuePage());
-    expect(screen.getByText("In queue / 07")).toBeInTheDocument();
+    const lobby = screen.getByRole("region", { name: "內戰大廳" });
+    expect(lobby).toHaveTextContent("排隊中 7 人");
+    expect(lobby).toHaveTextContent("還差 3 人成局");
+    expect(lobby).toHaveTextContent("可以開局・可開 1 場");
+    expect(screen.getByRole("region", { name: "近期比賽" })).toHaveTextContent("還沒有完成的比賽");
     expect(screen.getByRole("link", { name: "登入會員後排隊" })).toHaveAttribute("href", "/member/login");
     const tabs = screen.getByRole("navigation", { name: "Counter-Strike 2" });
     expect(within(tabs).getByRole("link", { name: "排隊" })).toHaveAttribute("aria-current", "page");
@@ -179,5 +198,36 @@ describe("/games/cs2/queue", () => {
     render(await QueuePage());
     expect(screen.getByRole("link", { name: /前往比賽室/ })).toHaveAttribute("href", "/matches/m9");
     expect(mockPush).toHaveBeenCalledWith("/matches/m9");
+  });
+
+  it("puts the lobby first, the member's queue in the middle and the matches last", async () => {
+    (fetchMemberQueue as jest.Mock).mockResolvedValue(base);
+    (fetchRecentScrims as jest.Mock).mockResolvedValue([
+      {
+        id: "m1",
+        title: "週五內戰",
+        party: null,
+        mapName: "Mirage",
+        teams: { A: "紅龍", B: "藍鯨" },
+        scoreA: 13,
+        scoreB: 8,
+        winner: "A",
+        completedAt: "2026-11-22T13:00:00.000Z",
+      },
+    ]);
+    (fetchLiveScrims as jest.Mock).mockRejectedValue(new Error("down"));
+    render(await QueuePage());
+    // The member's view decides the lobby's numbers; the public read is not needed.
+    expect(fetchPublicQueue).not.toHaveBeenCalled();
+    const lobby = screen.getByRole("region", { name: "內戰大廳" });
+    expect(lobby).toHaveTextContent("排隊中 3 人");
+    expect(lobby).toHaveTextContent("還差 7 人成局");
+    const create = screen.getByRole("button", { name: "建立排隊小隊" });
+    const recent = screen.getByRole("region", { name: "近期比賽" });
+    expect(lobby.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(create.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(recent).toHaveTextContent("紅龍 13 : 8 藍鯨");
+    // A failed live read leaves 進行中 out; the rest still shows.
+    expect(screen.queryByRole("region", { name: "進行中" })).not.toBeInTheDocument();
   });
 });

@@ -316,6 +316,9 @@ export type RatingHistory = {
   }[];
 };
 
+/** A map of the pool as anyone sees it: GET /api/maps (enabled ones, in order). */
+export type PublicCsMap = { key: string; name: string; imageUrl: string | null };
+
 /** A finished match on the game page (results only): GET /api/games/cs2/matches. */
 export type CompletedMatch = {
   id: string;

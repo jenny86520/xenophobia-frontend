@@ -5,7 +5,17 @@ export type QueueAccess = "allowed" | "paused" | "denied" | "no-steam";
 
 export type QueuePerson = { memberId: string; nickname: string };
 
-export type QueueView = {
+/** The scrim servers as the lobby shows them (the backend decides; never a server's name). */
+export type LobbyServers = { state: "none" | "down" | "busy" | "available"; available: number };
+
+/** What the lobby's top shows to everyone: missing from an older backend. */
+export type LobbyFacts = {
+  /** Players the next match still needs, 0–10 (the backend applies the pop rules). */
+  needed?: number;
+  servers?: LobbyServers;
+};
+
+export type QueueView = LobbyFacts & {
   enabled: boolean;
   access: QueueAccess;
   /** Everyone in the pool, as counts only. */
@@ -33,7 +43,7 @@ export type QueueView = {
   friends: QueuePerson[];
 };
 
-export type PublicQueue = { enabled: boolean; players: number };
+export type PublicQueue = LobbyFacts & { enabled: boolean; players: number };
 
 /** /api/member/queue/status: only what the floating notice shows (spec scrim-matchmaking 排隊狀態查詢). */
 export type QueueStatus =

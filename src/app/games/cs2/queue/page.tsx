@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
 import { CtaLink } from "@/components/brand/cta-link";
-import { formatCount, MetaLabel } from "@/components/brand/meta-label";
 import { PageHeader } from "@/components/brand/page-header";
 import { Section } from "@/components/brand/section";
 import { TextLink } from "@/components/brand/text-link";
@@ -9,9 +8,10 @@ import { Heading } from "@/components/brand/typography";
 import { GameTabs } from "@/components/games/game-tabs";
 import { ActionButton } from "@/components/match/match-forms";
 import { QueueInviteForm } from "@/components/queue/queue-invite-form";
+import { LiveMatches, QueueLobbyHero, RecentMatches } from "@/components/queue/queue-lobby";
 import { NotificationOptIn, PopCountdown, QueueLive } from "@/components/queue/queue-live";
 import { fetchMemberQueue } from "@/lib/member-session";
-import { fetchPublicQueue } from "@/lib/public-content-client";
+import { fetchCsMaps, fetchLiveScrims, fetchPublicQueue, fetchRecentScrims } from "@/lib/public-content-client";
 import type { QueueView } from "@/types/queue";
 import { formatTaipeiDateTime } from "@/utils/datetime";
 import { GAME_PAGES } from "@/utils/game-pages";
@@ -238,10 +238,18 @@ function MemberQueue({ queue }: { queue: QueueView }) {
   );
 }
 
-/** The CS2 排隊 tab (spec scrim-matchmaking 排隊頁). */
+/** The CS2 排隊 tab, the CS2 lobby (spec scrim-matchmaking 排隊頁). */
 export default async function QueuePage() {
-  const queue = await fetchMemberQueue();
-  const pool = queue ? { enabled: queue.enabled, players: queue.pool.players } : await fetchPublicQueue();
+  // The lobby's reads run together; live and recent results failing only empty their own block.
+  const [queue, maps, liveMatches, recent] = await Promise.all([
+    fetchMemberQueue(),
+    fetchCsMaps(),
+    fetchLiveScrims().catch(() => null),
+    fetchRecentScrims().catch(() => null),
+  ]);
+  const pool = queue
+    ? { enabled: queue.enabled, players: queue.pool.players, needed: queue.needed, servers: queue.servers }
+    : await fetchPublicQueue();
   const live = queue !== null && (queue.party?.queuedAt != null || queue.pop !== null);
 
   return (
@@ -252,20 +260,23 @@ export default async function QueuePage() {
       </Section>
 
       <Section spacing="none" className="pb-section">
-        <div className="flex flex-col gap-10">
-          <p>
-            <MetaLabel>In queue / {formatCount(pool.players)}</MetaLabel>
-            {!pool.enabled && <span className="ml-4 text-caption text-ink-secondary">排隊目前暫停</span>}
-          </p>
+        <div className="flex flex-col gap-16">
+          <QueueLobbyHero
+            maps={maps}
+            enabled={pool.enabled}
+            players={pool.players}
+            needed={pool.needed}
+            servers={pool.servers}
+          />
           {queue ? (
-            <>
+            <div className="flex flex-col gap-10">
               <QueueLive
                 active={live}
                 popId={queue.pop?.id ?? null}
                 matchHref={queue.match ? `/matches/${queue.match.id}` : null}
               />
               <MemberQueue queue={queue} />
-            </>
+            </div>
           ) : (
             <div className="flex flex-col items-start gap-3">
               <p className="text-body text-ink-secondary">
@@ -274,6 +285,8 @@ export default async function QueuePage() {
               <TextLink href="/member/login">登入會員後排隊</TextLink>
             </div>
           )}
+          <LiveMatches matches={liveMatches} />
+          <RecentMatches matches={recent} />
         </div>
       </Section>
     </main>

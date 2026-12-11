@@ -9,7 +9,7 @@ import type { LegalDocument, LegalKey } from "@/types/legal";
 import type { Legends } from "@/types/legends";
 import type { RaceChampionshipDetail, RaceChampionshipSummary } from "@/types/race-championship";
 import type { LapBoard, TrackSummary } from "@/types/race-leaderboard";
-import type { CompletedMatch, LadderEntry, MatchDetail, MatchList } from "@/types/match";
+import type { CompletedMatch, LadderEntry, MatchDetail, MatchList, MatchSummary, PublicCsMap } from "@/types/match";
 import type { Shop } from "@/types/ice-cream";
 import type { NewsCategory, NewsItem, NewsPage } from "@/types/news";
 import type { Guide, GuideSummary } from "@/types/guide";
@@ -127,6 +127,20 @@ export const fetchMatchDetail = cache((id: string): Promise<MatchDetail | null> 
 export const fetchRecentScrims = cache((): Promise<CompletedMatch[]> =>
   getRequiredJson<CompletedMatch[]>("/api/games/cs2/matches", { asMember: true }),
 );
+
+/** The matches being played (roster locked, not over), newest first; the backend decides which. */
+export const fetchLiveScrims = cache((): Promise<MatchSummary[]> =>
+  getRequiredJson<MatchSummary[]>("/api/games/cs2/live", { asMember: true }),
+);
+
+/** The enabled maps of the pool, for the queue lobby's picture; any failure is no maps (decoration only). */
+export const fetchCsMaps = cache(async (): Promise<PublicCsMap[]> => {
+  try {
+    return await getRequiredJson<PublicCsMap[]>("/api/maps");
+  } catch {
+    return [];
+  }
+});
 
 /** Whether the matchmaking queue is on and how many players wait, public: never names. */
 export const fetchPublicQueue = cache((): Promise<PublicQueue> => getRequiredJson<PublicQueue>("/api/queue"));
