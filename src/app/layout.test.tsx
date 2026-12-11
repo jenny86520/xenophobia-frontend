@@ -16,6 +16,7 @@ const fetchMemberQueueStatus = jest.fn();
 jest.mock("@/lib/member-session", () => ({
   fetchMemberFriends: () => Promise.resolve(null),
   fetchMemberNewsSummary: () => Promise.resolve({ unread: 0, reminders: [] }),
+  fetchMemberNotificationSummary: () => Promise.resolve(null),
   fetchMemberPendingSummary: () => Promise.resolve({ pending: 0, friends: 0, iceCreams: 0 }),
   fetchMemberQueueStatus: () => fetchMemberQueueStatus(),
 }));

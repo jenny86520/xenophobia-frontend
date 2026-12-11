@@ -14,6 +14,7 @@ import type { QueueStatus, QueueView } from "@/types/queue";
 import type { ProfileOptions, RaceProfileDetail, RaceProfileSummary } from "@/types/race-profile";
 import type { MemberRaceEntry, RaceEventDetail, RaceEventOptions, RaceEventSummary } from "@/types/race-event";
 import type { MemberRaceLaps } from "@/types/race-leaderboard";
+import type { NotificationCategory, NotificationPage, NotificationSummary } from "@/types/notification";
 import type {
   LegalConsentChanges,
   MemberPoints,
@@ -313,6 +314,40 @@ export const fetchMemberNewsSummary = cache(async (): Promise<NewsSummary> => {
     return NO_NEWS;
   }
 });
+
+/**
+ * The header bell's numbers and latest notifications (spec member-notifications 頁首的通知鈴鐺). Never
+ * throws: signed out, a refused token, an older backend or any failure is null, and the bell then
+ * shows no number. Cached per request.
+ */
+export const fetchMemberNotificationSummary = cache(async (): Promise<NotificationSummary | null> => {
+  try {
+    const token = await memberToken();
+    if (!token) return null;
+    const response = await memberFetch("/api/member/notifications/summary", {}, token);
+    if (!response.ok) return null;
+    return (await response.json()) as NotificationSummary;
+  } catch {
+    return null;
+  }
+});
+
+/** One page of the notification centre, null when signed out or refused. */
+export async function fetchMemberNotifications(
+  category: NotificationCategory,
+  page: number,
+): Promise<NotificationPage | null> {
+  const token = await memberToken();
+  if (!token) return null;
+  const query = new URLSearchParams({ category, page: String(page), pageSize: String(NOTIFICATIONS_PAGE_SIZE) });
+  const response = await memberFetch(`/api/member/notifications?${query.toString()}`, {}, token);
+  if (response.status === 401 || response.status === 403) return null;
+  if (!response.ok) throw new Error(`Notifications failed: ${response.status}`);
+  return (await response.json()) as NotificationPage;
+}
+
+/** Notifications shown on one page of /member/notifications. */
+export const NOTIFICATIONS_PAGE_SIZE = 20;
 
 /**
  * A racing profile read (spec race-profiles): the data, or why there is none. `denied` = the role lacks

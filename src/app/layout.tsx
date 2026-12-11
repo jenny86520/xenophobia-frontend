@@ -9,6 +9,7 @@ import { FriendsSidebar } from "@/components/friends/friends-sidebar";
 import {
   fetchMemberFriends,
   fetchMemberNewsSummary,
+  fetchMemberNotificationSummary,
   fetchMemberPendingSummary,
   fetchMemberQueueStatus,
 } from "@/lib/member-session";
@@ -61,7 +62,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Header and footer must not take the whole site down with the backend; pages that
   // need this data fetch it themselves (React.cache de-duplicates) and surface errors.
-  const [about, privacy, terms, pending, news, friends, queue] = await Promise.all([
+  const [about, privacy, terms, pending, news, friends, queue, notifications] = await Promise.all([
     fetchAboutContent().catch(() => null),
     // The footer's legal dialogs say "cannot load" on failure instead of breaking the page.
     fetchLegalDocument("privacy").catch(() => null),
@@ -74,6 +75,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     fetchMemberFriends(),
     // The floating queue notice; null (no notice) when signed out, for Steam guests or on failure.
     fetchMemberQueueStatus(),
+    // The header's notification bell; null (no bell) when signed out, for Steam guests or on failure.
+    fetchMemberNotificationSummary(),
   ]);
   const profile = about?.teamProfile;
   const brandName = profile?.name || "XenoPhobiA";
@@ -98,7 +101,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           跳到主要內容
         </a>
-        <SiteHeader brandName={brandName} cta={cta} memberIceCreams={pending.iceCreams} newsUnread={news.unread} />
+        <SiteHeader
+          brandName={brandName}
+          cta={cta}
+          memberIceCreams={pending.iceCreams}
+          newsUnread={news.unread}
+          notifications={notifications}
+        />
         <NewsReminder reminders={news.reminders} />
         <div className="flex flex-1 flex-col">{children}</div>
         <SiteFooter brandName={brandName} about={about} version={version} />

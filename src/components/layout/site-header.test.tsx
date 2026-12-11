@@ -5,6 +5,11 @@ const mockPathname = jest.fn(() => "/");
 jest.mock("next/navigation", () => ({
   usePathname: () => mockPathname(),
 }));
+jest.mock("@/app/member/notifications/actions", () => ({
+  openNotificationAction: jest.fn(),
+  markNotificationReadAction: jest.fn(),
+  markAllNotificationsReadAction: jest.fn(),
+}));
 
 describe("SiteHeader", () => {
   beforeEach(() => mockPathname.mockReturnValue("/"));
@@ -252,5 +257,18 @@ describe("SiteHeader", () => {
       fireEvent.click(within(dialog).getByRole("link", { name: "About" }));
     });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows the notification bell only with a summary", () => {
+    const { rerender } = render(<SiteHeader brandName="XenoPhobiA" cta={null} />);
+    expect(screen.queryByRole("button", { name: /^通知/ })).not.toBeInTheDocument();
+    rerender(
+      <SiteHeader
+        brandName="XenoPhobiA"
+        cta={null}
+        notifications={{ unread: { total: 3, match: 3, social: 0, news: 0 }, latest: [] }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "通知 （3 則未讀通知）" })).toBeInTheDocument();
   });
 });

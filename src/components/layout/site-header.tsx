@@ -3,6 +3,8 @@ import Link from "next/link";
 import { BrandName } from "@/components/brand/brand-name";
 import { Container } from "@/components/brand/container";
 import { CtaLink } from "@/components/brand/cta-link";
+import { NotificationBell } from "@/components/notifications/notification-bell";
+import type { NotificationSummary } from "@/types/notification";
 import { MobileMenu } from "./mobile-menu";
 import { NavLinks } from "./nav-links";
 
@@ -14,6 +16,8 @@ type SiteHeaderProps = {
   memberIceCreams?: number;
   /** Messages the signed-in member has not read (0 when none or signed out). */
   newsUnread?: number;
+  /** The notification bell's summary; null (no bell) when signed out, for Steam guests or on failure. */
+  notifications?: NotificationSummary | null;
 };
 
 /**
@@ -22,7 +26,13 @@ type SiteHeaderProps = {
  * whatever the admins type (measured in nav-regroup). Below 768px the header is only the brand and
  * MobileTabBar navigates. On the home page `.site-header` floats transparently over the Hero (globals.css).
  */
-export function SiteHeader({ brandName, cta, memberIceCreams = 0, newsUnread = 0 }: SiteHeaderProps) {
+export function SiteHeader({
+  brandName,
+  cta,
+  memberIceCreams = 0,
+  newsUnread = 0,
+  notifications = null,
+}: SiteHeaderProps) {
   return (
     <header className="site-header border-b border-line-subtle">
       <Container className="flex min-h-16 items-center justify-between gap-6 py-3">
@@ -35,8 +45,10 @@ export function SiteHeader({ brandName, cta, memberIceCreams = 0, newsUnread = 0
             <BrandName name={brandName} />
           </span>
         </Link>
-        <div className="hidden items-center gap-6 xl:flex 2xl:gap-10">
-          <nav aria-label="主要導覽">
+        {/* The bell sits between the nav and the CTA from xl, beside the menu button from md, and
+            beside the brand below md, so a signed-in member sees it at every width. */}
+        <div className="flex items-center gap-3 xl:gap-6 2xl:gap-10">
+          <nav aria-label="主要導覽" className="hidden xl:block">
             <NavLinks
               className="gap-6 2xl:gap-8"
               linkClassName="text-body text-ink-secondary hover:text-ink aria-[current=page]:text-ink"
@@ -44,9 +56,14 @@ export function SiteHeader({ brandName, cta, memberIceCreams = 0, newsUnread = 0
               newsUnread={newsUnread}
             />
           </nav>
-          {cta && <CtaLink href={cta.href} label={cta.label} />}
+          <NotificationBell summary={notifications} />
+          {cta && (
+            <div className="hidden xl:block">
+              <CtaLink href={cta.href} label={cta.label} />
+            </div>
+          )}
+          <MobileMenu cta={cta} memberIceCreams={memberIceCreams} newsUnread={newsUnread} />
         </div>
-        <MobileMenu cta={cta} memberIceCreams={memberIceCreams} newsUnread={newsUnread} />
       </Container>
     </header>
   );
