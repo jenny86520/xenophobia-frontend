@@ -1,0 +1,72 @@
+/** @jest-environment node */
+const cookieStore = { get: jest.fn(), set: jest.fn(), delete: jest.fn() };
+const mockRedirect = jest.fn((path: string) => {
+  throw new Error(`REDIRECT ${path}`);
+});
+const mockRevalidate = jest.fn();
+jest.mock("next/server", () => ({ connection: jest.fn().mockResolvedValue(undefined) }));
+jest.mock("next/headers", () => ({
+  cookies: () => Promise.resolve(cookieStore),
+  headers: () => Promise.resolve(new Headers({ "x-forwarded-for": "203.0.113.5" })),
+}));
+jest.mock("next/navigation", () => ({ redirect: (path: string) => mockRedirect(path) }));
+jest.mock("next/cache", () => ({ revalidatePath: (path: string) => mockRevalidate(path) }));
+
+import { addRaceEntryAction, assignRaceEntryAction, unassignRaceEntryAction } from "./actions";
+
+function respond(status: number, body: unknown = {}) {
+  global.fetch = jest.fn().mockResolvedValue({
+    status,
+    ok: status >= 200 && status < 300,
+    json: () => Promise.resolve(body),
+  }) as unknown as typeof fetch;
+}
+
+const form = (values: Record<string, string>) => {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(values)) data.set(key, value);
+  return data;
+};
+
+const call = () => (global.fetch as jest.Mock).mock.calls[0] as [string, RequestInit];
+const sentBody = () => JSON.parse(String(call()[1].body)) as Record<string, unknown>;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  cookieStore.get.mockReturnValue({ value: "member-token" });
+});
+
+describe("host assignment actions (spec race-events 指定與代報名的操作畫面)", () => {
+  it("assigns a car and skin from one select value", async () => {
+    respond(200);
+    const state = await assignRaceEntryAction("e1", "n1", {}, form({ entry: "mx5|xpa_red" }));
+    expect(call()[0]).toMatch(/\/api\/race-events\/e1\/manage\/entries\/n1$/);
+    expect(call()[1].method).toBe("PUT");
+    expect(sentBody()).toEqual({ carId: "mx5", skin: "xpa_red" });
+    expect(state).toEqual({ ok: true, message: "已指定車" });
+    expect(mockRevalidate).toHaveBeenCalledWith("/games/assetto-corsa/events/e1");
+  });
+
+  it("clears an assignment", async () => {
+    respond(200);
+    await unassignRaceEntryAction("e1", "n1");
+    expect(call()[0]).toMatch(/\/manage\/entries\/n1\/assignment$/);
+    expect(call()[1].method).toBe("DELETE");
+  });
+
+  it("adds by member number, 自選 as an empty skin, keeping what was typed on a refusal", async () => {
+    respond(403, { message: "這位會員還沒綁定 Steam", fields: { memberNumber: "這位會員還沒綁定 Steam" } });
+    const state = await addRaceEntryAction("e1", {}, form({ memberNumber: " XPA-0012 ", entry: "m235|" }));
+    expect(call()[1].method).toBe("POST");
+    expect(sentBody()).toEqual({ memberNumber: "XPA-0012", carId: "m235", skin: "" });
+    expect(state.fields).toEqual({ memberNumber: "這位會員還沒綁定 Steam" });
+    expect(state.values).toEqual({ memberNumber: " XPA-0012 ", entry: "m235|" });
+  });
+
+  it("signs in again on 401", async () => {
+    respond(401);
+    await expect(assignRaceEntryAction("e1", "n1", {}, form({ entry: "mx5|" }))).rejects.toThrow(
+      "REDIRECT /member/login",
+    );
+  });
+});

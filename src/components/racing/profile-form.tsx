@@ -150,6 +150,23 @@ export function ProfileForm({
           note="勾選要開放的車。台數上限留空＝不限；加重與進氣限制留空＝開場時依 BOP 表帶入，要覆寫時兩個都要填。"
         >
           {errors.cars && <FieldError id="profile-cars-error">{errors.cars}</FieldError>}
+          <div className="max-w-md">
+            <SelectField
+              id="profile-bop-scope"
+              name="bopScope"
+              label="BOP 表"
+              placeholder="跟著賽道（預設）"
+              options={[
+                { value: "general", label: "通用組" },
+                ...options.tracks.map((track) => ({ value: track.id, label: `${track.name} 的表` })),
+              ]}
+              defaultValue={text("bopScope")}
+              error={errors.bopScope}
+            />
+            <p className="mt-2 text-caption text-ink-muted">
+              沒有覆寫的車從這張表帶入 BOP；選別條賽道時，那張表沒有的車退回通用組。
+            </p>
+          </div>
           {options.cars.length === 0 ? (
             <p className="text-body text-ink-secondary">車種清單還是空的，請管理員先在後台新增車種。</p>
           ) : (

@@ -132,6 +132,7 @@ export function ruleGroups(rules: RaceRules, profileName: string): RuleGroup[] {
         { label: "積分", value: points },
         { label: "判罰外掛", value: penalties },
         { label: "可出界輪數", value: `${params.allowedTyresOut} 輪` },
+        ...(labels.bopTable ? [{ label: "BOP 表", value: labels.bopTable }] : []),
         { label: "設定檔", value: profileName },
       ],
     },
@@ -267,6 +268,20 @@ export function entryLabel(cards: EntryCard[], value: string): string | null {
 /** The choice value of a sign-up, to preselect it. */
 export function entryChoiceOf(entry: { carId: string; skin: string | null }): string {
   return `${entry.carId}|${entry.skin ?? ""}`;
+}
+
+/**
+ * The host's assignment select (spec race-events「指定與代報名的操作畫面」): one `<optgroup>` per car, its
+ * choices valued like the sign-up's radios. Only reshapes the cards.
+ */
+export function entryChoiceGroups(cards: Pick<EntryCard, "name" | "options">[]): {
+  label: string;
+  options: { value: string; label: string }[];
+}[] {
+  return cards.map((card) => ({
+    label: card.name,
+    options: card.options.map((option) => ({ value: option.value, label: `${card.name}・${option.label}` })),
+  }));
 }
 
 /** A choice back into the backend's fields. */

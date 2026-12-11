@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { UserCheck } from "lucide-react";
 import { notFound } from "next/navigation";
 import { MetaLabel } from "@/components/brand/meta-label";
 import { PageHeader } from "@/components/brand/page-header";
@@ -13,6 +14,8 @@ import { PrepareList } from "@/components/racing/prepare-list";
 import { RaceEventStatusBadge } from "@/components/racing/race-event-status-badge";
 import { RuleCarsTable, RuleGroupList } from "@/components/racing/rule-tables";
 import {
+  AddEntryForm,
+  AssignCarForm,
   ExtendRaceEventForm,
   JoinRaceEventForm,
   RaceEventPartyForm,
@@ -29,6 +32,7 @@ import { formatTaipeiDateTime } from "@/utils/datetime";
 import { lapBoardHref } from "@/utils/lap-board";
 import { mediaUrl } from "@/utils/media";
 import {
+  entryChoiceGroups,
   entryChoiceOf,
   entryCards,
   eventPreviewText,
@@ -42,12 +46,15 @@ import {
   toTaipeiLocal,
 } from "@/utils/race-event";
 import {
+  addRaceEntryAction,
+  assignRaceEntryAction,
   extendRaceEventAction,
   joinRaceEventAction,
   leaveRaceEventAction,
   manageRaceEventAction,
   reapplyRaceEventProfileAction,
   setRaceEventPartyAction,
+  unassignRaceEntryAction,
 } from "../../actions";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -326,6 +333,13 @@ function EntrySection({
       {event.status === "registering" &&
         (signedIn && event.viewer.partyRequired && !event.viewer.entry ? (
           <PartyRequiredNote party={event.party} goal="報名這場賽事" />
+        ) : signedIn && event.viewer.entry?.assigned ? (
+          <div className="mt-6 flex flex-col gap-6">
+            <p role="note" className="text-body text-ink-secondary" data-assigned-note>
+              你的車由主辦指定，不能自己換車；需要換車請聯絡主辦。
+            </p>
+            <RaceEventStepForm id="event-leave" action={leaveRaceEventAction.bind(null, event.id)} label="取消報名" />
+          </div>
         ) : signedIn ? (
           <div className="mt-6 flex flex-col gap-6">
             <JoinRaceEventForm
@@ -349,11 +363,60 @@ function EntrySection({
               key={entry.nickname}
               looks={entry}
               name={entry.nickname}
+              under={entry.assigned && <AssignedMark />}
               cells={[{ column: ENTRY_COLUMNS[0], value: `${entry.carName}・${entry.skinName}` }]}
             />
           ))}
         </DriverList>
       )}
+    </section>
+  );
+}
+
+/** 「主辦指定」 under a sign-up (spec race-events「名單標示主辦指定」): text with an icon, never colour alone. */
+function AssignedMark() {
+  return (
+    <span className="inline-flex items-center gap-1 text-caption text-ink-secondary" data-assigned>
+      <UserCheck aria-hidden="true" className="size-3.5" />
+      主辦指定
+    </span>
+  );
+}
+
+/**
+ * The host's assignment tools (spec race-events「指定與代報名的操作畫面」): a race registering or locked, one
+ * 指定車 form per driver, 解除指定 on assigned ones, then 代報名. The backend checks everything.
+ */
+function AssignSection({ event }: { event: RaceEventDetail }) {
+  if (event.kind !== "race" || !["registering", "locked"].includes(event.status)) return null;
+  const groups = entryChoiceGroups(entryCards(event.rules.cars, mediaUrl));
+  return (
+    <section aria-labelledby="event-assign" className="flex flex-col gap-6 border-t border-line-subtle pt-6">
+      <h3 id="event-assign" className="text-lead text-ink">
+        指定車與代報名
+      </h3>
+      <p className="text-caption text-ink-muted">
+        指定後車手不能自己換車，仍可取消報名；台數與伺服器格位上限照樣檢查。
+      </p>
+      {event.entries.map((entry) => (
+        <div key={entry.id} className="flex flex-col gap-3">
+          <AssignCarForm
+            action={assignRaceEntryAction.bind(null, event.id, entry.id)}
+            entryId={entry.id}
+            nickname={entry.nickname}
+            groups={groups}
+            current={entryChoiceOf(entry)}
+          />
+          {entry.assigned && (
+            <RaceEventStepForm
+              id={`event-unassign-${entry.id}`}
+              action={unassignRaceEntryAction.bind(null, event.id, entry.id)}
+              label={`解除 ${entry.nickname} 的指定`}
+            />
+          )}
+        </div>
+      ))}
+      <AddEntryForm action={addRaceEntryAction.bind(null, event.id)} groups={groups} />
     </section>
   );
 }
@@ -419,6 +482,7 @@ function ManageSection({
           />
         </>
       )}
+      <AssignSection event={event} />
       {choices && (
         <ReapplyProfileForm
           action={reapplyRaceEventProfileAction.bind(null, event.id)}

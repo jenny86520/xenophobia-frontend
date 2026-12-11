@@ -160,3 +160,51 @@ export async function setRaceEventPartyAction(
   refresh(id);
   return { ok: true, message: registered > 0 ? `已更改所屬派對，並幫 ${registered} 位車手報名派對` : "已更改所屬派對" };
 }
+
+const entryPath = (id: string, entryId: string) =>
+  `${BASE}/${encodeURIComponent(id)}/manage/entries/${encodeURIComponent(entryId)}`;
+
+/** The host assigning a driver's car and skin (spec race-events「主辦指定車手的車」). */
+export async function assignRaceEntryAction(
+  id: string,
+  entryId: string,
+  _: RaceEventActionState,
+  form: FormData,
+): Promise<RaceEventActionState> {
+  const response = await send(entryPath(id, entryId), {
+    method: "PUT",
+    body: JSON.stringify(parseEntryChoice(String(form.get("entry") ?? ""))),
+  });
+  if (!response) return { ...UNREACHABLE, values: valuesOf(form) };
+  if (!response.ok) return refused(response, form);
+  refresh(id);
+  return { ok: true, message: "已指定車" };
+}
+
+/** Clearing an assignment; the car stays. */
+export async function unassignRaceEntryAction(id: string, entryId: string): Promise<RaceEventActionState> {
+  const response = await send(`${entryPath(id, entryId)}/assignment`, { method: "DELETE" });
+  if (!response) return UNREACHABLE;
+  if (!response.ok) return refused(response);
+  refresh(id);
+  return { ok: true, message: "已解除指定" };
+}
+
+/** The host adding a member by number with an assigned car (spec race-events「主辦代報名」). */
+export async function addRaceEntryAction(
+  id: string,
+  _: RaceEventActionState,
+  form: FormData,
+): Promise<RaceEventActionState> {
+  const response = await send(`${BASE}/${encodeURIComponent(id)}/manage/entries`, {
+    method: "POST",
+    body: JSON.stringify({
+      memberNumber: String(form.get("memberNumber") ?? "").trim(),
+      ...parseEntryChoice(String(form.get("entry") ?? "")),
+    }),
+  });
+  if (!response) return { ...UNREACHABLE, values: valuesOf(form) };
+  if (!response.ok) return refused(response, form);
+  refresh(id);
+  return { ok: true, message: "已代報名" };
+}

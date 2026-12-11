@@ -37,6 +37,9 @@ jest.mock("@/app/games/assetto-corsa/actions", () => {
     extendRaceEventAction: action(),
     reapplyRaceEventProfileAction: action(),
     setRaceEventPartyAction: action(),
+    assignRaceEntryAction: action(),
+    unassignRaceEntryAction: action(),
+    addRaceEntryAction: action(),
   };
 });
 
@@ -119,8 +122,24 @@ const detail = (extra: Partial<RaceEventDetail> = {}): RaceEventDetail => ({
     },
   },
   entries: [
-    { nickname: "阿明", carId: "mx5", carName: "Mazda MX-5 Cup", skin: "xpa_red", skinName: "XPA 紅" },
-    { nickname: "小華", carId: "mx5", carName: "Mazda MX-5 Cup", skin: "xpa_black", skinName: "XPA 黑" },
+    {
+      id: "n1",
+      nickname: "阿明",
+      carId: "mx5",
+      carName: "Mazda MX-5 Cup",
+      skin: "xpa_red",
+      skinName: "XPA 紅",
+      assigned: false,
+    },
+    {
+      id: "n2",
+      nickname: "小華",
+      carId: "mx5",
+      carName: "Mazda MX-5 Cup",
+      skin: "xpa_black",
+      skinName: "XPA 黑",
+      assigned: true,
+    },
   ],
   results: [],
   timedStandings: null,
@@ -368,7 +387,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
       detail({
         status: "running",
         viewer: {
-          entry: { carId: "mx5", skin: "xpa_red" },
+          entry: { carId: "mx5", skin: "xpa_red", assigned: false },
           canManage: false,
           profileId: null,
           partyRequired: false,
@@ -508,7 +527,16 @@ describe("/games/assetto-corsa/events/[id]", () => {
       detail({
         status: "finished",
         entries: [
-          { nickname: "阿明", carId: "mx5", carName: "Mazda MX-5 Cup", skin: null, skinName: "自選", ...looks },
+          {
+            id: "n1",
+            nickname: "阿明",
+            carId: "mx5",
+            carName: "Mazda MX-5 Cup",
+            skin: null,
+            skinName: "自選",
+            assigned: false,
+            ...looks,
+          },
         ],
         results: [
           {
@@ -688,6 +716,62 @@ describe("/games/assetto-corsa/events/[id]", () => {
     );
   });
 
+  it("marks assigned sign-ups as 主辦指定 for everyone (spec race-events 名單標示主辦指定)", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(detail());
+    (fetchMemberProfile as jest.Mock).mockResolvedValue(null);
+    const { container } = render(await page());
+    const list = screen.getByRole("list", { name: "報名名單" });
+    expect(within(list).getAllByText("主辦指定")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-assigned]")).toHaveLength(1);
+  });
+
+  it("tells an assigned driver the host picked their car, leaving only 取消報名", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({
+        viewer: {
+          entry: { carId: "mx5", skin: "xpa_black", assigned: true },
+          canManage: false,
+          profileId: null,
+          join: null,
+          partyRequired: false,
+        },
+      }),
+    );
+    (fetchMemberProfile as jest.Mock).mockResolvedValue({ nickname: "小華" });
+    render(await page());
+    expect(screen.getByRole("note")).toHaveTextContent("你的車由主辦指定");
+    expect(screen.queryByText(/目前的選擇/)).toBeNull();
+    expect(screen.getByRole("button", { name: "取消報名" })).toBeInTheDocument();
+  });
+
+  it("gives the host 指定車, 解除指定 and 代報名 while registering, grouped by car", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({ viewer: { entry: null, canManage: true, profileId: "p1", join: null, partyRequired: false } }),
+    );
+    (fetchMemberProfile as jest.Mock).mockResolvedValue({ nickname: "阿明" });
+    render(await page());
+    const region = screen.getByRole("region", { name: "指定車與代報名" });
+    const select = within(region).getByRole("combobox", { name: "阿明 的車" });
+    expect(select).toHaveValue("mx5|xpa_red");
+    expect(select.querySelector("optgroup")).toHaveAttribute("label", "Mazda MX-5 Cup");
+    expect(within(region).getAllByRole("button", { name: "指定車" })).toHaveLength(2);
+    expect(within(region).getByRole("button", { name: "解除 小華 的指定" })).toBeInTheDocument();
+    expect(within(region).queryByRole("button", { name: "解除 阿明 的指定" })).toBeNull();
+    expect(within(region).getByRole("textbox", { name: /會員編號/ })).toBeRequired();
+    expect(within(region).getByRole("button", { name: "代報名" })).toBeInTheDocument();
+  });
+
+  it("has no assignment tools once the server starts", async () => {
+    (fetchRaceEvent as jest.Mock).mockResolvedValue(
+      detail({
+        status: "running",
+        viewer: { entry: null, canManage: true, profileId: null, join: null, partyRequired: false },
+      }),
+    );
+    render(await page());
+    expect(screen.queryByRole("region", { name: "指定車與代報名" })).toBeNull();
+  });
+
   describe("by phase", () => {
     const sectionNamed = (name: string) => screen.getByRole("region", { name });
     const before = (a: HTMLElement, b: HTMLElement) =>
@@ -726,7 +810,7 @@ describe("/games/assetto-corsa/events/[id]", () => {
           status: "running",
           results: [sessionRows("QUALIFY")],
           viewer: {
-            entry: { carId: "mx5", skin: "xpa_red" },
+            entry: { carId: "mx5", skin: "xpa_red", assigned: false },
             canManage: true,
             profileId: null,
             partyRequired: false,

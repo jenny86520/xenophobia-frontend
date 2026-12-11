@@ -10,6 +10,8 @@ export interface Choice {
 export interface ProfileParams {
   schemaVersion: number;
   trackId: string;
+  /** The BOP table: null = the track's own, "general", or a track id (spec race-profiles「設定檔的 BOP 表」). */
+  bopScope?: string | null;
   cars: {
     carId: string;
     maxCount: number | null;
@@ -41,7 +43,7 @@ export interface ProfileParams {
 }
 
 /** A template's values: everything but the track and cars. */
-export type ProfileDefaults = Omit<ProfileParams, "schemaVersion" | "trackId" | "cars">;
+export type ProfileDefaults = Omit<ProfileParams, "schemaVersion" | "trackId" | "cars" | "bopScope">;
 
 export interface ProfileOptions {
   templates: { code: string; label: string; description: string; defaults: ProfileDefaults }[];
@@ -97,13 +99,15 @@ export interface RaceProfileDetail extends RaceProfileSummary {
     folder: string | null;
     maxCount: number | null;
     bop: { ballastKg: number; restrictor: number } | null;
-    effectiveBop: { ballastKg: number | null; restrictor: number | null; source: BopSource };
+    /** `tableName`: the table a track or general value came from (a track's name, or 通用組). */
+    effectiveBop: { ballastKg: number | null; restrictor: number | null; source: BopSource; tableName?: string | null };
     /** The allowed skins in order; [] = any skin. */
     skins: { id: string; folder: string; name: string }[];
   }[];
-  missing: { track: boolean; carIds: string[] };
-  /** The chosen options' Chinese names, from the backend (one per weather). */
-  labels: { abs: string; tc: string; grip: string; startRule: string; weathers: string[] };
+  /** `bopTrack`: the borrowed BOP table's track left the list (the track's own table is used). */
+  missing: { track: boolean; carIds: string[]; bopTrack?: boolean };
+  /** The chosen options' Chinese names, from the backend (one per weather; `bopTable` the BOP table). */
+  labels: { abs: string; tc: string; grip: string; startRule: string; weathers: string[]; bopTable?: string };
 }
 
 /** What importing ini files gives the new profile page (spec race-profiles「新增設定檔頁的匯入」). */

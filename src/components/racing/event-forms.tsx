@@ -416,3 +416,122 @@ export function RaceEventPartyForm({
     </form>
   );
 }
+
+type ChoiceGroup = { label: string; options: { value: string; label: string }[] };
+
+/** A native select of car・skin choices grouped by car; the backend's `carId`/`skin` errors show under it. */
+function EntryChoiceSelect({
+  id,
+  label,
+  groups,
+  defaultValue,
+  error,
+}: {
+  id: string;
+  label: string;
+  groups: ChoiceGroup[];
+  defaultValue?: string;
+  error?: string;
+}) {
+  const errorId = error ? `${id}-error` : undefined;
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-body text-ink">
+        {label}
+      </label>
+      <select
+        id={id}
+        name="entry"
+        required
+        defaultValue={defaultValue ?? ""}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={errorId}
+        className={cn(
+          "w-full rounded-sm border border-line-strong bg-surface px-3 py-2.5 text-body text-ink",
+          "focus-visible:border-signal focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+          "aria-invalid:border-destructive",
+        )}
+      >
+        <option value="">請選擇車與車漆</option>
+        {groups.map((group) => (
+          <optgroup key={group.label} label={group.label}>
+            {group.options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+      {error && (
+        <p id={errorId} className="text-caption text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The host assigning one driver's car (spec race-events「指定與代報名的操作畫面」): one select of car・skin,
+ * preset to the driver's current choice. Works without JavaScript.
+ */
+export function AssignCarForm({
+  action,
+  entryId,
+  nickname,
+  groups,
+  current,
+}: {
+  action: EventFormAction;
+  entryId: string;
+  nickname: string;
+  groups: ChoiceGroup[];
+  current: string;
+}) {
+  const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  return (
+    <form action={formAction} className="flex max-w-xl flex-col items-start gap-3">
+      <EntryChoiceSelect
+        id={`event-assign-${entryId}`}
+        label={`${nickname} 的車`}
+        groups={groups}
+        defaultValue={state.values?.entry ?? current}
+        error={state.fields?.carId ?? state.fields?.skin}
+      />
+      <button type="submit" disabled={pending} className={secondaryButton}>
+        {pending ? "處理中…" : "指定車"}
+      </button>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+/** The host putting a member on the list by number (spec race-events「主辦代報名」). */
+export function AddEntryForm({ action, groups }: { action: EventFormAction; groups: ChoiceGroup[] }) {
+  const [state, formAction, pending] = useActionState<RaceEventActionState, FormData>(action, {});
+  return (
+    <form action={formAction} className="flex max-w-xl flex-col items-start gap-4">
+      <FormField
+        id="event-add-member"
+        name="memberNumber"
+        label="會員編號"
+        required
+        hint="例如 XPA-0012；會員要已綁定 Steam。屬於派對的賽事會一併幫他報名派對。"
+        defaultValue={state.values?.memberNumber}
+        error={state.fields?.memberNumber}
+      />
+      <EntryChoiceSelect
+        id="event-add-entry"
+        label="車與車漆"
+        groups={groups}
+        defaultValue={state.values?.entry}
+        error={state.fields?.carId ?? state.fields?.skin}
+      />
+      <button type="submit" disabled={pending} className={secondaryButton}>
+        {pending ? "處理中…" : "代報名"}
+      </button>
+      <FormMessage state={state} />
+    </form>
+  );
+}

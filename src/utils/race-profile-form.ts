@@ -15,7 +15,7 @@ const box = (on: boolean) => (on ? CHECKED : "");
 
 /** The form's starting values from a saved profile, or from a template (no track or cars). */
 export function profileFormValues(
-  source: ProfileDefaults & Partial<Pick<ProfileParams, "trackId" | "cars">>,
+  source: ProfileDefaults & Partial<Pick<ProfileParams, "trackId" | "cars" | "bopScope">>,
   extra: { name?: string; visibility?: string } = {},
 ): ProfileFormValues {
   const { sessions } = source;
@@ -23,6 +23,7 @@ export function profileFormValues(
     name: extra.name ?? "",
     visibility: extra.visibility ?? "shared",
     trackId: source.trackId ?? "",
+    bopScope: source.bopScope ?? "",
     "practice.enabled": box(!!sessions.practice),
     "practice.minutes": str(sessions.practice?.minutes ?? 30),
     "qualify.enabled": box(!!sessions.qualify),
@@ -109,6 +110,8 @@ export function profilePayload(values: ProfileFormValues, carIds: string[]) {
     name: values.name ?? "",
     visibility: values.visibility ?? "shared",
     trackId: values.trackId ?? "",
+    // "" = the track's own table (spec race-profiles「設定檔的 BOP 表」).
+    bopScope: values.bopScope ? values.bopScope : null,
     cars: sentCars.map((id) => {
       const ballastKg = num(values[`car.${id}.ballastKg`]);
       const restrictor = num(values[`car.${id}.restrictor`]);

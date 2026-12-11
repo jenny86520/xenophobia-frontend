@@ -71,6 +71,22 @@ describe("profileFormValues", () => {
   });
 });
 
+describe("the BOP table field", () => {
+  it("reads a saved choice, sends it, and sends following the track as null", () => {
+    const borrowed = profileFormValues({ ...defaults, trackId: "jeddah", cars: [], bopScope: "spa" });
+    expect(borrowed.bopScope).toBe("spa");
+    expect(profilePayload(borrowed, CARS).payload.bopScope).toBe("spa");
+    const following = profileFormValues({ ...defaults, trackId: "jeddah", cars: [] });
+    expect(following.bopScope).toBe("");
+    expect(profilePayload(following, CARS).payload.bopScope).toBeNull();
+    expect(profilePayload({ ...following, bopScope: "general" }, CARS).payload.bopScope).toBe("general");
+  });
+
+  it("puts the backend's bopScope error on the field", () => {
+    expect(formFieldErrors({ bopScope: "這條賽道不在賽道清單裡" }, [])).toEqual({ bopScope: "這條賽道不在賽道清單裡" });
+  });
+});
+
 describe("profilePayload", () => {
   it("sends the ticked cars in form order, with numbers and an empty BOP as null", () => {
     const values = {

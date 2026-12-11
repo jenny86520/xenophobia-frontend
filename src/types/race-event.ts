@@ -47,7 +47,8 @@ export interface RaceRules {
   track: { folder: string; layout: string; name: string };
   cars: RuleCar[];
   /** The chosen options' Chinese names, from the backend (one per weather). */
-  labels: { abs: string; tc: string; grip: string; startRule: string; weathers: string[] };
+  /** `bopTable`: the BOP table the cars were read from (跟著賽道, 通用組 or a track). */
+  labels: { abs: string; tc: string; grip: string; startRule: string; weathers: string[]; bopTable?: string };
 }
 
 export interface RaceEventDetail extends RaceEventSummary {
@@ -58,11 +59,15 @@ export interface RaceEventDetail extends RaceEventSummary {
   };
   /** `skin` null = 自選; `skinName` is what to show either way. Each a driver row with its looks. */
   entries: (DriverLooks & {
+    /** The sign-up's id, for the host's assignment forms. */
+    id: string;
     nickname: string;
     carId: string;
     carName: string;
     skin: string | null;
     skinName: string;
+    /** The host assigned this car (spec race-events「名單標示主辦指定」). */
+    assigned: boolean;
   })[];
   results: {
     sessionType: "PRACTICE" | "QUALIFY" | "RACE";
@@ -108,7 +113,7 @@ export interface RaceEventDetail extends RaceEventSummary {
   /** 準備清單; null once the event is over. */
   downloads: EventDownloads | null;
   viewer: {
-    entry: { carId: string; skin: string | null } | null;
+    entry: { carId: string; skin: string | null; assigned: boolean } | null;
     canManage: boolean;
     /** The profile the rules came from; managers only, else null. */
     profileId: string | null;

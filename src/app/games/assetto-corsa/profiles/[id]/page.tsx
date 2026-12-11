@@ -27,11 +27,17 @@ export const metadata: Metadata = pageMetadata({
 });
 
 const SOURCE_TEXT: Record<BopSource, string> = {
-  profile: "設定檔",
+  profile: "設定檔覆寫",
   track: "賽道",
   general: "通用組",
   none: "沒有 BOP",
 };
+
+/** Where a car's BOP came from: the table by name when the backend gives it (「Spa 的表」). */
+function sourceText(bop: RaceProfileDetail["cars"][number]["effectiveBop"]): string {
+  if (bop.source === "track" && bop.tableName) return `${bop.tableName} 的表`;
+  return SOURCE_TEXT[bop.source];
+}
 
 /** What an event opened now would use for each car (spec race-profiles「設定檔頁顯示實際的 BOP」). */
 function EffectiveBop({ profile }: { profile: RaceProfileDetail }) {
@@ -51,9 +57,7 @@ function EffectiveBop({ profile }: { profile: RaceProfileDetail }) {
               )}
             </span>
             <span className="text-body text-ink-secondary" data-bop-source={bop.source}>
-              {bop.source === "none"
-                ? "沒有 BOP"
-                : `${bop.ballastKg} kg・${bop.restrictor}%（${SOURCE_TEXT[bop.source]}）`}
+              {bop.source === "none" ? "沒有 BOP" : `${bop.ballastKg} kg・${bop.restrictor}%（${sourceText(bop)}）`}
             </span>
           </li>
         );
@@ -191,11 +195,14 @@ export default async function RaceProfilePage({ params }: { params: Promise<{ id
           />
         </div>
 
-        {(profile.missing.track || missingCars.length > 0) && (
+        {(profile.missing.track || missingCars.length > 0 || profile.missing.bopTrack) && (
           <div role="alert" className="mt-8 border-l-2 border-destructive pl-3 text-body text-destructive">
             {profile.missing.track && <p>這份設定檔的賽道已不在賽道清單，請改選一條賽道再儲存。</p>}
             {missingCars.length > 0 && (
               <p>有 {missingCars.length} 台已刪除的車種不在車種清單，儲存時會從設定檔移除。</p>
+            )}
+            {profile.missing.bopTrack && (
+              <p>BOP 表選的賽道已不在賽道清單，目前跟著設定檔的賽道；儲存時會改回跟著賽道。</p>
             )}
           </div>
         )}

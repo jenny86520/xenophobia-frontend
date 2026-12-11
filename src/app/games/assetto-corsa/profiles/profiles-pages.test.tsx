@@ -354,7 +354,7 @@ describe("/games/assetto-corsa/profiles/[id]", () => {
     (fetchRaceProfile as jest.Mock).mockResolvedValue({ status: "ok", data: detail });
     render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));
     const bop = screen.getByRole("region", { name: "實際的 BOP" });
-    expect(within(bop).getByText("10 kg・5%（設定檔）")).toBeInTheDocument();
+    expect(within(bop).getByText("10 kg・5%（設定檔覆寫）")).toBeInTheDocument();
     expect(within(bop).getByText("沒有 BOP")).toBeInTheDocument();
     expect(screen.getByLabelText("Mazda MX-5 Cup 台數上限")).toHaveValue(4);
     expect(within(bop).getByText("・車漆 XPA 紅")).toBeInTheDocument();
@@ -381,6 +381,51 @@ describe("/games/assetto-corsa/profiles/[id]", () => {
     });
     render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));
     expect(within(screen.getByRole("region", { name: "刪除" })).getByRole("button")).toBeInTheDocument();
+  });
+
+  it("names the BOP table each car's numbers came from and offers the BOP table field", async () => {
+    (fetchRaceProfile as jest.Mock).mockResolvedValue({
+      status: "ok",
+      data: {
+        ...detail,
+        params: { ...detail.params, bopScope: "spa" },
+        cars: [
+          { ...detail.cars[0], effectiveBop: { ballastKg: 137, restrictor: 0, source: "track", tableName: "Spa" } },
+          detail.cars[1],
+        ],
+      },
+    });
+    render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));
+    expect(
+      within(screen.getByRole("region", { name: "實際的 BOP" })).getByText("137 kg・0%（Spa 的表）"),
+    ).toBeInTheDocument();
+    const field = screen.getByRole("combobox", { name: /BOP 表/ });
+    expect(field).toHaveValue("spa");
+    expect(within(field).getByRole("option", { name: "跟著賽道（預設）" })).toBeInTheDocument();
+    expect(within(field).getByRole("option", { name: "通用組" })).toBeInTheDocument();
+  });
+
+  it("warns when the borrowed BOP table's track left the list", async () => {
+    (fetchRaceProfile as jest.Mock).mockResolvedValue({
+      status: "ok",
+      data: { ...detail, missing: { track: false, carIds: [], bopTrack: true } },
+    });
+    render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "BOP 表選的賽道已不在賽道清單，目前跟著設定檔的賽道；儲存時會改回跟著賽道。",
+    );
+  });
+
+  it("lists the BOP table in the read-only rules", async () => {
+    (fetchRaceProfile as jest.Mock).mockResolvedValue({
+      status: "ok",
+      data: { ...detail, canEdit: false, labels: { ...detail.labels, bopTable: "通用組" } },
+    });
+    (fetchRaceProfileOptions as jest.Mock).mockResolvedValue({ status: "ok", data: privateOnly });
+    render(await RaceProfilePage({ params: Promise.resolve({ id: "p1" }) }));
+    const rules = screen.getByRole("region", { name: "規則" });
+    expect(within(rules).getByText("BOP 表")).toBeInTheDocument();
+    expect(within(rules).getByText("通用組")).toBeInTheDocument();
   });
 
   it("warns about cars that left the list", async () => {
