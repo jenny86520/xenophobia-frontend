@@ -29,7 +29,7 @@ function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
         {label}
       </label>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id={id} className="w-full rounded-sm data-[size=default]:h-11 md:w-44">
+        <SelectTrigger id={id} className="w-full rounded-sm data-[size=default]:h-11 lg:w-44">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -61,7 +61,7 @@ export function PartyFilters({ value }: { value: PartyFilterValues }) {
   return (
     <div
       aria-busy={pending || undefined}
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:flex md:flex-row md:gap-6"
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4 lg:flex lg:flex-row lg:gap-6"
       data-pending={pending || undefined}
     >
       <FilterSelect label="Status" value={value.status} options={STATUS_OPTIONS} onChange={update("status")} />
